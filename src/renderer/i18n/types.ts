@@ -629,6 +629,7 @@ type WalletMessageKey =
   | 'wallet.vultisig.import.password.description'
   | 'wallet.vultisig.export.password.title'
   | 'wallet.vultisig.export.password.description'
+  | 'wallet.vultisig.export.password.description.required'
   | 'wallet.vultisig.import.success'
   | 'wallet.vultisig.import.error'
   | 'wallet.vultisig.import.error.invalidPassword'

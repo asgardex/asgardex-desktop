@@ -318,17 +318,47 @@ export const createVaultManager = (onSaveWallet: SaveWalletCallback): VaultManag
    * Export a vault as a .vult file
    * Triggers a "Save As" dialog in the main process
    */
+  const findVault = (vaultId: string) => {
+    const state = vultisigState()
+    return (
+      state.availableVaults.find((vault) => vault.id === vaultId) ??
+      (state.activeVault?.id === vaultId ? state.activeVault : undefined)
+    )
+  }
+
+  /**
+   * A fast vault is created with a password, and that password is what
+   * VultiServer checks at signing time. An encrypted secure vault has one too.
+   * The backup file must be encrypted with that same password.
+   */
+  const exportRequiresPassword = (vaultId: string): boolean => {
+    const vault = findVault(vaultId)
+    if (!vault) return true
+    return vault.type === 'fast' || vault.isEncrypted
+  }
+
   /**
    * Export a vault to .vult file via Save As dialog.
-   * @param vaultId - vault to export
-   * @param password - optional. If provided, the .vult is encrypted with this password
-   *                   (independent of the vault's storage password). If empty/undefined,
-   *                   the .vult is exported unencrypted.
+   * Fast vaults and encrypted vaults require the vault password. It is checked
+   * against the stored file when that file is encrypted, then used to encrypt
+   * the backup. An unencrypted secure vault may still export with no password.
    */
   const exportVault = async (vaultId: string, password?: string) => {
     try {
-      // Empty string treated as unencrypted (user opted out of password)
       const pwd = password && password.length > 0 ? password : undefined
+      if (exportRequiresPassword(vaultId) && !pwd) {
+        throw new Error('Enter the vault password')
+      }
+
+      const vault = findVault(vaultId)
+      // SDK 6.1.0 unlock() does not check the password while keyshares are
+      // already loaded. Clear them first so a wrong password is rejected and
+      // the correct one is cached for the export that follows.
+      if (pwd && vault?.isEncrypted) {
+        await window.apiMpc.lockVault(vaultId)
+        await window.apiMpc.unlockVault(vaultId, pwd)
+      }
+
       await window.apiMpc.exportVault(vaultId, pwd)
       logger.info('Vault exported:', vaultId, 'encrypted:', !!pwd)
     } catch (error) {
@@ -526,11 +556,12 @@ export const createVaultManager = (onSaveWallet: SaveWalletCallback): VaultManag
    * Used by send confirmation modal to verify the password before triggering a tx.
    * Unlike {@link unlockVault}, this does NOT update phase, addresses, or error state.
    *
-   * **Side-effect:** Calls `vault.unlock()` in the SDK, which resets the password
-   * cache TTL (extends the unlock window). The SDK has no dedicated password-check
-   * method. This is acceptable because every caller that validates a password is
-   * about to perform an operation (signing, sending) that requires the vault to be
-   * unlocked anyway, so extending the TTL is the desired behaviour.
+   * SDK 6.1.0 `unlock()` writes the password into the cache and then returns
+   * immediately when keyshares are already in memory, so a wrong password would
+   * be treated as valid. `lockVault` clears those shares first, which forces the
+   * following `unlockVault` to decrypt the vault file. A wrong password throws
+   * and leaves the cache empty. A correct one refreshes the password-cache TTL,
+   * which the signing ceremony needs.
    */
   const validatePassword = async (password: string): Promise<boolean> => {
     const currentState = vultisigState()
@@ -539,18 +570,12 @@ export const createVaultManager = (onSaveWallet: SaveWalletCallback): VaultManag
     // If vault is not encrypted, password validation always passes
     if (!currentState.activeVault.isEncrypted) return true
 
-    const isSecure = currentState.activeVault.type === 'secure'
+    if (!password) return false
 
-    // For fast vaults that are already active, skip the SDK unlock call
-    // to avoid potential double-unlock hangs.
-    // For secure vaults, ALWAYS call unlockVault to refresh the SDK password
-    // cache TTL — the MPC signing ceremony requires the password to be fresh.
-    if (currentState.phase === 'active' && !isSecure) {
-      return password.length > 0
-    }
-
+    const vaultId = currentState.activeVault.id
     try {
-      await window.apiMpc.unlockVault(currentState.activeVault.id, password)
+      await window.apiMpc.lockVault(vaultId)
+      await window.apiMpc.unlockVault(vaultId, password)
       return true
     } catch {
       return false

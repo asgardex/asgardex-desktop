@@ -159,6 +159,8 @@ const wallet: WalletMessages = {
   'wallet.vultisig.export.password.title': 'Export Vault',
   'wallet.vultisig.export.password.description':
     'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description.required':
+    '볼트 비밀번호를 입력하세요. 백업 파일은 이 비밀번호로 암호화됩니다.',
   'wallet.vultisig.import.success': 'Vault를 성공적으로 가져왔습니다',
   'wallet.vultisig.import.error': 'Vault 가져오기 실패',
   'wallet.vultisig.import.error.invalidPassword': '잘못된 비밀번호',
