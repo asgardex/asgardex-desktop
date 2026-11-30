@@ -8,7 +8,7 @@
 import * as path from 'path'
 
 import type { Chain, SignBytesOptions, Signature, SigningPayload, VaultBase } from '@vultisig/sdk'
-import { dialog, type IpcMain, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, dialog, type IpcMain, type IpcMainInvokeEvent } from 'electron'
 import log from 'electron-log'
 import * as fs from 'fs-extra'
 
@@ -23,6 +23,16 @@ import {
   SignBytesParams,
   VaultImportOptions
 } from '../../../shared/api/mpcTypes'
+import {
+  buildDeleteConsent,
+  buildSendConsent,
+  buildSignBytesConsent,
+  isMpcConsentApproved,
+  MPC_CONSENT_BUTTONS,
+  MPC_CONSENT_CANCEL_INDEX,
+  MpcConsentDenied,
+  type MpcConsentCopy
+} from './consent'
 import { disposeSDK, getSDK, initializeSDK, isSDKInitialized, takeLastPasswordRequiredVaultId } from './sdk'
 
 /**
@@ -68,6 +78,41 @@ function wrapSDKError(error: unknown): Error {
     return wrapped
   }
   return new Error(String(error))
+}
+
+/**
+ * OS confirm bound to the copy built from the values this handler will use.
+ * Cancel, Escape, and a missing window refuse the action. Default button is Cancel.
+ */
+async function requireMpcConsent(
+  event: IpcMainInvokeEvent,
+  copy: MpcConsentCopy,
+  deniedMessage?: string
+): Promise<void> {
+  const parent = BrowserWindow.fromWebContents(event.sender)
+  if (!parent || parent.isDestroyed()) {
+    log.warn('[MPC IPC] Consent dialog has no live window; refusing')
+    throw new MpcConsentDenied(deniedMessage)
+  }
+
+  log.info(`[MPC IPC] Waiting for OS consent: ${copy.title}`)
+  const { response } = await dialog.showMessageBox(parent, {
+    type: 'warning',
+    title: copy.title,
+    message: copy.message,
+    detail: copy.detail,
+    buttons: [...MPC_CONSENT_BUTTONS],
+    defaultId: MPC_CONSENT_CANCEL_INDEX,
+    cancelId: MPC_CONSENT_CANCEL_INDEX,
+    noLink: true,
+    normalizeAccessKeys: false
+  })
+
+  if (!isMpcConsentApproved(response)) {
+    log.info(`[MPC IPC] OS consent denied: ${copy.title}`)
+    throw new MpcConsentDenied(deniedMessage)
+  }
+  log.info(`[MPC IPC] OS consent approved: ${copy.title}`)
 }
 
 // SecureVault extends VaultBase with QR/device callbacks for signBytes and sign.
@@ -252,10 +297,20 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
       const vault = await sdk.getVaultById(vaultId)
       if (!vault) throw new Error(`Vault not found: ${vaultId}`)
 
+      await requireMpcConsent(
+        _event,
+        buildDeleteConsent({ vaultName: vault.name, vaultId: vault.id, vaultType: vault.type }),
+        'Delete cancelled'
+      )
+
       log.info(`[MPC IPC] Deleting vault: ${vaultId}`)
       await sdk.deleteVault(vault)
       log.info(`[MPC IPC] Vault deleted: ${vaultId}`)
     } catch (error) {
+      if (error instanceof MpcConsentDenied) {
+        log.info('[MPC IPC] Vault delete denied', { vaultId })
+        throw error
+      }
       log.error(`[MPC IPC] Failed to delete vault:`, errorMsg(error))
       throw wrapSDKError(error)
     }
@@ -546,6 +601,18 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
       const sdkChain = ASGARDEX_TO_SDK_CHAIN[chain] as Chain | undefined
       if (!sdkChain) throw new Error(`Unsupported chain: ${chain}`)
 
+      await requireMpcConsent(
+        _event,
+        buildSignBytesConsent({
+          vaultName: vault.name,
+          vaultId: vault.id,
+          vaultType: vault.type,
+          chain,
+          sdkChain,
+          data
+        })
+      )
+
       // Check if this is a secure vault that needs QR coordination
       const isSecureVault = vault.type === 'secure'
 
@@ -632,6 +699,10 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
         recovery: signature.recovery
       }
     } catch (error: unknown) {
+      if (error instanceof MpcConsentDenied) {
+        log.info('[MPC IPC] Byte signing denied', { chain, vaultId })
+        throw error
+      }
       const isAbortError = error instanceof Error && error.name === 'AbortError'
       if (isAbortError || controller?.signal.aborted) {
         log.warn(`[MPC IPC] Signing cancelled by user`, { chain })
@@ -665,6 +736,14 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
         assertString(receiver, 'receiver')
       }
       assertBigIntString(amount, 'amount')
+      if (memo !== undefined && typeof memo !== 'string') throw new Error('memo must be a string')
+      if (id !== undefined && typeof id !== 'string') throw new Error('id must be a string')
+      if (typeof ticker !== 'string') throw new Error('ticker must be a string')
+      if (typeof decimals !== 'number') throw new Error('decimals must be a number')
+      if (approve !== undefined) {
+        assertString(approve.spender, 'approve.spender')
+        assertBigIntString(approve.amount, 'approve.amount')
+      }
 
       const vault = await sdk.getVaultById(vaultId)
       if (!vault) throw new Error(`Vault not found: ${vaultId}`)
@@ -687,25 +766,11 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
         isDeposit: !!isDeposit
       })
 
-      if (signingControllers.has(vaultId)) {
-        throw new Error(`Signing already in progress for vault ${vaultId}`)
-      }
-
-      controller = new AbortController()
-      signingControllers.set(vaultId, controller)
-
-      // Heartbeat timer for long MPC ceremonies
-      let heartbeatCount = 0
-      heartbeat = setInterval(() => {
-        heartbeatCount++
-        log.info(`[MPC IPC] sendTransaction in progress... (${heartbeatCount * 10}s elapsed)`, { chain })
-      }, 10000)
-
-      // Step 1: Get sender address from vault
+      // Build the exact values prepareSendTx will receive, then confirm those
+      // before taking the signing lock or calling the SDK.
       const senderAddress: string = await vault.address(sdkChain)
       log.info(`[MPC IPC] Step 1: sender address`, { chain, senderAddress })
 
-      // Step 2: Build AccountCoin for SDK
       const coin = {
         chain: sdkChain,
         address: senderAddress,
@@ -747,10 +812,48 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
         })
       }
 
-      // Step 3: Prepare transaction (SDK handles gas, nonce, fees)
       // For deposits, use sender address as receiver (SDK validation requires a valid address,
       // but MsgDeposit ignores receiver — the signer is used instead)
       const txReceiver = isDeposit ? senderAddress : receiver
+      const prepareAmount = txAmount.toString()
+      const signedToAmount = isZeroAmountContractCall ? '0' : prepareAmount
+
+      await requireMpcConsent(
+        _event,
+        buildSendConsent({
+          vaultName: vault.name,
+          vaultId: vault.id,
+          vaultType: vault.type,
+          chain,
+          sdkChain,
+          senderAddress,
+          signedReceiver: txReceiver,
+          suppliedReceiver: receiver,
+          isDeposit: !!isDeposit,
+          prepareAmount,
+          signedToAmount,
+          decimals,
+          ticker,
+          signedAssetId: coin.id,
+          memo: txMemo,
+          approve: approve ? { spender: approve.spender, amount: approve.amount } : undefined
+        })
+      )
+
+      if (signingControllers.has(vaultId)) {
+        throw new Error(`Signing already in progress for vault ${vaultId}`)
+      }
+
+      controller = new AbortController()
+      signingControllers.set(vaultId, controller)
+
+      // Heartbeat timer for long MPC ceremonies
+      let heartbeatCount = 0
+      heartbeat = setInterval(() => {
+        heartbeatCount++
+        log.info(`[MPC IPC] sendTransaction in progress... (${heartbeatCount * 10}s elapsed)`, { chain })
+      }, 10000)
+
       log.info(`[MPC IPC] Step 2: prepareSendTx`, {
         coin,
         receiver: txReceiver,
@@ -863,6 +966,10 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
 
       return { txHash }
     } catch (error: unknown) {
+      if (error instanceof MpcConsentDenied) {
+        log.info('[MPC IPC] sendTransaction denied', { chain, vaultId })
+        throw error
+      }
       const isAbortError = error instanceof Error && error.name === 'AbortError'
       if (isAbortError || controller?.signal.aborted) {
         log.warn(`[MPC IPC] sendTransaction cancelled by user`, { chain })

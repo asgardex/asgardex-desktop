@@ -278,6 +278,11 @@ export const createVaultManager = (onSaveWallet: SaveWalletCallback): VaultManag
       // Refresh vault list
       await loadVaults()
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (message.includes('Delete cancelled')) {
+        logger.info('Vault delete cancelled')
+        return
+      }
       logger.error('Failed to delete vault:', error)
       setVultisigState((prev) => ({
         ...prev,
