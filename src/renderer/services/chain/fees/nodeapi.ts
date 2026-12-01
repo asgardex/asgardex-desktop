@@ -1,15 +1,26 @@
-import { FeeOption } from '@xchainjs/xchain-client'
+import { FeeOption, FeesWithRates } from '@xchainjs/xchain-client'
 import { MAYAChain } from '@xchainjs/xchain-mayachain'
 import { THORChain } from '@xchainjs/xchain-thorchain'
-import { baseAmount, Chain } from '@xchainjs/xchain-util'
+import { BaseAmount, baseAmount, Chain } from '@xchainjs/xchain-util'
+import { TX_SIZE_CONSTANTS } from '@xchainjs/xchain-utxo'
 import { function as FP, option as O, array as A } from 'fp-ts'
 
 import { isChainOfMaya } from '../../../../shared/utils/chain'
+import { BCHChain, LTCChain } from '../../../../shared/utils/chainIds'
+import {
+  getUtxoMaxFeeRate,
+  getUtxoMinFeeRate,
+  UTXO_MAX_FEE_RATES,
+  UTXO_MIN_FEE_RATES
+} from '../../../../shared/utxo/feeRates'
 import { createScopedLogger } from '../../../helpers/logger'
 import { LiveData, liveData } from '../../../helpers/rx/liveData'
 import { inboundAddressesShared$ as mayaInboundAddresses$ } from '../../mayachain'
 import { inboundAddressesShared$ as thorInboundAddresses$ } from '../../thorchain'
 import { InboundAddress as ThorInboundAddress } from '../../thorchain/types'
+import { ChainTxFeeOption } from '../const'
+
+export { getUtxoMaxFeeRate, getUtxoMinFeeRate, UTXO_MAX_FEE_RATES, UTXO_MIN_FEE_RATES }
 
 const logger = createScopedLogger('nodeapi')
 
@@ -245,56 +256,6 @@ export const getChainGasPrices$ = (chain: Chain, decimals: number = 18) => {
 }
 
 /**
- * Absolute per-chain fee-rate floors, in each chain's native rate unit (sats/duffs/koinu per byte).
- *
- * These are conservative multiples of each chain's minimum relay fee. A tx paying at or below the
- * relay minimum under-propagates and is never mined; for a THORChain inbound that is silent, because
- * only *confirmed* inbounds are observed - the swap never starts and the funds sit until mempool
- * expiry (~14d on BCH). Applied to every UTXO tx, pool or plain send.
- */
-export const UTXO_MIN_FEE_RATES: Record<string, number> = {
-  BTC: 2, // relay min ~1 sat/vB
-  BCH: 2, // relay min ~1 sat/vB - the 2026-07-17 stuck swap paid 0.986
-  LTC: 2, // relay min ~1 lit/byte
-  DASH: 2, // relay min ~1 duff/byte
-  DOGE: 1000 // relay min 0.01 DOGE/kB = 1000 koinu/byte
-}
-
-const DEFAULT_UTXO_MIN_FEE_RATE = 2
-
-export const getUtxoMinFeeRate = (chain: Chain): number => UTXO_MIN_FEE_RATES[chain] ?? DEFAULT_UTXO_MIN_FEE_RATE
-
-/**
- * Absolute per-chain fee-rate ceilings, in the same native units as `UTXO_MIN_FEE_RATES`.
- *
- * A plausibility gate on *upstream* numbers, not a target: no legitimate rate reaches these, so a
- * value above one means the source is wrong (bad units, a decimal shift, a broken endpoint) rather
- * than the network being busy. Live rates on 2026-07-31 were BTC 3, BCH 3, LTC 27, DASH 12,
- * DOGE 750000, so ordinary congestion never trips them.
- *
- * Sized by the worst case each permits *in fiat*, not in native units - unit price differs ~300x
- * across these chains, so one shared number would mean wildly different exposure. At a 300 byte tx
- * (a typical inbound with its OP_RETURN) a ceiling-rate fee costs roughly $57 on BTC (@ $63k) and
- * under $1 on BCH/LTC/DASH.
- *
- * Tripping a ceiling is not catastrophic: the fallback is the provider estimate, which during real
- * congestion is itself elevated, so what is forfeited is the node's padding rather than the fee.
- * That makes a tighter BTC bound close to free - it sits above nearly all sustained historical
- * rates (the 2023 ordinals congestion ran mostly under 300 sat/vB, spiking past 500 only briefly).
- */
-export const UTXO_MAX_FEE_RATES: Record<string, number> = {
-  BTC: 300, // ~$57 on a 300 vB tx @ $63k - the only chain where the ceiling is a meaningful loss
-  BCH: 1000,
-  LTC: 1000,
-  DASH: 1000,
-  DOGE: 20_000_000 // ~26x the current 750000
-}
-
-const DEFAULT_UTXO_MAX_FEE_RATE = 1000
-
-export const getUtxoMaxFeeRate = (chain: Chain): number => UTXO_MAX_FEE_RATES[chain] ?? DEFAULT_UTXO_MAX_FEE_RATE
-
-/**
  * Resolves the fee rate to use for a UTXO tx.
  *
  * Chain data providers estimate from generic network conditions and can return rates below a chain's
@@ -349,6 +310,133 @@ export const resolveUtxoFeeRate = (chain: Chain, estimatedRate: number, oFeeData
     logger.info(`${chain} fee rate raised ${estimatedRate} -> ${feeRate} (min ${minRate}, max ${maxRate})`)
   }
   return feeRate
+}
+
+/**
+ * Minimum fee (base units) xchainjs' `getFeeFromUtxos` reports, `MIN_TX_FEE` in `xchain-bitcoin` /
+ * `xchain-litecoin`. BCH has no floor. The send itself applies no floor: it pays `ceil(size * rate)`.
+ */
+const UTXO_FEE_FLOORS: Record<string, number> = {
+  BTC: 1000,
+  LTC: 1000
+}
+
+/**
+ * Size of a UTXO send as the selector prices it: base 10 + 68 per input + 31 per output.
+ * Outputs are the recipient, the memo when there is one, and a change output unless this is a
+ * MAX sweep. Keystore sends and Ledger BTC pay this. Ledger MAX (`transferMax`) pays it too.
+ * Ledger LTC/BCH non-MAX sends do not: they still go through coinselect. See `ledgerLegacySendSize`.
+ */
+export const utxoSendSize = ({
+  inputCount,
+  hasMemo,
+  sendMax
+}: {
+  inputCount: number
+  hasMemo: boolean
+  sendMax: boolean
+}): number => {
+  const outputs = 1 + (hasMemo ? 1 : 0) + (sendMax ? 0 : 1)
+  return (
+    TX_SIZE_CONSTANTS.BASE_TX_SIZE +
+    inputCount * TX_SIZE_CONSTANTS.BYTES_PER_INPUT +
+    outputs * TX_SIZE_CONSTANTS.BYTES_PER_OUTPUT
+  )
+}
+
+/** Bytes of `script.compile([OP_RETURN, utf8])`: the opcode plus the shortest push of the memo. */
+export const opReturnScriptLength = (memo: string): number => {
+  const dataLen = new TextEncoder().encode(memo).length
+  const pushHeader = dataLen < 76 ? 1 : dataLen <= 0xff ? 2 : dataLen <= 0xffff ? 3 : 5
+  return 1 + pushHeader + dataLen
+}
+
+// coinselect bills a script-less input at 41 + 107 and a script-less output at 9 + 25.
+// Ledger LTC/BCH `transfer` hands accumulative UTXOs with no `script` (the witness is added later, on the PSBT).
+const COINSELECT_EMPTY_TX = 10
+const COINSELECT_INPUT = 148
+const COINSELECT_OUTPUT = 34
+
+/**
+ * Upper bound on a Ledger LTC/BCH non-MAX send. `ClientLedger.transfer` still uses `prepareTx`,
+ * which prices inputs and outputs with coinselect, not the selector. Change is included: accumulative
+ * adds it unless the remainder is dust, and overestimating is safe. A MAX sweep does not use this.
+ */
+export const ledgerLegacySendSize = ({ inputCount, memo }: { inputCount: number; memo?: string }): number => {
+  const memoOutput = memo && memo.length > 0 ? 9 + opReturnScriptLength(memo) : 0
+  return COINSELECT_EMPTY_TX + inputCount * COINSELECT_INPUT + COINSELECT_OUTPUT + COINSELECT_OUTPUT + memoOutput
+}
+
+/**
+ * Estimates the inbound fee of a UTXO swap: `ceil(size * resolveUtxoFeeRate)`, the formula the send pays.
+ *
+ * Size, in order of preference:
+ * 1. `utxoCount` known: the send's own size for all of the sender's UTXOs. The selector size
+ *    (`utxoSendSize`) is an upper bound for a keystore or Ledger BTC send (it includes change unless
+ *    `sendMax`) and exact for a MAX sweep. `ledgerLegacy` switches a non-MAX LTC/BCH send to coinselect's
+ *    byte count, which is what Ledger `transfer` pays. Keystore, Vultisig, BTC, and MAX stay on the selector.
+ * 2. Unknown count: derived from the provider's `FeesWithRates` (`fee = max(size * rate, floor)`), never by
+ *    scaling a fee, because a floored fee is not linear in the rate. An option above the floor gives the
+ *    size, `fee / rate`; if every option is floored only the bound `size <= floor / highest rate` is known and
+ *    used. This can overshoot the paid fee considerably when all options are floored.
+ *
+ * Pass `O.none` as `oFeeData` for a plain transfer (no node `gas_rate`).
+ * Pure, so the arithmetic is testable without observables.
+ */
+export const estimateUtxoInboundFee = ({
+  chain,
+  feesWithRates,
+  oFeeData,
+  utxoCount,
+  hasMemo = true,
+  sendMax = false,
+  ledgerLegacy = false,
+  memo
+}: {
+  chain: Chain
+  feesWithRates: FeesWithRates
+  oFeeData: O.Option<ChainFeeData>
+  /** Number of UTXOs the sender holds. Unset / 0: size is derived from `feesWithRates`. */
+  utxoCount?: number
+  hasMemo?: boolean
+  sendMax?: boolean
+  /**
+   * Ledger LTC/BCH non-MAX only. Those sends still use coinselect. Ignored for BTC, for MAX,
+   * and for keystore / Vultisig. `memo` sizes the OP_RETURN output; without it the memo output is omitted.
+   */
+  ledgerLegacy?: boolean
+  memo?: string
+}): BaseAmount => {
+  const feeOption = ChainTxFeeOption.SWAP
+  const referenceRate = feesWithRates.rates[feeOption]
+  const referenceFee = feesWithRates.fees[feeOption]
+  if (!(referenceRate > 0)) return referenceFee
+
+  const rate = resolveUtxoFeeRate(chain, referenceRate, oFeeData)
+
+  if (utxoCount !== undefined && Number.isFinite(utxoCount) && utxoCount > 0) {
+    const useLedgerSize = ledgerLegacy && !sendMax && (chain === LTCChain || chain === BCHChain)
+    const vbytes = useLedgerSize
+      ? ledgerLegacySendSize({ inputCount: utxoCount, memo: hasMemo ? memo : undefined })
+      : utxoSendSize({ inputCount: utxoCount, hasMemo, sendMax })
+    return baseAmount(Math.ceil(vbytes * rate), referenceFee.decimal)
+  }
+
+  const floor = UTXO_FEE_FLOORS[chain] ?? 0
+  const options = [FeeOption.Average, FeeOption.Fast, FeeOption.Fastest]
+    .map((option) => ({ rate: feesWithRates.rates[option], fee: feesWithRates.fees[option].amount().toNumber() }))
+    .filter(({ rate, fee }) => rate > 0 && Number.isFinite(fee))
+  if (options.length === 0) return referenceFee
+
+  const unfloored = options.filter(({ fee }) => fee > floor)
+  let vbytes: number
+  if (unfloored.length > 0) {
+    const best = unfloored.reduce((a, b) => (b.fee > a.fee ? b : a))
+    vbytes = Math.round(best.fee / best.rate)
+  } else {
+    vbytes = Math.ceil(floor / Math.max(...options.map((option) => option.rate)))
+  }
+  return baseAmount(Math.ceil(vbytes * rate), referenceFee.decimal)
 }
 
 /**
