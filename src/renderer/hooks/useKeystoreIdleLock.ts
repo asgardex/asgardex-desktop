@@ -36,7 +36,10 @@ export const useKeystoreIdleLock = () => {
     const controller = createIdleLockController(() => {
       const state = keystoreService.keystoreState()
       if (O.isSome(state) && isKeystoreUnlocked(state.value)) {
-        void keystoreService.lock().catch(() => undefined)
+        // Typed as void, implemented as async. Returning it lets a rejection settle here.
+        void Promise.resolve()
+          .then(() => keystoreService.lock())
+          .catch(() => undefined)
       }
     })
 
