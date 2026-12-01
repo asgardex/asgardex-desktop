@@ -23,8 +23,15 @@ import * as Rx from 'rxjs'
 import * as RxOp from 'rxjs/operators'
 
 import { ASGARDEX_AFFILIATE_FEE_MIN } from '../../../../shared/const'
-import { AssetRuneNative, AssetCacao, MAYAChain, THORChain } from '../../../../shared/utils/chainIds'
-import { isVultisigWallet } from '../../../../shared/utils/guard'
+import {
+  AssetRuneNative,
+  AssetCacao,
+  BCHChain,
+  LTCChain,
+  MAYAChain,
+  THORChain
+} from '../../../../shared/utils/chainIds'
+import { isLedgerWallet, isVultisigWallet } from '../../../../shared/utils/guard'
 import { WalletType } from '../../../../shared/wallet/types'
 import { TradeDepositModal } from '../../../components/modal/tradeDeposit'
 import { useSwapConfirmationModals } from '../../../components/swap/components/SwapConfirmationModals'
@@ -212,7 +219,7 @@ export const TradingPanel = ({
     (!!appWalletState && isStandaloneLedgerMode(appWalletState))
   const chainBalances = useObservableState(chainBalances$, [])
 
-  const { swap$, swapCF$, swapOneClick$, swapFees$ } = useChainContext()
+  const { swap$, swapCF$, swapOneClick$, swapFees$, reloadSwapFees } = useChainContext()
   const { transactionTrackingService, getTradeAccount$, reloadTradeAccount } = useThorchainContext()
   const {
     transactionTrackingService: mayaTransactionTrackingService,
@@ -725,9 +732,23 @@ export const TradingPanel = ({
   })
 
   // ── Hook 3: Swap fees ─────────────────────────────────────────────────
-  const { swapFees, affiliateBps: rawAffiliateBps } = useSwapFees({
+  const sourceWalletAddress = FP.pipe(
+    oSourceWalletAddress,
+    O.getOrElse(() => '')
+  )
+  // Ledger LTC/BCH non-MAX pays coinselect's byte count. The pool chart does not sweep.
+  const ledgerLegacyFee =
+    isLedgerWallet(sourceWalletType) && (safeSourceAsset.chain === LTCChain || safeSourceAsset.chain === BCHChain)
+
+  const {
+    swapFees,
+    affiliateBps: rawAffiliateBps,
+    swapMemo
+  } = useSwapFees({
     sourceAsset: safeSourceAsset,
     targetAsset: safeTargetAsset,
+    sourceAddress: sourceWalletAddress || undefined,
+    ledgerLegacy: ledgerLegacyFee || undefined,
     fees$: swapFees$,
     destinationAddress,
     streaming: { interval: streamingInterval, quantity: streamingQuantity },
@@ -796,10 +817,7 @@ export const TradingPanel = ({
     sourceAsset: safeSourceAsset,
     targetAsset: safeTargetAsset,
     sourceAssetDecimal: sourceDecimal,
-    sourceWalletAddress: FP.pipe(
-      oSourceWalletAddress,
-      O.getOrElse(() => '')
-    ),
+    sourceWalletAddress,
     destinationAddress: destinationAddressString,
     quoteOnly,
     streaming: { enabled: isStreaming, interval: streamingInterval, quantity: streamingQuantity },
@@ -807,6 +825,41 @@ export const TradingPanel = ({
     affiliateBps,
     protocolFilter
   })
+
+  // UTXO inbound fees follow the quoted protocol. Sticky across the none-flicker while a quote
+  // reloads, same as Swap.tsx: falling back to the home protocol would reload fees and loop.
+  // Render-phase write so this render sees the last known protocol.
+  const quotedProtocol = FP.pipe(
+    selectedQuote,
+    O.map((quote) => quote.protocol),
+    O.toUndefined
+  )
+  const feeProtocolRef = useRef<string | undefined>(quotedProtocol)
+  if (quotedProtocol) feeProtocolRef.current = quotedProtocol
+  const feeProtocol = feeProtocolRef.current
+
+  const swapFeeParams = useMemo(
+    () => ({
+      inAsset: safeSourceAsset,
+      memo: swapMemo,
+      outAsset: safeTargetAsset,
+      sender: sourceWalletAddress || undefined,
+      inboundProtocol: feeProtocol === 'Thorchain' ? THORChain : feeProtocol === 'Mayachain' ? MAYAChain : undefined,
+      plainTransfer: feeProtocol === 'Chainflip' || feeProtocol === 'OneClick' ? true : undefined,
+      // The pool chart never sweeps, so sendMax stays unset.
+      ledgerLegacy: ledgerLegacyFee || undefined
+    }),
+    [feeProtocol, ledgerLegacyFee, safeSourceAsset, safeTargetAsset, sourceWalletAddress, swapMemo]
+  )
+
+  // fees$ subscribed once, without a quote protocol. Reload when that protocol, the sender,
+  // or the ledger size flag changes. The ref starts equal, so this does not fire on mount.
+  const prevSwapFeeParams = useRef(swapFeeParams)
+  useEffect(() => {
+    if (prevSwapFeeParams.current === swapFeeParams) return
+    prevSwapFeeParams.current = swapFeeParams
+    reloadSwapFees(swapFeeParams)
+  }, [reloadSwapFees, swapFeeParams])
 
   const quoteChoices = useMemo(
     () =>

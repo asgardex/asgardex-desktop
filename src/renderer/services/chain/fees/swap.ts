@@ -91,12 +91,12 @@ const swapFees$: SwapFeesHandler = (initialParams) => {
     RxOp.finalize(() => updateSwapFeesParams(O.none)),
     RxOp.debounceTime(300),
     RxOp.switchMap((oReloadParams) => {
-      const { inAsset, memo, outAsset, sender, inboundProtocol, plainTransfer, sendMax } = FP.pipe(
+      const { inAsset, memo, outAsset, sender, inboundProtocol, plainTransfer, sendMax, ledgerLegacy } = FP.pipe(
         oReloadParams,
         O.getOrElse(() => initialParams)
       )
       return liveData.sequenceS({
-        inFee: poolInboundFee$(inAsset, memo, sender, inboundProtocol, plainTransfer, sendMax),
+        inFee: poolInboundFee$(inAsset, memo, sender, inboundProtocol, plainTransfer, sendMax, ledgerLegacy),
         outFee: poolOutboundFee$(outAsset)
       })
     })

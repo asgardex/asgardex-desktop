@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module'
+
 import { BTCChain } from '@xchainjs/xchain-bitcoin'
 import { BCHChain } from '@xchainjs/xchain-bitcoincash'
 import { FeesWithRates } from '@xchainjs/xchain-client'
@@ -16,10 +18,22 @@ import {
   getInboundNodeProtocol,
   getUtxoMinFeeRate,
   NodeProtocol,
+  opReturnScriptLength,
   resolveUtxoFeeRate,
   UTXO_MAX_FEE_RATES,
   UTXO_MIN_FEE_RATES
 } from './nodeapi'
+
+const require = createRequire(import.meta.url)
+const { script, opcodes } = require('bitcoinjs-lib') as {
+  script: { compile: (chunks: Array<number | Buffer>) => Buffer }
+  opcodes: { OP_RETURN: number }
+}
+const accumulative = require('coinselect/accumulative.js') as (
+  utxos: { value: number }[],
+  outputs: { value: number; script?: Buffer; address?: string }[],
+  feeRate: number
+) => { fee?: number; inputs?: unknown[] }
 
 const feeData = (chain: Chain, gas_rate: string): O.Option<ChainFeeData> =>
   O.some({ chain, gas_rate, gas_rate_units: 'satsperbyte', outbound_fee: '0' })
@@ -81,6 +95,17 @@ describe('resolveUtxoFeeRate', () => {
       // LTC legitimately runs 33x its provider estimate - the cap must not clamp this
       expect(resolveUtxoFeeRate('LTC', 0.825, feeData('LTC', '27'))).toEqual(27)
       expect(resolveUtxoFeeRate('DOGE', 37500, feeData('DOGE', '750000'))).toEqual(750000)
+    })
+
+    it('holds LTC, BCH, and DASH to the client feeBounds.upper of 500', () => {
+      expect(UTXO_MAX_FEE_RATES.LTC).toEqual(500)
+      expect(UTXO_MAX_FEE_RATES.BCH).toEqual(500)
+      expect(UTXO_MAX_FEE_RATES.DASH).toEqual(500)
+      // inside the bound the vault rate is paid
+      expect(resolveUtxoFeeRate('LTC', 5, feeData('LTC', '400'))).toEqual(400)
+      // 600 used to pass the old 1000 ceiling, then Ledger checkFeeBounds threw
+      expect(resolveUtxoFeeRate('LTC', 5, feeData('LTC', '600'))).toEqual(5)
+      expect(resolveUtxoFeeRate('BCH', 5, feeData('BCH', '600'))).toEqual(5)
     })
 
     it('caps an implausible provider estimate', () => {
@@ -151,11 +176,28 @@ describe('estimateUtxoInboundFee', () => {
     chain: Chain,
     fees: FeesWithRates,
     data: O.Option<ChainFeeData>,
-    extra: { utxoCount?: number; hasMemo?: boolean; sendMax?: boolean } = {}
+    extra: { utxoCount?: number; hasMemo?: boolean; sendMax?: boolean; ledgerLegacy?: boolean; memo?: string } = {}
   ) =>
     estimateUtxoInboundFee({ chain, feesWithRates: fees, oFeeData: data, ...extra })
       .amount()
       .toNumber()
+
+  // Same shape Ledger LTC/BCH `prepareTx` hands coinselect: no input script, OP_RETURN memo, recipient value.
+  const accumulativeFee = (utxoCount: number, memo: string, feeRate: number, recipientValue: number) => {
+    const compiled = script.compile([opcodes.OP_RETURN, Buffer.from(memo, 'utf8')])
+    const utxos = Array.from({ length: utxoCount }, () => ({ value: 100_000_000 }))
+    const result = accumulative(
+      utxos,
+      [
+        { address: 'recipient', value: recipientValue },
+        { script: compiled, value: 0 }
+      ],
+      feeRate
+    )
+    expect(result.inputs).toHaveLength(utxoCount)
+    expect(result.fee).toBeTypeOf('number')
+    return result.fee as number
+  }
 
   describe('utxoSendSize (mirrors the xchainjs selector: 10 + 68 / input + 31 / output)', () => {
     it('counts recipient + memo + change for a normal send', () => {
@@ -229,6 +271,53 @@ describe('estimateUtxoInboundFee', () => {
 
     it('BCH uses the same selector constants (no floor)', () => {
       expect(estimate(BCHChain, withRates(3, 276, 0), O.none, { utxoCount: 3, sendMax: true })).toEqual(828)
+    })
+
+    it('Ledger LTC/BCH non-MAX is at least the coinselect fee, and above the selector size', () => {
+      const memo = `=:ETH.ETH:0x${'ab'.repeat(40)}:0/1/0:dx:10`
+      expect(Buffer.byteLength(memo)).toBeGreaterThan(75)
+      expect(opReturnScriptLength(memo)).toEqual(script.compile([opcodes.OP_RETURN, Buffer.from(memo, 'utf8')]).length)
+      const short = 'swap'
+      expect(opReturnScriptLength(short)).toEqual(
+        script.compile([opcodes.OP_RETURN, Buffer.from(short, 'utf8')]).length
+      )
+
+      const rate = 25
+      const utxoCount = 3
+      // Recipient large enough that accumulative has to spend every UTXO and still has change.
+      const paid = accumulativeFee(utxoCount, memo, rate, 250_000_000)
+      const selector = utxoSendSize({ inputCount: utxoCount, hasMemo: true, sendMax: false }) * rate
+      expect(paid).toBeGreaterThan(selector)
+
+      for (const chain of [LTCChain, BCHChain]) {
+        const fee = estimate(chain, flooredRates(rate), feeData(chain, String(rate)), {
+          utxoCount,
+          ledgerLegacy: true,
+          memo
+        })
+        expect(fee).toBeGreaterThanOrEqual(paid)
+        expect(fee).toBeGreaterThan(selector)
+      }
+
+      // Keystore and Vultisig stay on the selector, which is short of what coinselect charges.
+      expect(estimate(LTCChain, flooredRates(rate), feeData(LTCChain, String(rate)), { utxoCount, memo })).toEqual(
+        selector
+      )
+      // Ledger BTC uses the selector too. The flag must not change it.
+      expect(
+        estimate(BTCChain, flooredRates(rate), feeData(BTCChain, String(rate)), { utxoCount, ledgerLegacy: true, memo })
+      ).toEqual(selector)
+      // Ledger MAX uses transferMax / the selector, not coinselect.
+      const swept = utxoSendSize({ inputCount: utxoCount, hasMemo: true, sendMax: true }) * rate
+      expect(
+        estimate(LTCChain, flooredRates(rate), feeData(LTCChain, String(rate)), {
+          utxoCount,
+          ledgerLegacy: true,
+          sendMax: true,
+          memo
+        })
+      ).toEqual(swept)
+      expect(swept).toBeLessThan(paid)
     })
   })
 

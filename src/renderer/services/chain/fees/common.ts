@@ -129,7 +129,8 @@ const utxoInboundFee$ = ({
   feesWithRatesRD,
   utxosRD,
   plainTransfer,
-  sendMax
+  sendMax,
+  ledgerLegacy
 }: {
   asset: AnyAsset
   chain: Chain
@@ -139,6 +140,8 @@ const utxoInboundFee$ = ({
   utxosRD: RD.RemoteData<Error, UTXO[]>
   plainTransfer?: boolean
   sendMax?: boolean
+  /** Ledger LTC/BCH non-MAX. Those sends still pay coinselect's byte count. */
+  ledgerLegacy?: boolean
 }): Rx.Observable<RD.RemoteData<Error, { asset: AnyAsset; amount: BaseAmount }>> => {
   if (!RD.isSuccess(feesWithRatesRD)) return Rx.of(RD.failure(new Error(`Failed to load ${chain} fees`)))
   if (RD.isPending(utxosRD)) return Rx.of(RD.pending)
@@ -154,7 +157,9 @@ const utxoInboundFee$ = ({
             : getChainFeeData(inboundAddressesRD.value, chain),
         utxoCount: RD.isSuccess(utxosRD) ? utxosRD.value.length : undefined,
         hasMemo: memo.length > 0,
-        sendMax
+        sendMax,
+        ledgerLegacy,
+        memo
       })
     })
   )
@@ -192,6 +197,100 @@ export const poolOutboundFee$ = (asset: AnyAsset): PoolFeeLD => {
   }
 }
 /**
+ * Address whose UTXOs the inbound fee is priced from. `sender` is the swap wallet
+ * (Ledger, Vultisig, or the selected Taproot address). Without one, use the keystore address.
+ */
+const spendAddress$ = <A extends { address: string }>(
+  sender: string | undefined,
+  address$: Rx.Observable<O.Option<A>>
+): Rx.Observable<O.Option<string>> =>
+  sender ? Rx.of(O.some(sender)) : address$.pipe(RxOp.map(O.map((walletAddress) => walletAddress.address)))
+
+/**
+ * BTC, LTC, and BCH inbound fee. Both scans (fee rates and UTXOs) use `sender` when the swap has one.
+ */
+const pricedUtxoInboundFee$ = <A extends { address: string }>({
+  asset,
+  chain,
+  memo,
+  sender,
+  address$,
+  feesWithRates$,
+  inboundProtocol,
+  plainTransfer,
+  sendMax,
+  ledgerLegacy
+}: {
+  asset: AnyAsset
+  chain: Chain
+  memo: string
+  sender?: string
+  address$: Rx.Observable<O.Option<A>>
+  feesWithRates$: (address: string, memo?: string) => FeesWithRatesLD
+  inboundProtocol?: Chain
+  plainTransfer?: boolean
+  sendMax?: boolean
+  ledgerLegacy?: boolean
+}): PoolFeeLD => {
+  const spend$ = spendAddress$(sender, address$)
+  return FP.pipe(
+    Rx.combineLatest([
+      getInboundAddresses$(chain, inboundProtocol),
+      spend$.pipe(
+        RxOp.switchMap(
+          O.fold(
+            () => Rx.of(RD.initial),
+            (address) => feesWithRates$(address, memo)
+          )
+        )
+      ),
+      spend$.pipe(
+        RxOp.switchMap(
+          O.fold(
+            () => Rx.of(RD.initial),
+            (address) => utxosByChain$(chain, address)
+          )
+        )
+      )
+    ]),
+    RxOp.switchMap(([inboundAddressesRD, feesWithRatesRD, utxosRD]) =>
+      utxoInboundFee$({
+        asset,
+        chain,
+        memo,
+        inboundAddressesRD,
+        feesWithRatesRD,
+        utxosRD,
+        plainTransfer,
+        sendMax,
+        ledgerLegacy
+      })
+    ),
+    RxOp.catchError(() =>
+      FP.pipe(
+        spend$.pipe(
+          RxOp.switchMap(
+            O.fold(
+              () => Rx.of(RD.failure(new Error('No address available'))),
+              (address) =>
+                FP.pipe(
+                  feesWithRates$(address, memo),
+                  liveData.map((fees) => ({
+                    asset,
+                    // same rule as the send's fallback: provider rate (clamped, ceiled), no node gas_rate
+                    amount: estimateUtxoInboundFee({ chain, feesWithRates: fees, oFeeData: O.none })
+                  }))
+                )
+            )
+          )
+        )
+      )
+    ),
+    RxOp.startWith(RD.pending)
+  )
+}
+
+/**
  * Fees for pool inbound txs (swap/deposit/withdraw/earn)
  */
 export const poolInboundFee$ = (
@@ -200,7 +299,9 @@ export const poolInboundFee$ = (
   sender?: string,
   inboundProtocol?: Chain,
   plainTransfer?: boolean,
-  sendMax?: boolean
+  sendMax?: boolean,
+  /** Ledger LTC/BCH non-MAX. Coinselect size; ignored for every other send. */
+  ledgerLegacy?: boolean
 ): PoolFeeLD => {
   if (isSynthAsset(asset)) {
     return FP.pipe(
@@ -240,62 +341,18 @@ export const poolInboundFee$ = (
       )
 
     case LTCChain:
-      // Priced like the send: vault gas_rate (floored by the provider rate) x size of the keystore address' UTXOs.
-      // TODO: scans the keystore address, not `sender` (Ledger / Vultisig).
-      return FP.pipe(
-        Rx.combineLatest([
-          getInboundAddresses$(LTCChain, inboundProtocol),
-          LTC.address$.pipe(
-            RxOp.switchMap(
-              O.fold(
-                () => Rx.of(RD.initial),
-                (address) => LTC.feesWithRates$(address.address, memo)
-              )
-            )
-          ),
-          LTC.address$.pipe(
-            RxOp.switchMap(
-              O.fold(
-                () => Rx.of(RD.initial),
-                (address) => utxosByChain$(LTCChain, address.address)
-              )
-            )
-          )
-        ]),
-        RxOp.switchMap(([inboundAddressesRD, feesWithRatesRD, utxosRD]) =>
-          utxoInboundFee$({
-            asset,
-            chain: LTCChain,
-            memo,
-            inboundAddressesRD,
-            feesWithRatesRD,
-            utxosRD,
-            plainTransfer,
-            sendMax
-          })
-        ),
-        RxOp.catchError(() => {
-          return FP.pipe(
-            LTC.address$.pipe(
-              RxOp.switchMap(
-                O.fold(
-                  () => Rx.of(RD.failure(new Error('No address available'))),
-                  (address) =>
-                    FP.pipe(
-                      LTC.feesWithRates$(address.address, memo),
-                      liveData.map((fees) => ({
-                        asset,
-                        // same rule as the send's fallback: provider rate (clamped, ceiled), no node gas_rate
-                        amount: estimateUtxoInboundFee({ chain: LTCChain, feesWithRates: fees, oFeeData: O.none })
-                      }))
-                    )
-                )
-              )
-            )
-          )
-        }),
-        RxOp.startWith(RD.pending)
-      )
+      return pricedUtxoInboundFee$({
+        asset,
+        chain: LTCChain,
+        memo,
+        sender,
+        address$: LTC.address$,
+        feesWithRates$: LTC.feesWithRates$,
+        inboundProtocol,
+        plainTransfer,
+        sendMax,
+        ledgerLegacy
+      })
     case GAIAChain:
       // Use gas_rate from inbound addresses with FeesWithRates ratio
       return FP.pipe(
@@ -572,125 +629,32 @@ export const poolInboundFee$ = (
         RxOp.catchError((error) => Rx.of(RD.failure(error))),
         RxOp.startWith(RD.pending)
       )
-    case BTCChain: {
-      // Priced like the send: vault gas_rate (floored by the provider rate) x size of the sender's UTXOs.
-      // A Taproot swap spends bc1p… UTXOs, so the estimate has to scan that address.
-      // With no sender, fall back to the Native SegWit wallet.
-      const btcSender$: Rx.Observable<O.Option<string>> = sender
-        ? Rx.of(O.some(sender))
-        : BTC.address$.pipe(RxOp.map(O.map((walletAddress) => walletAddress.address)))
-      return FP.pipe(
-        Rx.combineLatest([
-          getInboundAddresses$(BTCChain, inboundProtocol),
-          btcSender$.pipe(
-            RxOp.switchMap(
-              O.fold(
-                () => Rx.of(RD.initial),
-                (address) => BTC.feesWithRates$(address, memo)
-              )
-            )
-          ),
-          btcSender$.pipe(
-            RxOp.switchMap(
-              O.fold(
-                () => Rx.of(RD.initial),
-                (address) => utxosByChain$(BTCChain, address)
-              )
-            )
-          )
-        ]),
-        RxOp.switchMap(([inboundAddressesRD, feesWithRatesRD, utxosRD]) =>
-          utxoInboundFee$({
-            asset,
-            chain: BTCChain,
-            memo,
-            inboundAddressesRD,
-            feesWithRatesRD,
-            utxosRD,
-            plainTransfer,
-            sendMax
-          })
-        ),
-        RxOp.catchError(() => {
-          return FP.pipe(
-            btcSender$.pipe(
-              RxOp.switchMap(
-                O.fold(
-                  () => Rx.of(RD.failure(new Error('No address available'))),
-                  (address) =>
-                    FP.pipe(
-                      BTC.feesWithRates$(address, memo),
-                      liveData.map((fees) => ({
-                        asset,
-                        // same rule as the send's fallback: provider rate (clamped, ceiled), no node gas_rate
-                        amount: estimateUtxoInboundFee({ chain: BTCChain, feesWithRates: fees, oFeeData: O.none })
-                      }))
-                    )
-                )
-              )
-            )
-          )
-        }),
-        RxOp.startWith(RD.pending)
-      )
-    }
+    case BTCChain:
+      // A Taproot swap spends bc1p… UTXOs, so the estimate scans `sender`. With no sender, the keystore address.
+      return pricedUtxoInboundFee$({
+        asset,
+        chain: BTCChain,
+        memo,
+        sender,
+        address$: BTC.address$,
+        feesWithRates$: BTC.feesWithRates$,
+        inboundProtocol,
+        plainTransfer,
+        sendMax
+      })
     case BCHChain:
-      // Priced like the send: vault gas_rate (floored by the provider rate) x size of the keystore address' UTXOs.
-      // TODO: scans the keystore address, not `sender` (Ledger / Vultisig).
-      return FP.pipe(
-        Rx.combineLatest([
-          getInboundAddresses$(BCHChain, inboundProtocol),
-          BCH.address$.pipe(
-            RxOp.switchMap(
-              O.fold(
-                () => Rx.of(RD.initial),
-                (address) => BCH.feesWithRates$(address.address, memo)
-              )
-            )
-          ),
-          BCH.address$.pipe(
-            RxOp.switchMap(
-              O.fold(
-                () => Rx.of(RD.initial),
-                (address) => utxosByChain$(BCHChain, address.address)
-              )
-            )
-          )
-        ]),
-        RxOp.switchMap(([inboundAddressesRD, feesWithRatesRD, utxosRD]) =>
-          utxoInboundFee$({
-            asset,
-            chain: BCHChain,
-            memo,
-            inboundAddressesRD,
-            feesWithRatesRD,
-            utxosRD,
-            plainTransfer,
-            sendMax
-          })
-        ),
-        RxOp.catchError(() => {
-          return FP.pipe(
-            BCH.address$.pipe(
-              RxOp.switchMap(
-                O.fold(
-                  () => Rx.of(RD.failure(new Error('No address available'))),
-                  (address) =>
-                    FP.pipe(
-                      BCH.feesWithRates$(address.address, memo),
-                      liveData.map((fees) => ({
-                        asset,
-                        // same rule as the send's fallback: provider rate (clamped, ceiled), no node gas_rate
-                        amount: estimateUtxoInboundFee({ chain: BCHChain, feesWithRates: fees, oFeeData: O.none })
-                      }))
-                    )
-                )
-              )
-            )
-          )
-        }),
-        RxOp.startWith(RD.pending)
-      )
+      return pricedUtxoInboundFee$({
+        asset,
+        chain: BCHChain,
+        memo,
+        sender,
+        address$: BCH.address$,
+        feesWithRates$: BCH.feesWithRates$,
+        inboundProtocol,
+        plainTransfer,
+        sendMax,
+        ledgerLegacy
+      })
     case THORChain:
       return FP.pipe(
         THOR.fees$(),

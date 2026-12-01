@@ -38,9 +38,11 @@ import {
   AssetCacao,
   MAYAChain,
   BTCChain,
+  BCHChain,
+  LTCChain,
   CACAO_DECIMAL
 } from '../../../shared/utils/chainIds'
-import { isVultisigWallet } from '../../../shared/utils/guard'
+import { isLedgerWallet, isVultisigWallet } from '../../../shared/utils/guard'
 import { WalletType } from '../../../shared/wallet/types'
 import { ZERO_BASE_AMOUNT } from '../../const'
 import { useChainflipContext } from '../../contexts/ChainflipContext'
@@ -484,6 +486,9 @@ export const Swap = ({
 
   const isZeroAmountToSwap = useMemo(() => amountToSwap.amount().isZero(), [amountToSwap])
 
+  // Ledger LTC/BCH non-MAX still pays coinselect's byte count. Known before the quote.
+  const ledgerLegacyFee = isLedgerWallet(sourceWalletType) && (sourceChain === LTCChain || sourceChain === BCHChain)
+
   // ─── Hook 2: Fee subscription and pricing ──────────────────────────────────
   // Note: This hook does NOT take selectedQuote. It returns only quote-independent
   // values (fees, maxAmount, affiliateBps, inFeeLabel). Quote-dependent fee labels
@@ -500,6 +505,7 @@ export const Swap = ({
     sourceAsset,
     targetAsset,
     sourceAddress: sourceWalletAddress,
+    ledgerLegacy: ledgerLegacyFee || undefined,
     fees$,
     destinationAddress: effectiveRecipientAddress,
     streaming: { interval: streamingInterval, quantity: streamingQuantity },
@@ -1144,9 +1150,10 @@ export const Swap = ({
       inboundProtocol: feeProtocol === 'Thorchain' ? THORChain : feeProtocol === 'Mayachain' ? MAYAChain : undefined,
       plainTransfer: feeProtocol === 'Chainflip' || feeProtocol === 'OneClick' ? true : undefined,
       // Same condition `useSwapExecution` uses to send via `transferMax`
-      sendMax: isSourceMaxSweep && isSendMax ? true : undefined
+      sendMax: isSourceMaxSweep && isSendMax ? true : undefined,
+      ledgerLegacy: ledgerLegacyFee || undefined
     }),
-    [feeProtocol, isSendMax, isSourceMaxSweep, sourceAsset, sourceWalletAddress, swapMemo, targetAsset]
+    [feeProtocol, isSendMax, isSourceMaxSweep, ledgerLegacyFee, sourceAsset, sourceWalletAddress, swapMemo, targetAsset]
   )
 
   const reloadFeesHandler = useCallback(() => {
@@ -1852,6 +1859,21 @@ export const Swap = ({
     prevFeeSendMax.current = feeSendMax
     reloadFees(swapFeeParams)
   }, [reloadFees, feeSendMax, swapFeeParams])
+
+  // The first subscription already has this flag. Reload only when the wallet type changes after mount.
+  const prevLedgerLegacy = useRef(ledgerLegacyFee)
+  useEffect(() => {
+    if (prevLedgerLegacy.current === ledgerLegacyFee) return
+    prevLedgerLegacy.current = ledgerLegacyFee
+    reloadFees(swapFeeParams)
+  }, [ledgerLegacyFee, reloadFees, swapFeeParams])
+
+  // 100% copies maxAmountToSwap while sendMax is still false, so that figure still reserves a change
+  // output. Once the no-change fee lands, write the sweep size back. The quote effect watches
+  // amountToSwap and refetches. setAmountToSwap noops when the amount is already equal.
+  useEffect(() => {
+    if (isSendMax && isSourceMaxSweep) setAmountToSwap(maxAmountToSwap)
+  }, [isSendMax, isSourceMaxSweep, maxAmountToSwap, setAmountToSwap])
 
   // Track successful swap transactions
   useEffect(() => {
