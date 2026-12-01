@@ -129,10 +129,6 @@ describe('shared/api/mpcTypes', () => {
       expect(MpcIPCMessages.MPC_LIST_VAULTS).toBe('mpc:listVaults')
     })
 
-    it('contains MPC_SIGN_BYTES', () => {
-      expect(MpcIPCMessages.MPC_SIGN_BYTES).toBe('mpc:signBytes')
-    })
-
     it('contains MPC_SEND_TX', () => {
       expect(MpcIPCMessages.MPC_SEND_TX).toBe('mpc:sendTransaction')
     })

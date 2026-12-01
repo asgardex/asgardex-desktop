@@ -131,7 +131,6 @@ const apiMpc: ApiMpc = {
   isVaultUnlocked: (vaultId) => ipcRenderer.invoke(MpcIPCMessages.MPC_IS_VAULT_UNLOCKED, vaultId),
 
   // Transaction Signing
-  signBytes: (params) => ipcRenderer.invoke(MpcIPCMessages.MPC_SIGN_BYTES, params),
   sendTransaction: (params) => ipcRenderer.invoke(MpcIPCMessages.MPC_SEND_TX, params),
   cancelSigning: (vaultId: string) => ipcRenderer.invoke(MpcIPCMessages.MPC_CANCEL_SIGNING, vaultId),
 

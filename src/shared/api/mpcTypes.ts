@@ -82,17 +82,6 @@ export type GetBalancesResult = Record<string, BalanceResult>
 // Transaction Signing Types
 // ============================================
 
-export type SignBytesParams = {
-  vaultId: string
-  chain: string // Asgardex chain ID (BTC, ETH, THOR, etc.)
-  data: string // Hex-encoded hash to sign (with or without 0x)
-}
-
-export type SignBytesResult = {
-  signature: string // Hex-encoded signature (r || s)
-  recovery?: number // ECDSA recovery byte (0 or 1), undefined for EdDSA
-}
-
 export type SignProgressData = {
   step: string
   message?: string
@@ -213,7 +202,6 @@ export enum MpcIPCMessages {
   MPC_DEVICE_JOINED = 'mpc:deviceJoined',
 
   // Transaction Signing
-  MPC_SIGN_BYTES = 'mpc:signBytes',
   MPC_SEND_TX = 'mpc:sendTransaction',
   MPC_CANCEL_SIGNING = 'mpc:cancelSigning',
 
@@ -265,7 +253,6 @@ export type ApiMpc = {
   isVaultUnlocked: (vaultId: string) => Promise<boolean>
 
   // Transaction Signing
-  signBytes: (params: SignBytesParams) => Promise<SignBytesResult>
   sendTransaction: (params: SendTransactionParams) => Promise<SendTransactionResult>
   cancelSigning: (vaultId: string) => Promise<{ cancelled: boolean }>
 

@@ -10,8 +10,9 @@
  * All SDK calls go through window.apiMpc (IPC to main process).
  *
  * NOTE: Transaction signing is NOT handled here.
- * Sign transactions via unified wallet flow (Phase 5B-C):
- *   prepareTx() → signBytes() → broadcastTx()
+ * Transactions go through window.apiMpc.sendTransaction: the main process
+ * builds, signs and broadcasts them (services/shared/vultisigSdkTx.ts and the
+ * per-chain vultisigTx.ts factories).
  */
 
 import * as O from 'fp-ts/Option'
@@ -278,6 +279,11 @@ export const createVaultManager = (onSaveWallet: SaveWalletCallback): VaultManag
       // Refresh vault list
       await loadVaults()
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (message.includes('Delete cancelled')) {
+        logger.info('Vault delete cancelled')
+        return
+      }
       logger.error('Failed to delete vault:', error)
       setVultisigState((prev) => ({
         ...prev,

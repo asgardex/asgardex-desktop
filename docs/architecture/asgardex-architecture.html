@@ -789,7 +789,7 @@
             layer: 'main-api',
             path: 'src/main/api/mpc/',
             tooltip:
-              'Main-process-only Vultisig SDK: vault create/import, addresses, multi-party signing. Never import SDK in renderer.',
+              'Main-process-only Vultisig SDK: vault create/import, addresses, multi-party signing. Spend, byte signing, and local delete show an OS confirm of the exact values first. Never import SDK in renderer.',
             tags: ['vultisig']
           },
           {
@@ -1696,7 +1696,11 @@
               { order: 3, nodeId: 'ui-modals', action: 'Confirm for WalletType' },
               { order: 4, nodeId: 'svc-app-wallet', action: 'Signing context for mode' },
               { order: 5, nodeId: 'svc-chain-services', action: 'prepareTx + sign + broadcast' },
-              { order: 6, nodeId: 'window-api', action: 'Ledger/MPC IPC if needed' },
+              {
+                order: 6,
+                nodeId: 'window-api',
+                action: 'Ledger IPC, or Vultisig send after an OS confirm of the exact values'
+              },
               { order: 7, nodeId: 'ext-chain-rpcs', action: 'Broadcast' },
               { order: 8, nodeId: 'svc-clients', action: 'txStatus$ polling' }
             ]
@@ -1710,7 +1714,11 @@
               { order: 1, nodeId: 'view-swap', action: 'Detect need approve' },
               { order: 2, nodeId: 'svc-evm-factory', action: 'Build approve tx' },
               { order: 3, nodeId: 'ui-modals', action: 'Confirm approve' },
-              { order: 4, nodeId: 'svc-chain-services', action: 'Sign approve' },
+              {
+                order: 4,
+                nodeId: 'svc-chain-services',
+                action: 'Sign approve (Ledger IPC, or Vultisig MPC send after an OS confirm)'
+              },
               { order: 5, nodeId: 'api-ledger', action: 'Ledger ERC20 approve if HW' },
               { order: 6, nodeId: 'ext-chain-rpcs', action: 'Broadcast; wait receipt' },
               { order: 7, nodeId: 'view-swap', action: 'Continue main swap/deposit' }
@@ -1765,6 +1773,7 @@
           'Affiliate fees live in memoHelper (dx + bps), not the SDK swap path — silent revenue loss if bypassed',
           'BigInt over IPC must be String(amount)',
           'Vultisig SDK is main-process only — renderer uses window.apiMpc',
+          'MPC spend, byte signing, and local vault delete require an OS confirm of the exact values main will use',
           'Use enhancedClient$ for Ledger/Vultisig — keystore client$ is O.none without phrase',
           'fp-ts Option is always truthy — use O.isNone / O.isSome',
           'tokenDecimalMap before Midgard decimals',
