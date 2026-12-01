@@ -158,7 +158,10 @@ const wallet: WalletMessages = {
   'wallet.vultisig.import.password.title': 'Mot de passe du Vault Requis',
   'wallet.vultisig.import.password.description': 'Ce vault est chiffré. Veuillez entrer le mot de passe.',
   'wallet.vultisig.export.password.title': 'Export Vault',
-  'wallet.vultisig.export.password.description': 'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description':
+    'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description.required':
+    'Saisissez le mot de passe du coffre. Le fichier de sauvegarde est chiffré avec celui-ci.',
   'wallet.vultisig.import.success': 'Vault importé avec succès',
   'wallet.vultisig.import.error': "Échec de l'importation du vault",
   'wallet.vultisig.import.error.invalidPassword': 'Mot de passe invalide',
@@ -189,7 +192,7 @@ const wallet: WalletMessages = {
   'wallet.vultisig.create.creating': 'Création du vault...',
   'wallet.vultisig.create.verify.checkEmail': 'Vérifiez votre e-mail pour le code de vérification',
   'wallet.vultisig.create.verify.code': 'Code de vérification',
-  'wallet.vultisig.create.verify.code.placeholder': "Entrez le code reçu par e-mail",
+  'wallet.vultisig.create.verify.code.placeholder': 'Entrez le code reçu par e-mail',
   'wallet.vultisig.create.verify.submit': 'Vérifier et terminer',
   'wallet.vultisig.create.verify.enterCode': 'Veuillez entrer le code de vérification',
   'wallet.vultisig.create.success': 'Vault créé avec succès !',
@@ -211,7 +214,7 @@ const wallet: WalletMessages = {
   'wallet.vultisig.secureCreate.scanQr': "Scanner avec l'app Vultisig",
   'wallet.vultisig.secureCreate.scanQr.description':
     'Ouvrez Vultisig sur votre téléphone et scannez ce code QR pour rejoindre le vault',
-  'wallet.vultisig.secureCreate.waitingDevice': 'En attente de l\'appareil... ({joined}/{required} appareils)',
+  'wallet.vultisig.secureCreate.waitingDevice': "En attente de l'appareil... ({joined}/{required} appareils)",
   'wallet.vultisig.secureCreate.deviceConnected': 'Appareil connecté !',
   'wallet.vultisig.secureCreate.waitingMore': "En attente d'autres appareils...",
   'wallet.vultisig.secureCreate.allJoined': 'Tous les appareils connectés ! ({joined}/{required})',
