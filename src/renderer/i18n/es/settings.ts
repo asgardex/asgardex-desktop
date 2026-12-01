@@ -104,6 +104,8 @@ const settings: SettingMessages = {
   'settings.network.subtitle': 'Red a la que conectarse. Se recomienda Mainnet',
   'settings.language.subtitle': 'Idioma preferido',
   'settings.privateData.subtitle': 'Mantente oculto, mantente seguro',
+  'settings.keystoreIdleLock.title': 'Bloquear por inactividad',
+  'settings.keystoreIdleLock.subtitle': 'Bloquea el keystore tras {minutes} minutos sin actividad',
   'settings.ledgerMode.title': 'Modo Ledger',
   'settings.ledgerMode.subtitle': 'Usar billetera de hardware sin configuración de keystore',
   'settings.version.subtitle': 'Versión del software Asgardex',

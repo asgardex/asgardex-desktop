@@ -23,6 +23,7 @@ import { useMidgardMayaContext } from '../../contexts/MidgardMayaContext'
 import { useOneClickContext } from '../../contexts/OneClickContext'
 import { useThorchainContext } from '../../contexts/ThorchainContext'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
+import { useKeystoreIdleLock } from '../../hooks/useKeystoreIdleLock'
 import { useKeystoreWallets } from '../../hooks/useKeystoreWallets'
 import { useLedgerAddresses } from '../../hooks/useLedgerAddresses'
 import { useThorchainMimirHalt } from '../../hooks/useMimirHalt'
@@ -40,6 +41,7 @@ import { AppUpdateView } from './AppUpdateView'
 export const AppView = (): JSX.Element => {
   const intl = useIntl()
   const { protocol } = useApp()
+  useKeystoreIdleLock()
 
   const { locale$ } = useI18nContext()
   const currentLocale = useObservableState(locale$, DEFAULT_LOCALE)
