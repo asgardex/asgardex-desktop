@@ -250,9 +250,8 @@ export type CreateFastVaultParams = {
  * - Mode entry/exit (for appWallet orchestration)
  *
  * NOT Responsible For:
- * - Transaction building (use xchainjs)
- * - Transaction signing (use signBytes IPC)
- * - Transaction broadcasting (use xchainjs)
+ * - Transaction building, signing and broadcasting (main process builds, signs and
+ *   broadcasts via window.apiMpc.sendTransaction)
  * - Balance fetching (use chain balance services)
  */
 export type VaultManager = {

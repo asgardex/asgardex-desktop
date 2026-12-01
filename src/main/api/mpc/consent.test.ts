@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   buildDeleteConsent,
   buildSendConsent,
-  buildSignBytesConsent,
   isMpcConsentApproved,
   MPC_CONSENT_APPROVE_INDEX,
   MPC_CONSENT_BUTTONS,
@@ -23,8 +22,9 @@ const send = (overrides: Partial<SendConsentInput> = {}): SendConsentInput => ({
   isDeposit: false,
   prepareAmount: '1500000',
   signedToAmount: '1500000',
-  decimals: 8,
-  ticker: 'BTC',
+  suppliedDecimals: 8,
+  suppliedTicker: 'BTC',
+  verified: { decimals: 8, ticker: 'BTC' },
   memo: '=:ETH.ETH:0xabc',
   ...overrides
 })
@@ -105,8 +105,9 @@ describe('mpcConsent', () => {
       send({
         chain: 'ETH',
         sdkChain: 'Ethereum',
-        ticker: 'ETH',
-        decimals: 18,
+        suppliedTicker: 'ETH',
+        suppliedDecimals: 18,
+        verified: { decimals: 18, ticker: 'ETH' },
         signedReceiver: '0xtoken',
         suppliedReceiver: '0xtoken',
         prepareAmount: '1',
@@ -126,29 +127,47 @@ describe('mpcConsent', () => {
     expect(copy.detail.replaceAll('\n', '')).toContain(memo)
   })
 
-  it('omits a formatted amount when decimals cannot describe one', () => {
-    const copy = buildSendConsent(send({ decimals: 1.5, ticker: 'BTC' }))
+  it('shows base units only when the asset could not be verified', () => {
+    const copy = buildSendConsent(send({ verified: undefined, suppliedDecimals: 1.5, suppliedTicker: 'BTC' }))
 
     expect(copy.message).toBe('Send 1500000 base units on BTC?')
-    expect(copy.detail).toContain('Decimals: 1.5')
     expect(copy.detail).toContain('Base units: 1500000')
-    expect(copy.detail).toContain('Ticker: BTC')
+    expect(copy.detail).toContain('Decimals could not be verified.')
+    expect(copy.detail).toContain('App ticker: BTC')
+    expect(copy.detail).toContain('App decimals: 1.5')
   })
 
-  it('shows the exact bytes that will be signed', () => {
-    const data = '0xabc123'
-    const copy = buildSignBytesConsent({
-      vaultName: 'xch',
-      vaultId: 'vault-1',
-      vaultType: 'fast',
-      chain: 'ETH',
-      sdkChain: 'Ethereum',
-      data
-    })
+  it('formats the headline from verified decimals, not the app-supplied ones', () => {
+    // 1 BTC in sats with a forged decimals of 10 would read "0.01 BTC".
+    const copy = buildSendConsent(
+      send({ prepareAmount: '100000000', signedToAmount: '100000000', suppliedDecimals: 10 })
+    )
 
-    expect(copy.message).toBe('Sign bytes on ETH? They will not be broadcast.')
-    expect(copy.detail).toContain('Vault: xch (fast)')
-    expect(copy.detail).toContain(`Data: ${data}`)
+    expect(copy.message).toBe('Send 1 BTC on BTC?')
+    expect(copy.detail).toContain('WARNING: the app supplied different asset details.')
+    expect(copy.detail).toContain('App: BTC, 10 decimals')
+    expect(copy.detail).toContain('Verified: BTC, 8 decimals')
+  })
+
+  it('uses the verified ticker in the headline when the app ticker is forged', () => {
+    const copy = buildSendConsent(
+      send({
+        chain: 'ETH',
+        sdkChain: 'Ethereum',
+        prepareAmount: '1000000000000000000',
+        signedToAmount: '1000000000000000000',
+        suppliedTicker: 'USDC',
+        suppliedDecimals: 18,
+        verified: { decimals: 18, ticker: 'ETH' }
+      })
+    )
+
+    expect(copy.message).toBe('Send 1 ETH on ETH?')
+    expect(copy.detail).toContain('App: USDC, 18 decimals')
+  })
+
+  it('adds no warning when the app details match the verified ones', () => {
+    expect(buildSendConsent(send()).detail).not.toContain('WARNING')
   })
 
   it('describes delete as a local removal that sends nothing', () => {

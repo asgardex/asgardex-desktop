@@ -142,8 +142,6 @@ export const VultisigConfirmationModal = ({
 
   // Set up signing event listeners for SecureVault
   // These listeners receive IPC events from main process during MPC signing ceremony
-  // The signBytes$ Observable also sets up listeners, but having them here ensures
-  // the modal UI updates even if the Observable subscription changes
   //
   // IMPORTANT: Only depend on visible and vaultType for stable effect
   // This ensures the effect doesn't re-run unnecessarily when the component re-renders

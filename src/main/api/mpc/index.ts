@@ -7,7 +7,7 @@
 
 import * as path from 'path'
 
-import type { Chain, SignBytesOptions, Signature, SigningPayload, VaultBase } from '@vultisig/sdk'
+import type { Chain, Signature, SigningPayload, VaultBase, Vultisig } from '@vultisig/sdk'
 import { BrowserWindow, dialog, type IpcMain, type IpcMainInvokeEvent } from 'electron'
 import log from 'electron-log'
 import * as fs from 'fs-extra'
@@ -20,13 +20,11 @@ import {
   MpcIPCMessages,
   SendTransactionParams,
   SerializedVault,
-  SignBytesParams,
   VaultImportOptions
 } from '../../../shared/api/mpcTypes'
 import {
   buildDeleteConsent,
   buildSendConsent,
-  buildSignBytesConsent,
   isMpcConsentApproved,
   MPC_CONSENT_BUTTONS,
   MPC_CONSENT_CANCEL_INDEX,
@@ -115,7 +113,34 @@ async function requireMpcConsent(
   log.info(`[MPC IPC] OS consent approved: ${copy.title}`)
 }
 
-// SecureVault extends VaultBase with QR/device callbacks for signBytes and sign.
+/**
+ * Decimals and ticker for the asset that will be signed, from the SDK rather
+ * than the renderer. Native: the chain fee coin. Token: the SDK known-token
+ * registry, then the vault's on-chain resolver. Undefined when neither knows
+ * it, so the consent dialog falls back to base units.
+ */
+async function verifySignedAsset(
+  sdk: Vultisig,
+  vault: VaultBase,
+  sdkChain: Chain,
+  assetId: string | undefined
+): Promise<{ decimals: number; ticker: string } | undefined> {
+  try {
+    // getFeeCoin/getKnownToken are static; reach them through the live instance
+    // getSDK() returned instead of importing the module again.
+    const VultisigClass = sdk.constructor as typeof Vultisig
+    const info = assetId
+      ? (VultisigClass.getKnownToken(sdkChain, assetId) ?? (await vault.resolveToken(sdkChain, assetId)))
+      : VultisigClass.getFeeCoin(sdkChain)
+    if (!info || !Number.isSafeInteger(info.decimals) || info.decimals < 0) return undefined
+    return { decimals: info.decimals, ticker: info.ticker }
+  } catch (error) {
+    log.warn(`[MPC IPC] Could not verify asset decimals for ${sdkChain} ${assetId ?? '(native)'}:`, errorMsg(error))
+    return undefined
+  }
+}
+
+// SecureVault extends VaultBase with QR/device callbacks for sign.
 // VaultBase declares { signal?: AbortSignal } but SecureVault adds callbacks.
 type SecureSigningOptions = {
   signal?: AbortSignal
@@ -583,141 +608,6 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
   // Track active signing sessions for cancellation
   const signingControllers = new Map<string, AbortController>()
 
-  ipcMain.handle(MpcIPCMessages.MPC_SIGN_BYTES, async (_event, params: SignBytesParams) => {
-    let heartbeat: ReturnType<typeof setInterval> | undefined
-    let controller: AbortController | undefined
-    const { vaultId, chain, data } = params
-
-    try {
-      const sdk = getSDK()
-      assertString(vaultId, 'vaultId')
-      assertString(chain, 'chain')
-      assertString(data, 'data')
-
-      const vault = await sdk.getVaultById(vaultId)
-      if (!vault) throw new Error(`Vault not found: ${vaultId}`)
-
-      // Convert Asgardex chain ID to SDK chain
-      const sdkChain = ASGARDEX_TO_SDK_CHAIN[chain] as Chain | undefined
-      if (!sdkChain) throw new Error(`Unsupported chain: ${chain}`)
-
-      await requireMpcConsent(
-        _event,
-        buildSignBytesConsent({
-          vaultName: vault.name,
-          vaultId: vault.id,
-          vaultType: vault.type,
-          chain,
-          sdkChain,
-          data
-        })
-      )
-
-      // Check if this is a secure vault that needs QR coordination
-      const isSecureVault = vault.type === 'secure'
-
-      log.info(`[MPC IPC] Signing bytes for chain ${chain} (SDK: ${sdkChain})`, {
-        vaultId,
-        vaultType: vault.type,
-        isSecureVault,
-        threshold: vault.threshold,
-        signerCount: vault.signers?.length ?? 0,
-        dataLength: data?.length
-      })
-
-      if (signingControllers.has(vaultId)) {
-        throw new Error(`Signing already in progress for vault ${vaultId}`)
-      }
-
-      controller = new AbortController()
-      signingControllers.set(vaultId, controller)
-
-      // Heartbeat timer to log during long MPC ceremony
-      let heartbeatCount = 0
-      heartbeat = setInterval(() => {
-        heartbeatCount++
-        log.info(`[MPC IPC] Signing in progress... (${heartbeatCount * 10}s elapsed)`, {
-          chain,
-          vaultType: vault.type,
-          aborted: controller!.signal.aborted
-        })
-      }, 10000)
-
-      // First argument: data and chain only
-      const signBytesOptions: SignBytesOptions = {
-        data, // Hex string - SDK accepts with or without 0x
-        chain: sdkChain
-      }
-
-      // Second argument: signal and callbacks
-      // SDK expects callbacks in the SECOND parameter, not the first.
-      // For SecureVault: { signal, onQRCodeReady, onDeviceJoined, onProgress }
-      // For FastVault:   { signal, onProgress }
-      const signingOptions: SecureSigningOptions = {
-        signal: controller.signal,
-        onProgress: (step) => {
-          log.info(`[MPC IPC] Sign progress: ${step.step} - ${step.message} (${step.progress}%)`)
-          safeSend(_event, MpcIPCMessages.MPC_SIGN_PROGRESS, step)
-        }
-      }
-
-      // Add callbacks for secure vault signing (QR coordination)
-      if (isSecureVault) {
-        signingOptions.onQRCodeReady = (qrPayload: string) => {
-          log.info(`[MPC IPC] Sign QR code ready (payload length: ${qrPayload?.length})`)
-          safeSend(_event, MpcIPCMessages.MPC_SIGN_QR_READY, qrPayload)
-        }
-
-        signingOptions.onDeviceJoined = (deviceId: string, totalJoined: number, required: number) => {
-          log.info(`[MPC IPC] Sign device joined: ${deviceId} (${totalJoined}/${required})`)
-          safeSend(_event, MpcIPCMessages.MPC_SIGN_DEVICE_JOINED, { deviceId, totalJoined, required })
-          if (totalJoined >= required) {
-            log.info(`[MPC IPC] All devices joined (${totalJoined}/${required}), MPC ceremony starting...`)
-          }
-        }
-      }
-
-      log.info(`[MPC IPC] Calling vault.signBytes()`, {
-        chain: sdkChain,
-        isSecureVault,
-        hasQRCallback: !!signingOptions.onQRCodeReady,
-        hasDeviceCallback: !!signingOptions.onDeviceJoined,
-        hasProgressCallback: !!signingOptions.onProgress
-      })
-
-      // SecureVault.signBytes() accepts extended options (onQRCodeReady, onDeviceJoined)
-      // but VaultBase.signBytes() only declares { signal?: AbortSignal }
-      const signature = await vault.signBytes(signBytesOptions, signingOptions as Parameters<VaultBase['signBytes']>[1])
-
-      log.info(`[MPC IPC] Signing complete`, {
-        chain,
-        signatureLength: signature.signature.length,
-        recovery: signature.recovery
-      })
-      return {
-        signature: signature.signature,
-        recovery: signature.recovery
-      }
-    } catch (error: unknown) {
-      if (error instanceof MpcConsentDenied) {
-        log.info('[MPC IPC] Byte signing denied', { chain, vaultId })
-        throw error
-      }
-      const isAbortError = error instanceof Error && error.name === 'AbortError'
-      if (isAbortError || controller?.signal.aborted) {
-        log.warn(`[MPC IPC] Signing cancelled by user`, { chain })
-        throw new Error('Signing cancelled')
-      }
-      log.error(`[MPC IPC] Signing failed:`, errorMsg(error))
-      throw wrapSDKError(error)
-    } finally {
-      if (heartbeat) clearInterval(heartbeat)
-      if (vaultId && controller && signingControllers.get(vaultId) === controller) {
-        signingControllers.delete(vaultId)
-      }
-    }
-  })
-
   // ============================================
   // Native SDK Transaction Pipeline
   // ============================================
@@ -817,6 +707,7 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
       const txReceiver = isDeposit ? senderAddress : receiver
       const prepareAmount = txAmount.toString()
       const signedToAmount = isZeroAmountContractCall ? '0' : prepareAmount
+      const verified = await verifySignedAsset(sdk, vault, sdkChain, coin.id)
 
       await requireMpcConsent(
         _event,
@@ -832,8 +723,9 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
           isDeposit: !!isDeposit,
           prepareAmount,
           signedToAmount,
-          decimals,
-          ticker,
+          suppliedDecimals: decimals,
+          suppliedTicker: ticker,
+          verified,
           signedAssetId: coin.id,
           memo: txMemo,
           approve: approve ? { spender: approve.spender, amount: approve.amount } : undefined
@@ -908,7 +800,7 @@ export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
         signal: controller.signal
       }
 
-      // Add callbacks for SecureVault (same events as signBytes)
+      // Add callbacks for SecureVault (QR coordination)
       if (isSecureVault) {
         signOptions.onQRCodeReady = (qrPayload: string) => {
           log.info(`[MPC IPC] sendTx QR code ready (payload length: ${qrPayload?.length})`)

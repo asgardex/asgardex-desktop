@@ -10,8 +10,9 @@
  * All SDK calls go through window.apiMpc (IPC to main process).
  *
  * NOTE: Transaction signing is NOT handled here.
- * Sign transactions via unified wallet flow (Phase 5B-C):
- *   prepareTx() → signBytes() → broadcastTx()
+ * Transactions go through window.apiMpc.sendTransaction: the main process
+ * builds, signs and broadcasts them (services/shared/vultisigSdkTx.ts and the
+ * per-chain vultisigTx.ts factories).
  */
 
 import * as O from 'fp-ts/Option'

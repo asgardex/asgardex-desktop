@@ -1,6 +1,6 @@
 /**
- * Copy for the main-process OS confirm shown before a Vultisig spend, byte
- * signature, or local vault delete. The handler must build this from the same
+ * Copy for the main-process OS confirm shown before a Vultisig spend or
+ * local vault delete. The handler must build this from the same
  * values it then passes to the SDK. Button index 0 is Approve.
  *
  * macOS draws `message` in bold and wraps long unbroken strings with a hyphen.
@@ -39,23 +39,21 @@ export type SendConsentInput = {
   prepareAmount: string
   /** toAmount after the zero-amount override. This is the signed native amount. */
   signedToAmount: string
-  decimals: number
-  ticker: string
+  /** Decimals from the IPC call. Never used to format the amount. */
+  suppliedDecimals: number
+  /** Ticker from the IPC call. Never used in the headline. */
+  suppliedTicker: string
+  /**
+   * Decimals and ticker main looked up in the SDK for the signed asset
+   * (fee coin for native, token registry for a token id). Undefined when the
+   * lookup failed: the amount is then shown in base units only.
+   */
+  verified?: { decimals: number; ticker: string }
   /** Asset id left on the coin passed to prepareSendTx. Absent means native. */
   signedAssetId?: string
   /** Exact memo passed to prepareSendTx. Undefined means the field is omitted. */
   memo?: string
   approve?: { spender: string; amount: string }
-}
-
-export type SignBytesConsentInput = {
-  vaultName: string
-  vaultId: string
-  vaultType: string
-  chain: string
-  sdkChain: string
-  /** Exact string passed to signBytes. */
-  data: string
 }
 
 export type DeleteConsentInput = {
@@ -135,6 +133,10 @@ function memoField(memo: string | undefined): string {
   return field('Memo', memo)
 }
 
+function decimalsText(decimals: number): string {
+  return Number.isSafeInteger(decimals) ? String(decimals) : oneLine(String(decimals))
+}
+
 function amountLines(input: SendConsentInput, formatted: string | undefined): string[] {
   if (input.signedToAmount !== input.prepareAmount) {
     return [
@@ -145,17 +147,31 @@ function amountLines(input: SendConsentInput, formatted: string | undefined): st
   const lines = [`Base units: ${oneLine(input.signedToAmount)}`]
   if (!formatted) {
     lines.push(
-      `Ticker: ${oneLine(input.ticker)}`,
-      `Decimals: ${Number.isSafeInteger(input.decimals) ? String(input.decimals) : oneLine(String(input.decimals))}`
+      'Decimals could not be verified. Check the base units.',
+      `App ticker: ${oneLine(input.suppliedTicker)}`,
+      `App decimals: ${decimalsText(input.suppliedDecimals)}`
     )
   }
   return lines
 }
 
+/** Flag an app-supplied decimals or ticker that disagrees with the SDK lookup. */
+function mismatchLines(input: SendConsentInput): string[] {
+  const { verified } = input
+  if (!verified) return []
+  if (verified.decimals === input.suppliedDecimals && verified.ticker === input.suppliedTicker) return []
+  return [
+    '',
+    'WARNING: the app supplied different asset details. The amount above uses the verified ones.',
+    `App: ${oneLine(input.suppliedTicker)}, ${decimalsText(input.suppliedDecimals)} decimals`,
+    `Verified: ${oneLine(verified.ticker)}, ${verified.decimals} decimals`
+  ]
+}
+
 export function buildSendConsent(input: SendConsentInput): MpcConsentCopy {
-  const formatted = formatUnits(input.signedToAmount, input.decimals)
+  const formatted = input.verified ? formatUnits(input.signedToAmount, input.verified.decimals) : undefined
   const chain = oneLine(input.chain)
-  const ticker = oneLine(input.ticker)
+  const ticker = input.verified ? oneLine(input.verified.ticker) : ''
   const message = input.approve
     ? `Approve token spending on ${chain}?`
     : formatted
@@ -171,7 +187,8 @@ export function buildSendConsent(input: SendConsentInput): MpcConsentCopy {
     '',
     ...amountLines(input, formatted),
     field('Asset', input.signedAssetId ?? 'native'),
-    memoField(input.memo)
+    memoField(input.memo),
+    ...mismatchLines(input)
   ]
 
   if (input.isDeposit) {
@@ -196,22 +213,6 @@ export function buildSendConsent(input: SendConsentInput): MpcConsentCopy {
     title: 'Confirm vault transaction',
     message,
     detail: lines.join('\n')
-  }
-}
-
-export function buildSignBytesConsent(input: SignBytesConsentInput): MpcConsentCopy {
-  return {
-    title: 'Confirm byte signing',
-    message: `Sign bytes on ${oneLine(input.chain)}? They will not be broadcast.`,
-    detail: [
-      `Vault: ${oneLine(input.vaultName)} (${oneLine(input.vaultType)})`,
-      `Chain: ${oneLine(input.chain)} (${oneLine(input.sdkChain)})`,
-      `Data length: ${input.data.length}`,
-      '',
-      field('Data', input.data),
-      '',
-      ...idBlock(input.vaultId)
-    ].join('\n')
   }
 }
 
