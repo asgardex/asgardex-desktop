@@ -47,6 +47,11 @@ type UseSwapQuoteParams = {
    * so a Maya trade balance is not spent against a THORChain quote. Omitted for L1 swaps.
    */
   protocolFilter?: readonly Protocol[]
+  /**
+   * Quote `protocolFilter` even if the user disabled it in the provider settings. "Send from any
+   * wallet" is THORChain-only, so a disabled THORChain must not leave it without a quote.
+   */
+  ignoreProviderSettings?: boolean
 }
 
 type UseSwapQuoteResult = {
@@ -79,7 +84,8 @@ export const useSwapQuote = ({
   streaming,
   slipTolerance,
   affiliateBps,
-  protocolFilter
+  protocolFilter,
+  ignoreProviderSettings = false
 }: UseSwapQuoteParams): UseSwapQuoteResult => {
   const { estimateSwap, protocols, isBoostEnabled } = useAggregator()
   const network = getCurrentNetworkState()
@@ -126,14 +132,24 @@ export const useSwapQuote = ({
   const mayaBlockedByTaproot = isBtcTaprootAddress(sourceWalletAddress) || isBtcTaprootAddress(destinationAddress)
 
   const quotableProtocols: Protocol[] = useMemo(() => {
+    const baseProtocols = ignoreProviderSettings && protocolFilter?.length ? [...protocolFilter] : protocols
     const halted = dropMayachainForBtcTaproot(
-      filterQuotableProtocols(protocols, sourceAsset, targetAsset, haltState),
+      filterQuotableProtocols(baseProtocols, sourceAsset, targetAsset, haltState),
       sourceWalletAddress,
       destinationAddress
     )
     if (!protocolFilter?.length) return halted
     return halted.filter((protocol) => protocolFilter.includes(protocol))
-  }, [protocols, sourceAsset, targetAsset, haltState, sourceWalletAddress, destinationAddress, protocolFilter])
+  }, [
+    protocols,
+    sourceAsset,
+    targetAsset,
+    haltState,
+    sourceWalletAddress,
+    destinationAddress,
+    protocolFilter,
+    ignoreProviderSettings
+  ])
 
   // Read at response time so an in-flight quote cannot put Maya back after the address changed.
   const taprootAddressRef = useRef({ source: sourceWalletAddress, destination: destinationAddress })

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import * as RD from '@devexperts/remote-data-ts'
 import { ArrowsUpDownIcon } from '@heroicons/react/24/outline'
+import type { Protocol } from '@xchainjs/xchain-aggregator/lib/types'
 import { Network } from '@xchainjs/xchain-client'
 
 import {
@@ -12,6 +13,7 @@ import {
   formatAssetAmountCurrency,
   delay,
   assetAmount,
+  assetToBase,
   Address,
   CryptoAmount,
   AssetType,
@@ -43,6 +45,7 @@ import {
 import { isVultisigWallet } from '../../../shared/utils/guard'
 import { WalletType } from '../../../shared/wallet/types'
 import { ZERO_BASE_AMOUNT } from '../../const'
+import { useAppContext } from '../../contexts/AppContext'
 import { useChainflipContext } from '../../contexts/ChainflipContext'
 import { useOneClickContext } from '../../contexts/OneClickContext'
 import { useWalletContext } from '../../contexts/WalletContext'
@@ -66,6 +69,7 @@ import { eqAsset, eqBaseAmount, eqOAsset, eqOApproveParams } from '../../helpers
 import { sequenceSOption, sequenceTOption } from '../../helpers/fpHelpers'
 import { logger } from '../../helpers/logger'
 import { parseSwapMemoDestination } from '../../helpers/memoHelper'
+import { isMemolessSourceAsset } from '../../helpers/memolessHelper'
 import { addOneClickSwapToTrackerFromQuote } from '../../helpers/oneClickTransactionTracker'
 import * as PoolHelpers from '../../helpers/poolHelper'
 import * as PoolHelpersMaya from '../../helpers/poolHelperMaya'
@@ -77,6 +81,7 @@ import {
   hasLedgerInBalancesByAsset
 } from '../../helpers/walletHelper'
 import { useERC20Approval } from '../../hooks/useERC20Approval'
+import { useMemoless } from '../../hooks/useMemoless'
 import { useOpenExplorerTxUrl } from '../../hooks/useOpenExplorerTxUrl'
 import { usePricePool } from '../../hooks/usePricePool'
 import { usePricePoolMaya } from '../../hooks/usePricePoolMaya'
@@ -104,14 +109,17 @@ import { useCoingecko } from '../../store/gecko/hooks'
 import { AssetWithAmount } from '../../types/asgardex'
 import { GECKO_MAP } from '../../types/generated/geckoMap'
 import { ProviderModal } from '../modal/provider'
+import { openTrackedSwap } from '../modal/tx/trackSwap'
 import { AssetInput } from '../uielements/assets/assetInput'
 import { BaseButton, FlatButton } from '../uielements/button'
+import { SwitchButton } from '../uielements/button/SwitchButton'
 import { UIFeesRD } from '../uielements/fees'
 import { CopyLabel } from '../uielements/label/CopyLabel'
 import { Spin } from '../uielements/spin'
 import { Tooltip } from '../uielements/tooltip'
 import { BtcReceiveWalletChoice } from './components/BtcReceiveWalletChoice'
 import { ErrorLabel } from './components/ErrorLabel'
+import { MemolessDepositSection } from './components/MemolessDepositSection'
 import { RecipientAddressSection } from './components/RecipientAddressSection'
 import { useSwapConfirmationModals } from './components/SwapConfirmationModals'
 import { SwapDestinationConfirmation } from './components/SwapDestinationConfirmation'
@@ -123,6 +131,9 @@ import * as Utils from './Swap.utils'
 import SwapExpiryProgressBar from './SwapExpiryProgressBar'
 import { SwapRoute } from './SwapRoute'
 import { SwapTxModal } from './SwapTxModal'
+
+/** "Send from any wallet" quotes THORChain only: the deposit is a THORChain memoless transaction. */
+const MEMOLESS_PROTOCOLS: readonly Protocol[] = ['Thorchain']
 
 export const Swap = ({
   keystore,
@@ -224,6 +235,40 @@ export const Swap = ({
     initialSourceWalletType,
     initialTargetWalletType: oInitialTargetWalletType
   })
+
+  // ─── "Send from any wallet" (THORChain memoless) ─────────────────────────────
+  const {
+    memolessAssets,
+    isEligible: isMemolessEligible,
+    amountPrecision: memolessAmountPrecision,
+    depositRD: memolessDepositRD,
+    depositStatus: memolessDepositStatus,
+    requestDeposit: requestMemolessDeposit,
+    resetDeposit: resetMemolessDeposit
+  } = useMemoless({
+    network,
+    sourceAsset,
+    sourceAssetDecimal,
+    targetAsset,
+    isThorchainRoute:
+      isTCSupportedAsset(sourceAsset, poolDetailsThor) && isTCSupportedAsset(targetAsset, poolDetailsThor)
+  })
+  // Shared with the header wallet menu; follows the lock state (see Header)
+  const { anyWalletMode$, setAnyWalletMode } = useAppContext()
+  const anyWalletSelected = useObservableState(anyWalletMode$, false) && network === Network.Mainnet
+  const memolessMode = anyWalletSelected && isMemolessEligible
+  const [memolessRecipient, setMemolessRecipient] = useState<O.Option<Address>>(O.none)
+  const memolessRecipientString = FP.pipe(
+    memolessRecipient,
+    O.getOrElse(() => '')
+  )
+
+  // Prefill the recipient from the wallet's own target address
+  useEffect(() => {
+    if (memolessMode && O.isNone(memolessRecipient) && O.isSome(effectiveRecipientAddress)) {
+      setMemolessRecipient(effectiveRecipientAddress)
+    }
+  }, [memolessMode, memolessRecipient, effectiveRecipientAddress])
 
   // Vultisig detection - combine hook result with wallet type check
   const useSourceAssetVultisig = useMemo(
@@ -507,7 +552,7 @@ export const Swap = ({
     sourceBalance: sourceAssetAmountNative,
     poolDetailsThor,
     poolDetailsMaya,
-    lockedWallet,
+    lockedWallet: lockedWallet || memolessMode,
     quoteOnly,
     lockedAssetAmount: lockedAssetAmount.baseAmount,
     amountToSwap
@@ -531,12 +576,14 @@ export const Swap = ({
     sourceAsset,
     targetAsset,
     sourceAssetDecimal,
-    sourceWalletAddress,
-    destinationAddress: effectiveRecipientAddressString,
-    quoteOnly,
+    sourceWalletAddress: memolessMode ? '' : sourceWalletAddress,
+    destinationAddress: memolessMode ? memolessRecipientString : effectiveRecipientAddressString,
+    quoteOnly: memolessMode ? O.isNone(memolessRecipient) : quoteOnly,
     streaming: { enabled: isStreaming, interval: streamingInterval, quantity: streamingQuantity },
     slipTolerance,
-    affiliateBps: oApplyBps
+    affiliateBps: oApplyBps,
+    protocolFilter: memolessMode ? MEMOLESS_PROTOCOLS : undefined,
+    ignoreProviderSettings: memolessMode
   })
 
   // ─── Quote-dependent fee values ─────────────────────────────────────────────
@@ -1271,7 +1318,7 @@ export const Swap = ({
 
   // sets the locked asset amount to be the asset pool depth
   useEffect(() => {
-    if (lockedWallet || quoteOnly) {
+    if (lockedWallet || quoteOnly || memolessMode) {
       if (lockedWallet) {
         setQuoteOnly(true)
       }
@@ -1304,6 +1351,7 @@ export const Swap = ({
     }
   }, [
     lockedWallet,
+    memolessMode,
     poolDetailsMaya,
     poolDetailsThor,
     quoteOnly,
@@ -1319,8 +1367,9 @@ export const Swap = ({
   const selectableSourceAssets: AnyAsset[] = useMemo(
     () =>
       FP.pipe(
-        allBalances,
-        A.map(({ asset }) => asset),
+        memolessMode
+          ? poolAssets.filter((asset) => isMemolessSourceAsset(asset, memolessAssets))
+          : allBalances.map(({ asset }) => asset),
         A.filter((asset) => !eqAsset.equals(asset, targetAsset)),
         A.filter((asset) => {
           if (isTCSupportedAsset(targetAsset, poolDetailsThor) && isTCSupportedAsset(asset, poolDetailsThor))
@@ -1334,6 +1383,9 @@ export const Swap = ({
         (assets) => unionAssets(assets)(assets)
       ),
     [
+      memolessMode,
+      poolAssets,
+      memolessAssets,
       allBalances,
       isChainflipSupportedAssetSync,
       isOneClickSupportedAsset,
@@ -1450,7 +1502,10 @@ export const Swap = ({
     showLedgerModal !== ModalState.None ||
     showVultisigModal !== ModalState.None
   const isSwapTxInFlight = !RD.isInitial(swapState.swapTx)
-  const pauseQuoteRefresh = isConfirmModalOpen || isSwapTxInFlight
+  const memolessDepositShown = RD.isSuccess(memolessDepositRD)
+  // A shown memoless deposit is bound to the memo registered for it: keep the quote it was made
+  // from on screen instead of re-quoting, until "New deposit".
+  const pauseQuoteRefresh = isConfirmModalOpen || isSwapTxInFlight || memolessDepositShown
 
   // Latest fetchSwap via ref + value-key deps (not fetchSwap identity).
   const fetchSwapRef = useRef(fetchSwap)
@@ -1484,6 +1539,9 @@ export const Swap = ({
     quoteOnly,
     sourceWalletAddress,
     effectiveRecipientAddressString,
+    // Any-wallet quotes use their own recipient (a quote without one has no memo, so it can't be used)
+    memolessMode,
+    memolessRecipientString,
     quoteRefreshKey
   ])
 
@@ -1509,6 +1567,64 @@ export const Swap = ({
     setAmountToSwap(initialAmountToSwap)
     resetQuote()
   }
+
+  // A deposit belongs to the amount, recipient and settings it was registered for. Changing any of
+  // them drops a pending/failed request; a shown deposit stays until "New deposit" (funds may be on the way).
+  useEffect(() => {
+    if (!memolessDepositShown) resetMemolessDeposit()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amountToSwap, memolessRecipientString, slipTolerance, streamingInterval, streamingQuantity])
+
+  const onRequestMemolessDeposit = useCallback(() => {
+    if (O.isNone(memolessRecipient)) return
+    requestMemolessDeposit({
+      amount: amountToSwap,
+      destinationAddress: memolessRecipient.value,
+      slipTolerance,
+      streaming: { interval: streamingInterval, quantity: streamingQuantity },
+      applyAffiliate: FP.pipe(
+        oApplyBps,
+        O.getOrElse(() => false)
+      )
+    })
+  }, [
+    memolessRecipient,
+    requestMemolessDeposit,
+    amountToSwap,
+    slipTolerance,
+    streamingInterval,
+    streamingQuantity,
+    oApplyBps
+  ])
+
+  const disableMemolessRequest =
+    isZeroAmountToSwap ||
+    O.isNone(memolessRecipient) ||
+    O.isNone(oApplyBps) ||
+    isFetchingEstimate ||
+    !canSwap ||
+    belowDustThreshold
+
+  // track.thorchain.org resolves the inbound (source chain) tx hash of a memoless deposit. The
+  // chain-client explorer needs a client, which a locked wallet doesn't have.
+  const openMemolessTx = useCallback(
+    (txHash: string) => openTrackedSwap(O.some('Thorchain'), O.some(txHash), O.none, network),
+    [network]
+  )
+
+  // Hand a received memoless deposit to the THORChain transaction tracker (sidebar / History)
+  const lastTrackedMemolessTxRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (memolessDepositStatus.status !== 'received' || !RD.isSuccess(memolessDepositRD)) return
+    const { txHash } = memolessDepositStatus
+    if (lastTrackedMemolessTxRef.current === txHash) return
+    lastTrackedMemolessTxRef.current = txHash
+    addSwapToTracker(transactionTrackingService, txHash, {
+      sourceAsset: memolessDepositRD.value.asset,
+      targetAsset: assetToString(targetAsset),
+      amount: assetToBase(assetAmount(memolessDepositRD.value.amount, sourceAssetDecimal)).amount().toString()
+    })
+  }, [memolessDepositStatus, memolessDepositRD, transactionTrackingService, targetAsset, sourceAssetDecimal])
 
   const swapSettingsSection = useMemo(
     () => (
@@ -2124,16 +2240,23 @@ export const Swap = ({
         {/* Note: Input value is shown as AssetAmount */}
         <div className="flex flex-wrap">
           <div className="mb-3 flex w-full items-center justify-between">
-            <FlatButton
-              className="rounded-full group-hover:rotate-180 hover:shadow-full dark:hover:shadow-fulld"
-              size="small"
-              color={quoteOnly ? 'warning' : 'primary'}
-              onClick={quoteOnlyButton}>
-              {quoteOnly
-                ? intl.formatMessage({ id: 'swap.previewOnly' })
-                : intl.formatMessage({ id: 'swap.previewAndSwap' })}
-            </FlatButton>
-            <ProviderModal />
+            {memolessMode ? (
+              // Any-wallet mode has no preview: it ends in a deposit address, quoted by THORChain only
+              <span className="flex items-center gap-1 rounded-full bg-turquoise px-10px py-[3px] font-main text-[12px] text-white uppercase">
+                {intl.formatMessage({ id: 'swap.memoless.anyWallet' })} · THORChain
+              </span>
+            ) : (
+              <FlatButton
+                className="rounded-full group-hover:rotate-180 hover:shadow-full dark:hover:shadow-fulld"
+                size="small"
+                color={quoteOnly ? 'warning' : 'primary'}
+                onClick={quoteOnlyButton}>
+                {quoteOnly
+                  ? intl.formatMessage({ id: 'swap.previewOnly' })
+                  : intl.formatMessage({ id: 'swap.previewAndSwap' })}
+              </FlatButton>
+            )}
+            {!memolessMode && <ProviderModal />}
           </div>
           {disabledChains.length > 0 ? (
             <div className="text-12 text-gray2 dark:border-gray1d dark:text-gray2d">
@@ -2166,9 +2289,10 @@ export const Swap = ({
           )}
           priceAmount={{ asset: priceAmountToSwap.asset, amount: priceAmountToSwap.baseAmount }}
           assets={selectableSourceAssets}
-          walletBalance={sourceAssetAmountNative}
+          walletBalance={memolessMode ? undefined : sourceAssetAmountNative}
           network={network}
-          hasAmountShortcut
+          hasAmountShortcut={!memolessMode}
+          disabled={memolessMode && memolessDepositShown}
           onChangeAsset={setSourceAsset}
           onChange={onInputChange}
           onChangePercent={setAmountToSwapFromPercentValue}
@@ -2192,6 +2316,7 @@ export const Swap = ({
             assets={selectableTargetAssets}
             network={network}
             asLabel
+            disabled={memolessMode && memolessDepositShown}
             useLedger={useTargetAssetLedger}
             useLedgerHandler={onClickUseTargetAssetLedger}
             hasLedger={hasTargetAssetLedger}
@@ -2206,6 +2331,7 @@ export const Swap = ({
             <div className="w-60px h-60px">
               <BaseButton
                 size="small"
+                disabled={memolessMode && memolessDepositShown}
                 onClick={onSwitchAssets}
                 className="group rounded-full border border-solid border-turquoise bg-bg0 !p-10px hover:rotate-180 hover:shadow-full dark:bg-bg0d dark:hover:shadow-fulld">
                 <ArrowsUpDownIcon className="ease h-[40px] w-[40px] text-turquoise" />
@@ -2240,8 +2366,38 @@ export const Swap = ({
                 quoteSwap.protocol === 'Chainflip' || quoteSwap.protocol === 'OneClick' ? <></> : swapSettingsSection
             )
           )}
+          {network === Network.Mainnet && (isMemolessEligible || anyWalletSelected) && (
+            <div className="flex items-center justify-between rounded-lg border border-gray0 px-4 py-2 dark:border-gray0d">
+              <div className="flex flex-col">
+                <span className="font-main text-[14px] text-text0 dark:text-text0d">
+                  {intl.formatMessage({ id: 'swap.memoless.toggle' })}
+                </span>
+                {isMemolessEligible ? (
+                  <span className="font-main text-[12px] text-text2 dark:text-text2d">
+                    {intl.formatMessage({ id: 'swap.memoless.toggle.info' })}
+                  </span>
+                ) : (
+                  <span className="font-main text-[12px] text-warning0 dark:text-warning0d">
+                    {intl.formatMessage(
+                      { id: 'swap.memoless.unavailable' },
+                      { source: sourceAsset.ticker, target: targetAsset.ticker }
+                    )}
+                  </span>
+                )}
+              </div>
+              <SwitchButton
+                active={anyWalletSelected}
+                disabled={memolessDepositShown}
+                onChange={(active) => {
+                  setAnyWalletMode(active)
+                  resetMemolessDeposit()
+                }}
+              />
+            </div>
+          )}
           <SwapDetailsPanel
-            lockedWallet={lockedWallet}
+            lockedWallet={lockedWallet && !memolessMode}
+            memolessMode={memolessMode}
             showDetails={showDetails}
             onToggleDetails={handleToggleDetails}
             rateLabel={rateLabel}
@@ -2277,7 +2433,7 @@ export const Swap = ({
             memoTitle={memoTitle}
             memoLabel={memoLabel}
           />
-          {!lockedWallet && (
+          {!lockedWallet && !memolessMode && (
             <RecipientAddressSection
               isStandaloneLedger={!!(appWalletState && isStandaloneLedgerMode(appWalletState))}
               targetAsset={targetAsset}
@@ -2303,7 +2459,7 @@ export const Swap = ({
               hidePrivateData={hidePrivateData}
             />
           )}
-          {!lockedWallet && O.isSome(oQuoteProtocol) && (
+          {!lockedWallet && !memolessMode && O.isSome(oQuoteProtocol) && (
             <div>{<SwapExpiryProgressBar oQuoteProtocol={oQuoteProtocol} swapExpiry={swapExpiry} />}</div>
           )}
         </div>
@@ -2321,35 +2477,62 @@ export const Swap = ({
           }
         />
       )}
-      {!lockedWallet && (
+      {!lockedWallet && !memolessMode && (
         <SwapDestinationConfirmation
           outputDestination={oOutputDestination}
           intendedRecipient={effectiveRecipientAddress}
           hidePrivateData={hidePrivateData}
         />
       )}
-      <div className="flex flex-col items-center justify-center">
-        <SwapSubmitSection
-          lockedWallet={lockedWallet}
-          isKeystoreWallet={!!(appWalletState && isKeystoreMode(appWalletState))}
-          keystore={keystore}
-          isApproved={isApproved}
-          disableSubmit={disableSubmit}
-          onSubmit={onSubmit}
-          disableSubmitApprove={disableSubmitApprove}
-          awaitingConfirmation={awaitingConfirmation}
-          approveState={approveState}
-          onApprove={onApprove}
-          uiApproveFeesRD={uiApproveFeesRD}
-          reloadApproveFeesHandler={reloadApproveFeesHandler}
-          sourceChainFeeErrorLabel={sourceChainFeeErrorLabel}
-          quoteError={quoteError}
-          aggregatorErrors={aggregatorErrors}
-          renderApproveFeeError={renderApproveFeeError}
-          renderApproveError={renderApproveError}
-          importWalletHandler={importWalletHandler}
+      {memolessMode ? (
+        <MemolessDepositSection
+          network={network}
+          sourceAsset={sourceAsset}
+          targetAsset={targetAsset}
+          recipient={memolessRecipient}
+          onChangeRecipient={setMemolessRecipient}
+          addressValidator={addressValidator}
+          hidePrivateData={hidePrivateData}
+          amountPrecision={memolessAmountPrecision}
+          disableRequest={disableMemolessRequest}
+          onRequest={onRequestMemolessDeposit}
+          depositRD={memolessDepositRD}
+          depositStatus={memolessDepositStatus}
+          onReset={resetMemolessDeposit}
+          openExplorerTxUrl={openMemolessTx}
         />
-      </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center">
+          <SwapSubmitSection
+            lockedWallet={lockedWallet}
+            isKeystoreWallet={!!(appWalletState && isKeystoreMode(appWalletState))}
+            keystore={keystore}
+            isApproved={isApproved}
+            disableSubmit={disableSubmit}
+            onSubmit={onSubmit}
+            disableSubmitApprove={disableSubmitApprove}
+            awaitingConfirmation={awaitingConfirmation}
+            approveState={approveState}
+            onApprove={onApprove}
+            uiApproveFeesRD={uiApproveFeesRD}
+            reloadApproveFeesHandler={reloadApproveFeesHandler}
+            sourceChainFeeErrorLabel={sourceChainFeeErrorLabel}
+            quoteError={quoteError}
+            aggregatorErrors={aggregatorErrors}
+            renderApproveFeeError={renderApproveFeeError}
+            renderApproveError={renderApproveError}
+            importWalletHandler={importWalletHandler}
+          />
+        </div>
+      )}
+      {memolessMode && O.isSome(memolessRecipient) && !memolessDepositShown && (
+        // Why "Get deposit address" is disabled (e.g. below the minimum amount); without a recipient a
+        // THORChain quote has no memo and can't be used, so errors are only meaningful once one is set
+        <div className="flex flex-col items-center">
+          {quoteError}
+          {aggregatorErrors}
+        </div>
+      )}
       {renderConfirmationModals}
       {!(useSourceAssetVultisig && vaultType === 'secure' && showVultisigModal !== ModalState.None) && (
         <SwapTxModal

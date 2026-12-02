@@ -45,7 +45,38 @@ const swap: SwapMessages = {
   'swap.settings.subSwaps.auto': 'Авто количество свопов',
   'swap.destination.title': 'Адрес вывода',
   'swap.destination.info': 'Результат обмена будет отправлен на этот адрес. Проверьте его перед подписанием.',
-  'swap.destination.mismatch': 'Это отличается от получателя, которого вы указали ({recipient}). Продолжайте только если вы узнаете этот адрес.'
+  'swap.destination.mismatch':
+    'Это отличается от получателя, которого вы указали ({recipient}). Продолжайте только если вы узнаете этот адрес.',
+  'swap.memoless.toggle': 'Отправить с любого кошелька',
+  'swap.memoless.toggle.info': 'Подключение кошелька не нужно. Отправьте с любого кошелька или биржи.',
+  'swap.memoless.anyWallet': 'Любой кошелёк',
+  'swap.memoless.unavailable': 'Недоступно для {source} → {target}. Выберите газовый актив, например BTC, ETH или LTC.',
+  'swap.memoless.recipient': 'Получить {asset} на',
+  'swap.memoless.info': 'Вы получите адрес для депозита и точную сумму {asset} для отправки. Мемо не требуется.',
+  'swap.memoless.precision':
+    'Сумма округляется вниз до {decimals} знаков: последние цифры суммы идентифицируют ваш своп.',
+  'swap.memoless.getDepositAddress': 'Получить адрес депозита',
+  'swap.memoless.registering': 'Подготовка депозита…',
+  'swap.memoless.sendExactly': 'Отправьте ровно (в сети {chain})',
+  'swap.memoless.toAddress': 'На этот адрес',
+  'swap.memoless.expectedOutput': 'Ожидается:',
+  'swap.memoless.expiresIn': 'Истекает через {time}',
+  'swap.memoless.warning.exact':
+    'Отправьте ровно {amount}. Другая сумма не совпадёт с вашим свопом и будет возвращена на адрес отправителя.',
+  'swap.memoless.warning.oneTx': 'Отправьте одной транзакцией и убедитесь, что комиссия не вычитается из суммы.',
+  'swap.memoless.warning.expiry':
+    'Депозит должен подтвердиться до окончания таймера. Поздний депозит возвращается на адрес отправителя, и биржа может не зачислить его вам.',
+  'swap.memoless.warning.chain': 'Отправляйте только {asset} в сети {chain}.',
+  'swap.memoless.warning.noMemo': 'Оставьте поле memo пустым. Memo заменяет референс, и своп будет возвращён.',
+  'swap.memoless.waiting': 'Ожидание депозита. Обновляется автоматически.',
+  'swap.memoless.received': 'Депозит получен. Ваш своп выполняется.',
+  'swap.memoless.expired':
+    'Срок действия этого адреса истёк. Не отправляйте на него. Поздний депозит возвращается на адрес отправителя.',
+  'swap.memoless.newDeposit': 'Новый депозит',
+  'swap.memoless.error.amount': 'Сумма слишком мала для депозита без кошелька.',
+  'swap.memoless.error.expired': 'Референс депозита истёк или уже использован. Попробуйте снова.',
+  'swap.memoless.error.verify': 'Не удалось проверить депозит в THORChain. Не отправляйте средства. Попробуйте снова.',
+  'swap.memoless.error.register': 'Не удалось получить адрес депозита: {error}'
 }
 
 export default swap

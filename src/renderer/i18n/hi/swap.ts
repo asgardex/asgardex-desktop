@@ -44,6 +44,39 @@ const swap: SwapMessages = {
   'swap.settings.subSwaps.auto': 'ऑटो स्वैप संख्या',
   'swap.destination.title': 'आउटपुट गंतव्य',
   'swap.destination.info': 'स्वैप आउटपुट इस पते पर भेजा जाएगा। हस्ताक्षर करने से पहले इसे सत्यापित करें।',
-  'swap.destination.mismatch': 'यह आपके द्वारा दर्ज किए गए प्राप्तकर्ता ({recipient}) से भिन्न है। केवल तभी जारी रखें जब आप इस गंतव्य को पहचानते हों।'
+  'swap.destination.mismatch':
+    'यह आपके द्वारा दर्ज किए गए प्राप्तकर्ता ({recipient}) से भिन्न है। केवल तभी जारी रखें जब आप इस गंतव्य को पहचानते हों।',
+  'swap.memoless.toggle': 'किसी भी वॉलेट से भेजें',
+  'swap.memoless.toggle.info': 'वॉलेट कनेक्शन की आवश्यकता नहीं। किसी भी वॉलेट या एक्सचेंज से भेजें।',
+  'swap.memoless.anyWallet': 'कोई भी वॉलेट',
+  'swap.memoless.unavailable':
+    '{source} → {target} के लिए उपलब्ध नहीं है। भेजने के लिए BTC, ETH या LTC जैसा गैस एसेट चुनें।',
+  'swap.memoless.recipient': '{asset} यहाँ प्राप्त करें',
+  'swap.memoless.info': 'आपको एक जमा पता और भेजने के लिए सटीक {asset} राशि मिलेगी। मेमो की आवश्यकता नहीं है।',
+  'swap.memoless.precision':
+    'राशि {decimals} दशमलव तक नीचे राउंड की जाती है: राशि के अंतिम अंक आपके स्वैप की पहचान करते हैं।',
+  'swap.memoless.getDepositAddress': 'जमा पता प्राप्त करें',
+  'swap.memoless.registering': 'आपकी जमा तैयार की जा रही है…',
+  'swap.memoless.sendExactly': 'ठीक इतना भेजें ({chain} पर)',
+  'swap.memoless.toAddress': 'इस पते पर',
+  'swap.memoless.expectedOutput': 'अपेक्षित:',
+  'swap.memoless.expiresIn': '{time} में समाप्त',
+  'swap.memoless.warning.exact':
+    'ठीक {amount} भेजें। अलग राशि आपके स्वैप से मेल नहीं खाती और भेजने वाले पते पर वापस कर दी जाती है।',
+  'swap.memoless.warning.oneTx': 'इसे एक ही लेनदेन में भेजें, और सुनिश्चित करें कि शुल्क राशि से नहीं काटा जाए।',
+  'swap.memoless.warning.expiry':
+    'टाइमर समाप्त होने से पहले जमा की पुष्टि होनी चाहिए। देर से आई जमा भेजने वाले पते पर वापस की जाती है, जिसे कोई एक्सचेंज शायद आपको वापस जमा न करे।',
+  'swap.memoless.warning.chain': 'केवल {chain} पर {asset} भेजें।',
+  'swap.memoless.warning.noMemo':
+    'मेमो फ़ील्ड खाली छोड़ें। मेमो रेफ़रेंस की जगह ले लेता है और स्वैप वापस कर दिया जाता है।',
+  'swap.memoless.waiting': 'आपकी जमा की प्रतीक्षा है। यह अपने आप अपडेट होता है।',
+  'swap.memoless.received': 'जमा प्राप्त हुई। आपका स्वैप प्रक्रिया में है।',
+  'swap.memoless.expired':
+    'यह जमा पता समाप्त हो गया है। इस पर न भेजें। देर से आई जमा भेजने वाले पते पर वापस की जाती है।',
+  'swap.memoless.newDeposit': 'नई जमा',
+  'swap.memoless.error.amount': 'बिना वॉलेट की जमा के लिए राशि बहुत कम है।',
+  'swap.memoless.error.expired': 'जमा संदर्भ समाप्त हो गया या पहले ही उपयोग हो चुका है। कृपया पुनः प्रयास करें।',
+  'swap.memoless.error.verify': 'THORChain पर जमा सत्यापित नहीं हो सकी। धनराशि न भेजें। कृपया पुनः प्रयास करें।',
+  'swap.memoless.error.register': 'जमा पता प्राप्त नहीं हो सका: {error}'
 }
 export default swap
