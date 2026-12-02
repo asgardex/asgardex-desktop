@@ -179,5 +179,26 @@ export default [
     // enables no-require-imports in its recommended set; allow it here.
     files: ['scripts/**', 'src/main/api/ledger/**'],
     rules: { '@typescript-eslint/no-require-imports': 'off' }
+  },
+  {
+    // Every IPC handler must go through the sender check in src/main/api/url.ts
+    // (createAppIpcMain). Only that module may touch Electron's raw ipcMain.
+    files: ['src/main/**/*.ts'],
+    ignores: ['src/main/api/url.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'electron',
+              importNames: ['ipcMain'],
+              message:
+                'Register IPC handlers through appIpcMain (createAppIpcMain in src/main/api/url.ts) so the sender is checked.'
+            }
+          ]
+        }
+      ]
+    }
   }
 ]
