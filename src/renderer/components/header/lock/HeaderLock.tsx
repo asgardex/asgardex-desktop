@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
-import { CheckIcon, ChevronDownIcon, PlusCircleIcon } from '@heroicons/react/24/outline'
+import { ArrowUpTrayIcon, CheckIcon, ChevronDownIcon, PlusCircleIcon } from '@heroicons/react/24/outline'
+import { AssetBTC } from '@xchainjs/xchain-bitcoin'
+import { AssetRuneNative } from '@xchainjs/xchain-thorchain'
+import { assetToString } from '@xchainjs/xchain-util'
 import clsx from 'clsx'
 import { array as A, function as FP, option as O } from 'fp-ts'
 import { useIntl } from 'react-intl'
-import { useNavigate } from 'react-router-dom'
+import { useMatch, useNavigate } from 'react-router-dom'
 
 import { WalletType } from '../../../../shared/wallet/types'
+import { DEFAULT_WALLET_TYPE } from '../../../const'
 import { createScopedLogger } from '../../../helpers/logger'
 import { truncateMiddle } from '../../../helpers/stringHelper'
 
 const logger = createScopedLogger('HeaderLock')
+import * as poolsRoutes from '../../../routes/pools'
 import * as walletRoutes from '../../../routes/wallet'
 import { KeystoreState, Wallet } from '../../../services/wallet/types'
 import { LockIcon, UnlockIcon } from '../../icons'
@@ -30,6 +35,11 @@ export type Props = {
   /** Standalone Ledger mode. Label is Ledger and the keystore lock is hidden. */
   ledgerMode: boolean
   selectWallet: (wallet: Wallet) => Promise<void>
+  /** "Send from any wallet" (memoless THORChain swap) is selected instead of a wallet */
+  anyWalletMode: boolean
+  /** Whether "Send from any wallet" can be offered (mainnet only) */
+  anyWalletAvailable: boolean
+  setAnyWalletMode: (value: boolean) => void
 }
 
 export const HeaderLock = (props: Props): JSX.Element => {
@@ -41,13 +51,18 @@ export const HeaderLock = (props: Props): JSX.Element => {
     allWallets,
     activeWallet: oSelectedWallet,
     ledgerMode,
-    selectWallet
+    selectWallet,
+    anyWalletMode,
+    anyWalletAvailable,
+    setAnyWalletMode
   } = props
 
   const intl = useIntl()
   const navigate = useNavigate()
 
   const hasWallets = allWallets.length > 0
+  const anyWalletActive = anyWalletAvailable && anyWalletMode
+  const matchSwapRoute = useMatch({ path: poolsRoutes.swap.template, end: false })
 
   const [selectError, setSelectError] = useState(false)
   const [walletMenuKey, setWalletMenuKey] = useState(0)
@@ -62,6 +77,7 @@ export const HeaderLock = (props: Props): JSX.Element => {
   // Phase D → 4F: Selection handler simplified - just calls unified selectWallet
   const handleWalletChange = useCallback(
     (wallet: Wallet) => {
+      setAnyWalletMode(false)
       setSelectError(false)
       selectWallet(wallet).catch((error) => {
         logger.error('Failed to select wallet:', error)
@@ -70,8 +86,26 @@ export const HeaderLock = (props: Props): JSX.Element => {
         errorTimerRef.current = setTimeout(() => setSelectError(false), 5000)
       })
     },
-    [selectWallet]
+    [selectWallet, setAnyWalletMode]
   )
+
+  // Any-wallet swaps happen on the Swap page; open it (BTC → RUNE) unless it is already open.
+  const selectAnyWallet = useCallback(() => {
+    setWalletMenuKey((key) => key + 1)
+    setAnyWalletMode(true)
+    if (!matchSwapRoute) {
+      navigate(
+        poolsRoutes.swap.path({
+          source: assetToString(AssetBTC),
+          target: assetToString(AssetRuneNative),
+          sourceWalletType: DEFAULT_WALLET_TYPE,
+          targetWalletType: DEFAULT_WALLET_TYPE
+        })
+      )
+    }
+  }, [matchSwapRoute, navigate, setAnyWalletMode])
+
+  const anyWalletLabel = intl.formatMessage({ id: 'swap.memoless.anyWallet' })
 
   // Remount closes the uncontrolled Listbox. A ListboxOption would call selectWallet.
   const openAddWallet = useCallback(() => {
@@ -83,11 +117,13 @@ export const HeaderLock = (props: Props): JSX.Element => {
     if (O.isNone(oSelectedWallet) && !ledgerMode) return <></>
 
     const selectedWallet = O.toUndefined(oSelectedWallet)
-    const label = ledgerMode
-      ? intl.formatMessage({ id: 'common.ledger' })
-      : selectedWallet
-        ? truncateMiddle(selectedWallet.name, { start: 3, end: 3, max: 6 })
-        : ''
+    const label = anyWalletActive
+      ? anyWalletLabel
+      : ledgerMode
+        ? intl.formatMessage({ id: 'common.ledger' })
+        : selectedWallet
+          ? truncateMiddle(selectedWallet.name, { start: 3, end: 3, max: 6 })
+          : ''
     const vultisigSelected = !ledgerMode && selectedWallet?.type === WalletType.Vultisig
 
     return (
@@ -112,7 +148,7 @@ export const HeaderLock = (props: Props): JSX.Element => {
             onChange={(wallet) => {
               if (wallet) handleWalletChange(wallet)
             }}
-            value={ledgerMode ? null : selectedWallet}>
+            value={ledgerMode || anyWalletActive ? null : selectedWallet}>
             <div className="relative">
               <ListboxButton
                 as="div"
@@ -143,7 +179,10 @@ export const HeaderLock = (props: Props): JSX.Element => {
                   allWallets,
                   A.map((wallet) => {
                     const selected =
-                      !ledgerMode && wallet.type === selectedWallet.type && wallet.id === selectedWallet.id
+                      !ledgerMode &&
+                      !anyWalletActive &&
+                      wallet.type === selectedWallet.type &&
+                      wallet.id === selectedWallet.id
                     return (
                       <ListboxOption
                         disabled={selected}
@@ -167,6 +206,26 @@ export const HeaderLock = (props: Props): JSX.Element => {
                       </ListboxOption>
                     )
                   })
+                )}
+                {anyWalletAvailable && (
+                  <button
+                    type="button"
+                    className={clsx(
+                      'flex w-full items-center justify-between',
+                      'border-t border-solid border-gray0 dark:border-gray0d',
+                      'px-20px py-10px',
+                      'font-main text-14 text-text1 dark:text-text1d',
+                      anyWalletActive
+                        ? 'cursor-default text-gray2 dark:text-gray2d'
+                        : 'cursor-pointer hover:bg-gray0 hover:text-gray2 dark:hover:bg-gray0d dark:hover:text-gray2d'
+                    )}
+                    onClick={selectAnyWallet}>
+                    <span className="flex items-center gap-2">
+                      <ArrowUpTrayIcon className="h-20px w-20px shrink-0" />
+                      {anyWalletLabel}
+                    </span>
+                    {anyWalletActive && <CheckIcon className="h-20px w-20px text-turquoise" />}
+                  </button>
                 )}
                 <div className="sticky bottom-0 border-t border-solid border-gray0 bg-bg0 dark:border-gray0d dark:bg-bg0d">
                   <button
@@ -192,6 +251,10 @@ export const HeaderLock = (props: Props): JSX.Element => {
     )
   }, [
     allWallets,
+    anyWalletActive,
+    anyWalletAvailable,
+    anyWalletLabel,
+    selectAnyWallet,
     handleWalletChange,
     intl,
     isLocked,
@@ -204,13 +267,29 @@ export const HeaderLock = (props: Props): JSX.Element => {
 
   const renderAddWallet = useMemo(
     () => (
-      <Tooltip title={intl.formatMessage({ id: 'wallet.add.label' })}>
-        <BaseButton className="!p-0 text-warning0" onClick={() => navigate(walletRoutes.noWallet.path())}>
-          <PlusCircleIcon className="ml-5px h-[28px] w-[28px]" />
-        </BaseButton>
-      </Tooltip>
+      <div className="flex items-center gap-2">
+        {anyWalletAvailable && (
+          <BaseButton
+            className={clsx(
+              'flex h-[25px] items-center gap-1 rounded-full !px-10px !py-0 drop-shadow',
+              'font-main text-14',
+              anyWalletActive
+                ? 'bg-turquoise text-white'
+                : 'bg-bg0 text-text1 hover:text-turquoise dark:bg-gray0d dark:text-text1d'
+            )}
+            onClick={selectAnyWallet}>
+            <ArrowUpTrayIcon className="h-[16px] w-[16px]" />
+            {anyWalletLabel}
+          </BaseButton>
+        )}
+        <Tooltip title={intl.formatMessage({ id: 'wallet.add.label' })}>
+          <BaseButton className="!p-0 text-warning0" onClick={() => navigate(walletRoutes.noWallet.path())}>
+            <PlusCircleIcon className="ml-5px h-[28px] w-[28px]" />
+          </BaseButton>
+        </Tooltip>
+      </div>
     ),
-    [intl, navigate]
+    [anyWalletActive, anyWalletAvailable, anyWalletLabel, intl, navigate, selectAnyWallet]
   )
 
   return (

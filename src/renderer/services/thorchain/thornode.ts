@@ -17,6 +17,9 @@ import {
   TxStagesResponse,
   PoolsApi,
   Pool,
+  ReferenceMemoPreflightResponse,
+  ReferenceMemoResponse,
+  ReferenceMemosApi,
   RUNEPoolApi,
   RUNEProvider,
   TradeAccountApi,
@@ -741,6 +744,29 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
       RxOp.startWith(RD.pending)
     )
 
+  /**
+   * Reference memo (memoless swap) registered for `asset` + `reference`.
+   * One-shot: memoless verification needs a fresh read, not a cached stream.
+   */
+  const getReferenceMemo$ = (asset: string, reference: string): LiveData<Error, ReferenceMemoResponse> =>
+    requestThornodeApi$((basePath) =>
+      new ReferenceMemosApi(getThornodeAPIConfiguration(basePath))
+        .referenceMemo(asset, reference)
+        .then((response: AxiosResponse<ReferenceMemoResponse>) => response.data)
+    ).pipe(RxOp.take(2))
+
+  /**
+   * Which reference `amount` (1e8 base units) resolves to for `asset`, and whether it is registered,
+   * expired or used up. This is THORNode's own amount → reference extraction, so it is the check
+   * that a deposit of `amount` will match the registration.
+   */
+  const checkReferenceMemo$ = (asset: string, amount: string): LiveData<Error, ReferenceMemoPreflightResponse> =>
+    requestThornodeApi$((basePath) =>
+      new ReferenceMemosApi(getThornodeAPIConfiguration(basePath))
+        .referenceMemoCheck(asset, amount)
+        .then((response: AxiosResponse<ReferenceMemoPreflightResponse>) => response.data)
+    ).pipe(RxOp.take(2))
+
   return {
     thornodeUrl$,
     reloadThornodeUrl,
@@ -772,6 +798,8 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
     getTcyClaim$,
     reloadTcyClaim,
     getTcyStaker$,
-    reloadTcyStaker
+    reloadTcyStaker,
+    getReferenceMemo$,
+    checkReferenceMemo$
   }
 }

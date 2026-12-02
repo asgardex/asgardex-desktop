@@ -44,7 +44,36 @@ const swap: SwapMessages = {
   'swap.settings.subSwaps.auto': '자동 스왑 횟수',
   'swap.destination.title': '출력 대상',
   'swap.destination.info': '스왑 출력이 이 주소로 전송됩니다. 서명하기 전에 확인하세요.',
-  'swap.destination.mismatch': '이는 입력한 수신자({recipient})와 다릅니다. 이 대상을 인식하는 경우에만 계속하세요.'
+  'swap.destination.mismatch': '이는 입력한 수신자({recipient})와 다릅니다. 이 대상을 인식하는 경우에만 계속하세요.',
+  'swap.memoless.toggle': '아무 지갑에서나 보내기',
+  'swap.memoless.toggle.info': '지갑 연결이 필요 없습니다. 아무 지갑이나 거래소에서 보내세요.',
+  'swap.memoless.anyWallet': '모든 지갑',
+  'swap.memoless.unavailable':
+    '{source} → {target}에는 사용할 수 없습니다. 보낼 자산으로 BTC, ETH 또는 LTC 같은 가스 자산을 선택하세요.',
+  'swap.memoless.recipient': '{asset} 받을 주소',
+  'swap.memoless.info': '입금 주소와 보낼 정확한 {asset} 금액을 받게 됩니다. 메모는 필요 없습니다.',
+  'swap.memoless.precision': '금액은 소수점 {decimals}자리로 내림됩니다. 금액의 마지막 자릿수가 스왑을 식별합니다.',
+  'swap.memoless.getDepositAddress': '입금 주소 받기',
+  'swap.memoless.registering': '입금을 준비하는 중…',
+  'swap.memoless.sendExactly': '정확히 보내세요 ({chain})',
+  'swap.memoless.toAddress': '이 주소로',
+  'swap.memoless.expectedOutput': '예상:',
+  'swap.memoless.expiresIn': '{time} 후 만료',
+  'swap.memoless.warning.exact':
+    '정확히 {amount}를 보내세요. 다른 금액은 스왑과 일치하지 않으며 보낸 주소로 환불됩니다.',
+  'swap.memoless.warning.oneTx': '한 번의 거래로 보내고, 수수료가 금액에서 차감되지 않도록 하세요.',
+  'swap.memoless.warning.expiry':
+    '타이머가 끝나기 전에 입금이 확인되어야 합니다. 늦은 입금은 보낸 주소로 환불되며, 거래소는 이를 다시 입금해 주지 않을 수 있습니다.',
+  'swap.memoless.warning.chain': '{chain}의 {asset}만 보내세요.',
+  'swap.memoless.warning.noMemo': '메모 칸은 비워 두세요. 메모가 있으면 참조 번호를 대체하여 스왑이 환불됩니다.',
+  'swap.memoless.waiting': '입금을 기다리는 중입니다. 자동으로 업데이트됩니다.',
+  'swap.memoless.received': '입금이 확인되었습니다. 스왑이 진행 중입니다.',
+  'swap.memoless.expired': '이 입금 주소는 만료되었습니다. 보내지 마세요. 늦은 입금은 보낸 주소로 환불됩니다.',
+  'swap.memoless.newDeposit': '새 입금',
+  'swap.memoless.error.amount': '지갑 없이 입금하기에는 금액이 너무 작습니다.',
+  'swap.memoless.error.expired': '입금 참조가 만료되었거나 이미 사용되었습니다. 다시 시도하세요.',
+  'swap.memoless.error.verify': 'THORChain에서 입금을 확인할 수 없습니다. 자금을 보내지 마세요. 다시 시도하세요.',
+  'swap.memoless.error.register': '입금 주소를 받을 수 없습니다: {error}'
 }
 
 export default swap

@@ -56,7 +56,9 @@ const {
   getTcyClaim$,
   reloadTcyClaim,
   getTcyStaker$,
-  reloadTcyStaker
+  reloadTcyStaker,
+  getReferenceMemo$,
+  checkReferenceMemo$
 } = createThornodeService$(network$, clientUrl$)
 
 const { txs$, tx$, txStatus$, subscribeTx, resetTx, sendTx, txRD$, sendPoolTx$ } = createTransactionService(
@@ -123,6 +125,8 @@ export {
   reloadTradeAccount,
   getTcyClaim$,
   reloadTcyClaim,
+  getReferenceMemo$,
+  checkReferenceMemo$,
   getTcyStaker$,
   reloadTcyStaker,
   transactionTrackingService

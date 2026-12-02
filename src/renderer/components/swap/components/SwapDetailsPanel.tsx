@@ -36,6 +36,8 @@ import { TransactionTime } from './TransactionTime'
 
 type Props = {
   lockedWallet: boolean
+  /** "Send from any wallet": no wallet addresses or balances to show */
+  memolessMode?: boolean
   showDetails: boolean
   onToggleDetails: () => void
   rateLabel: string
@@ -74,6 +76,7 @@ type Props = {
 
 export const SwapDetailsPanel = ({
   lockedWallet,
+  memolessMode = false,
   showDetails,
   onToggleDetails,
   rateLabel,
@@ -369,8 +372,8 @@ export const SwapDetailsPanel = ({
 
         {renderSlippageSection()}
         {transactionTimeNode}
-        {addressSection}
-        {balancesSection}
+        {!memolessMode && addressSection}
+        {!memolessMode && balancesSection}
         {memoSection}
       </div>
     </div>

@@ -52,6 +52,13 @@ const { get$: getTradeSlipTolerance$, set: changeTradeSlipTolerance } =
 const tradeSlipTolerance$: SlipTolerance$ = getTradeSlipTolerance$.pipe(distinctUntilChanged())
 
 /**
+ * "Send from any wallet" (memoless THORChain swap). Selected in the header wallet menu or on the
+ * Swap page; it follows the lock state (on while locked or without a wallet, off after unlocking).
+ */
+const { get$: getAnyWalletMode$, set: setAnyWalletMode } = observableState<boolean>(false)
+const anyWalletMode$: Rx.Observable<boolean> = getAnyWalletMode$.pipe(distinctUntilChanged())
+
+/**
  * State of `collapsed` settings
  */
 const {
@@ -83,5 +90,7 @@ export {
   tradeSlipTolerance$,
   changeTradeSlipTolerance,
   collapsedSettings$,
-  toggleCollapsedSetting
+  toggleCollapsedSetting,
+  anyWalletMode$,
+  setAnyWalletMode
 }

@@ -63,6 +63,9 @@ export type Props = {
   /** Standalone Ledger mode. The header shows Ledger instead of the last keystore. */
   ledgerMode: boolean
   selectWallet: (wallet: Wallet) => Promise<void>
+  /** "Send from any wallet" (memoless THORChain swap) selected */
+  anyWalletMode: boolean
+  setAnyWalletMode: (value: boolean) => void
   setSelectedPricePool: (asset: PricePoolAsset) => void
   pricePools: O.Option<PricePools>
   runePrice: PriceRD
@@ -93,6 +96,7 @@ export type Props = {
 export const HeaderComponent = (props: Props): JSX.Element => {
   const {
     keystore,
+    network,
     pricePools: oPricePools,
     runePrice: runePriceRD,
     tcyPrice: tcyPriceRD,
@@ -118,6 +122,8 @@ export const HeaderComponent = (props: Props): JSX.Element => {
     activeWallet,
     ledgerMode,
     selectWallet,
+    anyWalletMode,
+    setAnyWalletMode,
     setSelectedPricePool,
     midgardUrl: midgardUrlRD,
     midgardMayaUrl: midgardMayaUrlRD,
@@ -321,6 +327,9 @@ export const HeaderComponent = (props: Props): JSX.Element => {
               activeWallet={activeWallet}
               ledgerMode={ledgerMode}
               selectWallet={selectWallet}
+              anyWalletMode={anyWalletMode}
+              anyWalletAvailable={network === Network.Mainnet}
+              setAnyWalletMode={setAnyWalletMode}
             />
             {renderHeaderSettings}
           </div>

@@ -46,7 +46,42 @@ const swap: SwapMessages = {
   'swap.settings.subSwaps.auto': 'Cantidad auto de swaps',
   'swap.destination.title': 'Destino de salida',
   'swap.destination.info': 'La salida del swap se enviará a esta dirección. Verifica antes de firmar.',
-  'swap.destination.mismatch': 'Esto difiere del destinatario que ingresaste ({recipient}). Solo continúa si reconoces este destino.'
+  'swap.destination.mismatch':
+    'Esto difiere del destinatario que ingresaste ({recipient}). Solo continúa si reconoces este destino.',
+  'swap.memoless.toggle': 'Enviar desde cualquier billetera',
+  'swap.memoless.toggle.info': 'No necesitas conectar una billetera. Envía desde cualquier billetera o exchange.',
+  'swap.memoless.anyWallet': 'Cualquier billetera',
+  'swap.memoless.unavailable':
+    'No disponible para {source} → {target}. Elige un activo de gas como BTC, ETH o LTC para enviar.',
+  'swap.memoless.recipient': 'Recibir {asset} en',
+  'swap.memoless.info':
+    'Obtendrás una dirección de depósito y un monto exacto de {asset} para enviar. No se necesita memo.',
+  'swap.memoless.precision':
+    'El monto se redondea hacia abajo a {decimals} decimales: los últimos dígitos del monto identifican tu swap.',
+  'swap.memoless.getDepositAddress': 'Obtener dirección de depósito',
+  'swap.memoless.registering': 'Preparando tu depósito…',
+  'swap.memoless.sendExactly': 'Envía exactamente (en {chain})',
+  'swap.memoless.toAddress': 'A esta dirección',
+  'swap.memoless.expectedOutput': 'Esperado:',
+  'swap.memoless.expiresIn': 'Expira en {time}',
+  'swap.memoless.warning.exact':
+    'Envía exactamente {amount}. Un monto distinto no coincide con tu swap y se reembolsa a la dirección de envío.',
+  'swap.memoless.warning.oneTx':
+    'Envíalo en una sola transacción y asegúrate de que las comisiones no se descuenten del monto.',
+  'swap.memoless.warning.expiry':
+    'El depósito debe confirmarse antes de que termine el temporizador. Un depósito tardío se reembolsa a la dirección de envío, que un exchange podría no acreditarte.',
+  'swap.memoless.warning.chain': 'Envía solo {asset} en {chain}.',
+  'swap.memoless.warning.noMemo':
+    'Deja vacío el campo de memo. Un memo reemplaza la referencia y el swap se reembolsa.',
+  'swap.memoless.waiting': 'Esperando tu depósito. Se actualiza automáticamente.',
+  'swap.memoless.received': 'Depósito recibido. Tu swap está en camino.',
+  'swap.memoless.expired':
+    'Esta dirección de depósito ha expirado. No envíes fondos a ella. Un depósito tardío se reembolsa a la dirección de envío.',
+  'swap.memoless.newDeposit': 'Nuevo depósito',
+  'swap.memoless.error.amount': 'El monto es demasiado pequeño para un depósito sin billetera.',
+  'swap.memoless.error.expired': 'La referencia del depósito expiró o ya fue usada. Inténtalo de nuevo.',
+  'swap.memoless.error.verify': 'No se pudo verificar el depósito en THORChain. No envíes fondos. Inténtalo de nuevo.',
+  'swap.memoless.error.register': 'No se pudo obtener una dirección de depósito: {error}'
 }
 
 export default swap
