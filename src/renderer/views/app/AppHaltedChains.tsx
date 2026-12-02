@@ -382,6 +382,12 @@ const HaltedChainsWarning = ({ protocols, poolProtocol }: HaltedChainsWarningPro
     return ordered
   }, [resolvedProtocols, pageContext, intl])
 
+  // A different set of alerts opens the ticker again (it collapses after one pass)
+  const messagesKey = uniqueMessages.join('|')
+  useEffect(() => {
+    setIsCollapsed(false)
+  }, [messagesKey])
+
   // Null, not an empty box: the pools slot uses :empty to collapse when neither banner has anything to say.
   if (!hasRendered || !hasAnyData || uniqueMessages.length === 0) {
     return null
@@ -398,7 +404,16 @@ const HaltedChainsWarning = ({ protocols, poolProtocol }: HaltedChainsWarningPro
     )
   }
 
-  return <NewsTicker messages={uniqueMessages} onDismiss={() => setIsCollapsed(true)} badgeLabel="NETWORK" />
+  // Plays once, then folds into the warning icon; clicking the icon plays it again.
+  return (
+    <NewsTicker
+      key={messagesKey}
+      messages={uniqueMessages}
+      onDismiss={() => setIsCollapsed(true)}
+      onComplete={() => setIsCollapsed(true)}
+      badgeLabel="NETWORK"
+    />
+  )
 }
 
 export default HaltedChainsWarning
