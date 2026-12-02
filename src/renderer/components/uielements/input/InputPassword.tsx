@@ -55,7 +55,11 @@ export const InputPassword = forwardRef<HTMLInputElement, PasswordProps>((props,
           flashing && 'password-error-flash'
         )}>
         <Input
-          className={clsx('!border-0 placeholder:uppercase', flashing && '!bg-transparent', inputClassName)}
+          className={clsx(
+            '!rounded-none !border-0 !bg-transparent !shadow-none placeholder:uppercase',
+            flashing && '!bg-transparent',
+            inputClassName
+          )}
           ref={ref}
           error={!!error}
           id={id}

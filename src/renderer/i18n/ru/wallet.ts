@@ -160,6 +160,8 @@ const wallet: WalletMessages = {
   'wallet.vultisig.export.password.title': 'Export Vault',
   'wallet.vultisig.export.password.description':
     'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description.required':
+    'Введите пароль хранилища. Файл резервной копии шифруется этим паролем.',
   'wallet.vultisig.import.success': 'Vault успешно импортирован',
   'wallet.vultisig.import.error': 'Не удалось импортировать vault',
   'wallet.vultisig.import.error.invalidPassword': 'Неверный пароль',
