@@ -78,14 +78,17 @@ module.exports = {
         arch: ['x64']
       }
     ],
+    // electron-builder 26: `[Desktop Entry]` keys go under `desktop.entry`.
     desktop: {
-      Comment: 'ASGARDEX',
-      Icon: 'asgardex',
-      Name: 'ASGARDEX',
-      StartupNotify: 'true',
-      Terminal: 'false',
-      Type: 'Application',
-      Categories: 'Finance'
+      entry: {
+        Comment: 'ASGARDEX',
+        Icon: 'asgardex',
+        Name: 'ASGARDEX',
+        StartupNotify: 'true',
+        Terminal: 'false',
+        Type: 'Application',
+        Categories: 'Finance'
+      }
     }
   },
   flatpak: {
@@ -98,8 +101,8 @@ module.exports = {
     baseVersion: '24.08',
     finishArgs: [
       // Display: match Flatpak Electron sample / electron-builder defaults.
-      // wayland + x11 keeps XWayland available; native Wayland remains opt-in
-      // (ozone flags) until Electron 38+ is the app baseline.
+      // Electron 38+ runs natively on Wayland when a Wayland socket is present;
+      // x11 stays granted so XWayland/X11 sessions keep working.
       '--socket=wayland',
       '--socket=x11',
       '--share=ipc',
