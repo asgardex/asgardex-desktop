@@ -6,6 +6,7 @@ import { array as A, function as FP, option as O } from 'fp-ts'
 import { KeystoreId } from '../../../../shared/api/types'
 import { WalletType } from '../../../../shared/wallet/types'
 import { KeystoreWalletsUI, VultisigVaultInfo } from '../../../services/wallet/types'
+import { VultisigMark } from '../../header/lock/VultisigMark'
 
 // Local type for dropdown items - includes `selected` state for UI
 // Note: Different from centralized `Wallet` type which has no `selected` property
@@ -76,7 +77,7 @@ export const WalletSelector = ({
             <ListboxButton
               as="div"
               className={clsx(
-                'group flex cursor-pointer items-center rounded-lg',
+                'group flex w-full cursor-pointer items-center rounded-lg',
                 'bg-bg0 py-2 pr-10px pl-3 dark:bg-bg0d',
                 'border border-solid border-gray0 dark:border-gray0d',
                 'font-main text-14 text-text0 dark:text-text0d',
@@ -86,14 +87,16 @@ export const WalletSelector = ({
               )}>
               {({ open }) => (
                 <>
-                  <span className="flex w-full items-center">
-                    {selectedWallet.name}
+                  <span className="flex min-w-0 flex-1 items-center">
+                    <span className="truncate">{selectedWallet.name}</span>
                     {selectedWallet.type === WalletType.Vultisig && (
-                      <span className="text-10 ml-1 text-turquoise">(V)</span>
+                      <span className="ml-auto pl-2">
+                        <VultisigMark className="h-4 w-4 shrink-0" />
+                      </span>
                     )}
                   </span>
                   <ChevronDownIcon
-                    className={clsx('ease h-20px w-20px group-hover:rotate-180', { 'rotate-180': open })}
+                    className={clsx('ease ml-2 h-20px w-20px shrink-0 group-hover:rotate-180', { 'rotate-180': open })}
                   />
                 </>
               )}
@@ -112,7 +115,7 @@ export const WalletSelector = ({
                       disabled={isSelected}
                       className={({ selected }) =>
                         clsx(
-                          'flex w-full items-center justify-between select-none',
+                          'flex w-full items-center select-none',
                           'py-10px pr-10px pl-20px',
                           'font-main text-14 text-text0 dark:text-text0d',
                           selected ? 'cursor-disabled text-text2 dark:text-text2d' : 'cursor-pointer',
@@ -121,13 +124,17 @@ export const WalletSelector = ({
                       }
                       key={`${wallet.type}-${wallet.id}`}
                       value={wallet}>
-                      <span className="flex items-center">
-                        {wallet.name}
+                      <span className="flex min-w-0 flex-1 items-center">
+                        <span className="truncate">{wallet.name}</span>
                         {wallet.type === WalletType.Vultisig && (
-                          <span className="text-10 ml-1 text-turquoise">(V)</span>
+                          <span className="ml-auto pl-2">
+                            <VultisigMark className="h-4 w-4 shrink-0" />
+                          </span>
                         )}
                       </span>
-                      {isSelected && <CheckIcon className="h-20px w-20px text-turquoise" />}
+                      <CheckIcon
+                        className={clsx('ml-2 h-20px w-20px shrink-0 text-turquoise', !isSelected && 'invisible')}
+                      />
                     </ListboxOption>
                   )
                 })
