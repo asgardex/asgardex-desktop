@@ -20,6 +20,7 @@ import {
   TokenAsset as XTokenAsset,
   Asset as XAsset
 } from '@xchainjs/xchain-util'
+import clsx from 'clsx'
 import { function as FP, option as O } from 'fp-ts'
 import { useObservableState } from 'observable-hooks'
 import { useIntl } from 'react-intl'
@@ -101,6 +102,35 @@ const chainSupportsHdEdit = (chain: Chain): boolean =>
 const chainRowKey = (chain: Chain, walletType: WalletType, hdMode: string) => `${chain}-${walletType}-${hdMode}`
 
 const disabledChainKey = (chain: Chain) => `disabled:${chain}`
+
+const ChainEditButton = ({
+  label,
+  active,
+  iconClassName,
+  onClick
+}: {
+  label: string
+  active: boolean
+  iconClassName: string
+  onClick: () => void
+}) => (
+  <button
+    type="button"
+    title={label}
+    aria-label={label}
+    className={clsx(
+      'flex cursor-pointer items-center rounded-lg border border-solid p-1',
+      'text-text2 hover:bg-bg2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise',
+      'dark:text-text2d dark:hover:bg-bg2d',
+      active ? 'border-turquoise' : 'border-gray1 dark:border-gray1d'
+    )}
+    onClick={(event) => {
+      event.stopPropagation()
+      onClick()
+    }}>
+    <PencilSquareIcon className={iconClassName} />
+  </button>
+)
 
 type GetPoolPriceValueFnThor = (params: {
   balance: Balance
@@ -641,7 +671,7 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
   const renderHdEditor = useCallback(
     (chain: Chain, className: string) => (
       <div className={className}>
-        <KeystoreHDSettingsPanel chain={chain} network={network} />
+        <KeystoreHDSettingsPanel key={chain} chain={chain} network={network} />
       </div>
     ),
     [network]
@@ -673,9 +703,10 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
           }
         )
       )
-      return (
-        <div className="flex w-full justify-between space-x-4 bg-bg0 py-1 dark:bg-bg0d">
-          <div className="flex flex-row items-center space-x-2">
+      const editLabel = intl.formatMessage({ id: 'wallet.assets.editChain' }, { chain })
+      return {
+        identity: (
+          <div className="flex min-w-0 flex-row items-center space-x-2 bg-bg0 py-1 dark:bg-bg0d">
             {!isOpen && <ChainIcon chain={chain} />}
             <Label className="!w-auto" textTransform="uppercase">
               {chainToString(chain)}
@@ -699,39 +730,35 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
                 <InfoIcon tooltip={intl.formatMessage({ id: 'wallet.evmToken.tooltip' })} color="primary" />
               )}
             </Label>
-            <div
-              className="flex shrink-0 items-center"
-              onMouseDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation()
-              }}>
-              <SwitchButton
-                active
-                label={intl.formatMessage({ id: 'wallet.assets.disableChain' }, { chain })}
-                onChange={(enabled) => {
-                  if (enabled) return
-                  clearEditForChain(chain)
-                  removeChain(chain)
-                }}
-              />
-            </div>
+          </div>
+        ),
+        controls: (
+          <div className="flex shrink-0 items-center gap-2 bg-bg0 py-1 dark:bg-bg0d">
+            <SwitchButton
+              active
+              label={intl.formatMessage({ id: 'wallet.assets.disableChain' }, { chain })}
+              onChange={(enabled) => {
+                if (enabled) return
+                clearEditForChain(chain)
+                removeChain(chain)
+              }}
+            />
             {showHdEdit && (
-              <IconButton
-                title={intl.formatMessage({ id: 'wallet.assets.editChain' }, { chain })}
-                className={editingRowKey === rowKey ? '!border-turquoise' : ''}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  setEditingRowKey((current) => (current === rowKey ? null : rowKey))
-                }}>
-                <PencilSquareIcon className="h-5 w-5 text-text0 dark:text-text0d" />
-              </IconButton>
+              <ChainEditButton
+                label={editLabel}
+                active={editingRowKey === rowKey}
+                iconClassName="h-5 w-5 text-text0 dark:text-text0d"
+                onClick={() => setEditingRowKey((current) => (current === rowKey ? null : rowKey))}
+              />
             )}
           </div>
-          <div className="flex items-center justify-end space-x-2">
+        ),
+        trailing: (
+          <div className="flex items-center justify-end space-x-2 bg-bg0 py-1 pr-2 dark:bg-bg0d">
             <Label className="flex items-center text-text0 dark:text-text0d" color="gray" textTransform="none">
               {hidePrivateData ? hiddenString : truncateAddress(walletAddress, chain, network)}
             </Label>
-            <div className="flex items-center justify-end space-x-2 pr-4">
+            <div className="flex items-center justify-end space-x-2">
               <IconButton onClick={stopPropagation}>
                 <CopyLabel iconClassName="!text-text2 dark:!text-text2d" textToCopy={walletAddress} />
               </IconButton>
@@ -759,8 +786,8 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
               </IconButton>
             </div>
           </div>
-        </div>
-      )
+        )
+      }
     },
     [
       canEditKeystoreHd,
@@ -842,12 +869,12 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
                       }}
                     />
                     {showHdEdit && (
-                      <IconButton
-                        title={intl.formatMessage({ id: 'wallet.assets.editChain' }, { chain })}
-                        className={editingRowKey === rowKey ? '!border-turquoise' : ''}
-                        onClick={() => setEditingRowKey((current) => (current === rowKey ? null : rowKey))}>
-                        <PencilSquareIcon className="h-4 w-4 text-text0 dark:text-text0d" />
-                      </IconButton>
+                      <ChainEditButton
+                        label={intl.formatMessage({ id: 'wallet.assets.editChain' }, { chain })}
+                        active={editingRowKey === rowKey}
+                        iconClassName="h-4 w-4 text-text0 dark:text-text0d"
+                        onClick={() => setEditingRowKey((current) => (current === rowKey ? null : rowKey))}
+                      />
                     )}
                   </span>
                 )
@@ -875,11 +902,14 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
             isKeystoreWallet(chainBalance.walletType) &&
             chainSupportsHdEdit(chainBalance.chain)
 
+          const headerParts = renderHeader(chainBalance, isOpen)
           return (
             <Collapse
-              key={`${chainBalance.chain}${index}${isOpen}`}
+              key={rowKey}
               className="bg-bg0 dark:bg-bg0d"
-              header={renderHeader(chainBalance, isOpen)}
+              header={headerParts.identity}
+              controls={headerParts.controls}
+              trailing={headerParts.trailing}
               extra={
                 showRowEditor
                   ? renderHdEditor(chainBalance.chain, 'border-t border-gray0/70 px-4 py-2 dark:border-gray0d')

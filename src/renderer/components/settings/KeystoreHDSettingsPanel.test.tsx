@@ -6,7 +6,7 @@ import { IntlProvider } from 'react-intl'
 import { of } from 'rxjs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { THORChain } from '../../../shared/utils/chainIds'
+import { BTCChain, THORChain } from '../../../shared/utils/chainIds'
 import { DEFAULT_KEYSTORE_CHAIN_HD_SETTINGS } from '../../../shared/wallet/types'
 import en from '../../i18n/en'
 import { KeystoreHDSettingsPanel } from './KeystoreHDSettingsPanel'
@@ -27,15 +27,23 @@ vi.mock('./KeystoreFindFundsModal', () => ({
 let root: Root
 let container: HTMLDivElement
 
-const renderPanel = () => {
+const renderPanel = (chain: typeof THORChain = THORChain) => {
   act(() => {
     root.render(
       createElement(
         IntlProvider,
         { locale: 'en', messages: en },
-        createElement(KeystoreHDSettingsPanel, { chain: THORChain, network: Network.Mainnet })
+        createElement(KeystoreHDSettingsPanel, { key: chain, chain, network: Network.Mainnet })
       )
     )
+  })
+}
+
+const setAccount = (value: string) => {
+  const input = container.querySelector('input[aria-label="Account"]') as HTMLInputElement
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
 
@@ -65,4 +73,13 @@ it('lays the derivation editor out on one row', () => {
   expect(controls.textContent).toContain('Save')
   expect(controls.textContent).toContain('Find my funds')
   expect(identity.textContent).not.toContain('Find my funds')
+})
+
+it('drops an unsaved account draft when the chain key changes', () => {
+  renderPanel(THORChain)
+  setAccount('4')
+  expect((container.querySelector('input[aria-label="Account"]') as HTMLInputElement).value).toBe('4')
+
+  renderPanel(BTCChain)
+  expect((container.querySelector('input[aria-label="Account"]') as HTMLInputElement).value).toBe('0')
 })
