@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.create': '생성',
   'wallet.action.deposit': '예치',
   'wallet.action.saveBalancesJson': 'JSON 잔액 저장',
+  'wallet.assets.disableChain': '{chain} 비활성화',
+  'wallet.assets.enableChain': '{chain} 활성화',
+  'wallet.assets.editChain': '{chain} 편집',
   'wallet.balance.total.poolAssets': '지갑 자산의 총 잔액',
   'wallet.balance.total.portfolio': '포트폴리오 총 잔액',
   'wallet.balance.total.poolAssets.info':

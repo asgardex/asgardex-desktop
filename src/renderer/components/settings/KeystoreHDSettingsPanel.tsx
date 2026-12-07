@@ -57,7 +57,8 @@ const slotInputClass =
   'w-11 rounded-md border-0 bg-transparent px-1 py-0.5 text-center font-mono text-[12px] tabular-nums text-text0 transition-colors hover:bg-bg2 focus:bg-turquoise/10 focus:outline-hidden focus:ring-1 focus:ring-turquoise/50 dark:text-text0d dark:hover:bg-bg2d dark:focus:bg-turquoise/15'
 
 /**
- * Quiet keystore HD row: account + index only (path is a live preview).
+ * Quiet keystore HD row on one line: profile and live path on the left,
+ * account, index, save, and Find my funds on the right.
  * Full custom BIP paths stay in Find my funds — not free-typed here.
  */
 export const KeystoreHDSettingsPanel = ({ chain, network }: Props): JSX.Element => {
@@ -103,66 +104,67 @@ export const KeystoreHDSettingsPanel = ({ chain, network }: Props): JSX.Element 
   }
 
   return (
-    <div className="mt-2 flex flex-col gap-1.5 px-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Label size="small" color="gray" className="!w-auto !p-0">
-          {intl.formatMessage({ id: profileLabelId(chain, settings) })}
-        </Label>
-        <TextButton className="!p-0 text-sm text-turquoise" onClick={() => setFindOpen(true)}>
-          {intl.formatMessage({ id: 'settings.wallet.hd.find.action' })}
-        </TextButton>
-      </div>
+    <div className="mt-1 flex flex-col gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <Label size="small" color="gray" className="!w-auto !p-0">
+            {intl.formatMessage({ id: profileLabelId(chain, settings) })}
+          </Label>
+          <Label size="small" color="gray" nowrap className="!w-auto !p-0 font-mono opacity-70">
+            {previewPath}
+          </Label>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <label className="flex items-center gap-1.5 font-main text-[11px] tracking-wider text-gray2 uppercase dark:text-gray2d">
-          {intl.formatMessage({ id: 'settings.wallet.account' })}
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={draftAccount}
-            onChange={(e) => setDraftAccount(e.currentTarget.value.replace(/\D/g, ''))}
-            onBlur={() => setDraftAccount(String(account))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && saveEnabled) {
-                e.preventDefault()
-                void saveSlots()
-              }
-            }}
-            aria-label={intl.formatMessage({ id: 'settings.wallet.account' })}
-            className={slotInputClass}
-          />
-        </label>
-        <label className="flex items-center gap-1.5 font-main text-[11px] tracking-wider text-gray2 uppercase dark:text-gray2d">
-          {intl.formatMessage({ id: 'settings.wallet.index' })}
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={draftIndex}
-            onChange={(e) => setDraftIndex(e.currentTarget.value.replace(/\D/g, ''))}
-            onBlur={() => setDraftIndex(String(index))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && saveEnabled) {
-                e.preventDefault()
-                void saveSlots()
-              }
-            }}
-            aria-label={intl.formatMessage({ id: 'settings.wallet.index' })}
-            className={slotInputClass}
-          />
-        </label>
-        <TextButton
-          className={clsx('!shrink-0 !p-0 text-sm text-turquoise', !saveEnabled && 'opacity-40')}
-          disabled={!saveEnabled}
-          onClick={() => void saveSlots()}>
-          {intl.formatMessage({ id: 'settings.wallet.hd.path.save' })}
-        </TextButton>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <label className="flex items-center gap-1.5 font-main text-[11px] tracking-wider text-gray2 uppercase dark:text-gray2d">
+            {intl.formatMessage({ id: 'settings.wallet.account' })}
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={draftAccount}
+              onChange={(e) => setDraftAccount(e.currentTarget.value.replace(/\D/g, ''))}
+              onBlur={() => setDraftAccount(String(account))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && saveEnabled) {
+                  e.preventDefault()
+                  void saveSlots()
+                }
+              }}
+              aria-label={intl.formatMessage({ id: 'settings.wallet.account' })}
+              className={slotInputClass}
+            />
+          </label>
+          <label className="flex items-center gap-1.5 font-main text-[11px] tracking-wider text-gray2 uppercase dark:text-gray2d">
+            {intl.formatMessage({ id: 'settings.wallet.index' })}
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={draftIndex}
+              onChange={(e) => setDraftIndex(e.currentTarget.value.replace(/\D/g, ''))}
+              onBlur={() => setDraftIndex(String(index))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && saveEnabled) {
+                  e.preventDefault()
+                  void saveSlots()
+                }
+              }}
+              aria-label={intl.formatMessage({ id: 'settings.wallet.index' })}
+              className={slotInputClass}
+            />
+          </label>
+          <TextButton
+            className={clsx('!shrink-0 !p-0 text-sm text-turquoise', !saveEnabled && 'opacity-40')}
+            disabled={!saveEnabled}
+            onClick={() => void saveSlots()}>
+            {intl.formatMessage({ id: 'settings.wallet.hd.path.save' })}
+          </TextButton>
+          <TextButton className="!p-0 text-sm text-turquoise" onClick={() => setFindOpen(true)}>
+            {intl.formatMessage({ id: 'settings.wallet.hd.find.action' })}
+          </TextButton>
+        </div>
       </div>
-
-      <Label size="small" color="gray" className="!w-auto !p-0 font-mono opacity-70">
-        {previewPath}
-      </Label>
       {hasCustom && !dirty && (
         <Label size="small" color="gray" className="!w-auto !p-0 opacity-60">
           {intl.formatMessage({ id: 'settings.wallet.hd.path.customLocked' })}

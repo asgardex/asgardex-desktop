@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.create': 'Créer',
   'wallet.action.deposit': 'Déposer',
   'wallet.action.saveBalancesJson': 'Sauvegarder les soldes JSON',
+  'wallet.assets.disableChain': 'Désactiver {chain}',
+  'wallet.assets.enableChain': 'Activer {chain}',
+  'wallet.assets.editChain': 'Modifier {chain}',
   'wallet.balance.total.poolAssets': 'Solde total des actifs du portefeuille',
   'wallet.balance.total.portfolio': 'Solde Total du Portefeuille',
   'wallet.balance.total.poolAssets.info':

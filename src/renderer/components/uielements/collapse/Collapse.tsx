@@ -6,11 +6,13 @@ type Props = {
   className?: string
   header: React.ReactNode
   children: React.ReactNode
+  /** Rendered under the header and outside the toggle button, so it can hold inputs. */
+  extra?: React.ReactNode
   isOpen?: boolean
   onToggle?: () => void
 }
 
-export const Collapse = ({ className, header, children, isOpen, onToggle }: Props): JSX.Element => {
+export const Collapse = ({ className, header, children, extra, isOpen, onToggle }: Props): JSX.Element => {
   return (
     <Disclosure
       as="div"
@@ -24,6 +26,7 @@ export const Collapse = ({ className, header, children, isOpen, onToggle }: Prop
             {header}
             <ChevronDownIcon className={clsx('size-5 text-turquoise', { 'rotate-180': open })} />
           </DisclosureButton>
+          {extra}
           <DisclosurePanel className="rounded-b-lg">{children}</DisclosurePanel>
         </>
       )}

@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.connect': 'Подключить',
   'wallet.action.deposit': 'Вложить',
   'wallet.action.saveBalancesJson': 'Сохранить баланс в JSON',
+  'wallet.assets.disableChain': 'Отключить {chain}',
+  'wallet.assets.enableChain': 'Включить {chain}',
+  'wallet.assets.editChain': 'Изменить {chain}',
   'wallet.balance.total.poolAssets': 'Общий баланс активов кошелька',
   'wallet.balance.total.portfolio': 'Общий Баланс Портфеля',
   'wallet.balance.total.poolAssets.info':

@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.connect': 'Verbinden',
   'wallet.action.deposit': 'Einzahlung',
   'wallet.action.saveBalancesJson': 'JSON-Guthaben speichern',
+  'wallet.assets.disableChain': '{chain} deaktivieren',
+  'wallet.assets.enableChain': '{chain} aktivieren',
+  'wallet.assets.editChain': '{chain} bearbeiten',
   'wallet.balance.total.poolAssets': 'Gesamtbilanz der Wallet-Assets',
   'wallet.balance.total.portfolio': 'Gesamtportfolio-Bilanz',
   'wallet.balance.total.poolAssets.info':

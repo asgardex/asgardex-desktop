@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.create': 'बनाएं',
   'wallet.action.deposit': 'जमा करें',
   'wallet.action.saveBalancesJson': 'JSON बैलेंस सहेजें',
+  'wallet.assets.disableChain': '{chain} अक्षम करें',
+  'wallet.assets.enableChain': '{chain} सक्षम करें',
+  'wallet.assets.editChain': '{chain} संपादित करें',
   'wallet.balance.total.poolAssets': 'वॉलेट संपत्तियों का कुल बैलेंस',
   'wallet.balance.total.portfolio': 'कुल पोर्टफोलियो शेष',
   'wallet.balance.total.poolAssets.info':

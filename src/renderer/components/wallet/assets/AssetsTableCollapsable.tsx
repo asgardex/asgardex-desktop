@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import * as RD from '@devexperts/remote-data-ts'
-import { ArrowPathIcon, ChartBarIcon, QrCodeIcon } from '@heroicons/react/24/outline'
+import { ArrowPathIcon, ChartBarIcon, PencilSquareIcon, QrCodeIcon } from '@heroicons/react/24/outline'
 import { Balance, Network } from '@xchainjs/xchain-client'
 import { AssetETH } from '@xchainjs/xchain-ethereum'
 
@@ -26,8 +26,9 @@ import { useIntl } from 'react-intl'
 import { useNavigate } from 'react-router'
 
 import { chainToString, EnabledChain, isChainOfMaya, isChainOfThor } from '../../../../shared/utils/chain'
-import { isTCYAsset, THORChain, AssetCacao, MAYAChain, AssetBTC } from '../../../../shared/utils/chainIds'
+import { isTCYAsset, THORChain, AssetCacao, MAYAChain, AssetBTC, BTCChain } from '../../../../shared/utils/chainIds'
 import { isKeystoreWallet } from '../../../../shared/utils/guard'
+import { isEvmHdScanChain, isUtxoStandardHdScanChain } from '../../../../shared/utils/keystoreHdScan'
 import { WalletType } from '../../../../shared/wallet/types'
 import { DEFAULT_WALLET_TYPE, ZERO_BASE_AMOUNT } from '../../../const'
 import { useChainflipContext } from '../../../contexts/ChainflipContext'
@@ -57,12 +58,14 @@ import { WalletBalancesRD } from '../../../services/clients'
 import { MimirHalt as MimirHaltMaya } from '../../../services/mayachain/types'
 import { PoolDetails as PoolDetailsMaya } from '../../../services/midgard/mayaMidgard/types'
 import { PoolDetails, PoolsDataMap, PricePool } from '../../../services/midgard/midgardTypes'
+import { addChain, removeChain } from '../../../services/storage/userChains'
 import { MimirHalt, MimirHaltRD } from '../../../services/thorchain/types'
 import { reloadBalancesByChain } from '../../../services/wallet'
 import {
   ApiError,
   ChainBalance,
   ChainBalances,
+  isKeystoreMode,
   isStandaloneLedgerMode,
   SelectedWalletAsset,
   WalletBalance,
@@ -71,12 +74,14 @@ import {
 import { walletTypeToI18n } from '../../../services/wallet/util'
 import { useApp } from '../../../store/app/hooks'
 import { GECKO_MAP } from '../../../types/generated/geckoMap'
+import { KeystoreHDSettingsPanel } from '../../settings/KeystoreHDSettingsPanel'
 import { ErrorView } from '../../shared/error/'
 import { AppColumnDef, Table } from '../../table'
 import { AssetIcon } from '../../uielements/assets/assetIcon'
 import { ChainIcon } from '../../uielements/assets/chainIcon/ChainIcon'
 import { Action as ActionButtonAction, ActionButton } from '../../uielements/button/ActionButton'
 import { IconButton } from '../../uielements/button/IconButton'
+import { SwitchButton } from '../../uielements/button/SwitchButton'
 import { Collapse } from '../../uielements/collapse'
 import { WalletTypeLabel, AssetSynthLabel, AssetSecuredLabel } from '../../uielements/common'
 import { InfoIcon } from '../../uielements/info'
@@ -84,6 +89,18 @@ import { CopyLabel, Label } from '../../uielements/label'
 import { QRCodeModal } from '../../uielements/qrCodeModal/QRCodeModal'
 
 export type AssetAction = 'send' | 'deposit'
+
+/** Same chains the wallet-settings row edits with KeystoreHDSettingsPanel. */
+const chainSupportsHdEdit = (chain: Chain): boolean =>
+  isEvmHdScanChain(chain) ||
+  isUtxoStandardHdScanChain(chain) ||
+  chain === THORChain ||
+  chain === MAYAChain ||
+  chain === BTCChain
+
+const chainRowKey = (chain: Chain, walletType: WalletType, hdMode: string) => `${chain}-${walletType}-${hdMode}`
+
+const disabledChainKey = (chain: Chain) => `disabled:${chain}`
 
 type GetPoolPriceValueFnThor = (params: {
   balance: Balance
@@ -153,6 +170,8 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
   const { appWalletService } = useWalletContext()
   const appWalletState = useObservableState(appWalletService.appWalletState$)
   const isStandaloneLedger = appWalletState && isStandaloneLedgerMode(appWalletState)
+  const canEditKeystoreHd = !!appWalletState && isKeystoreMode(appWalletState)
+  const [editingRowKey, setEditingRowKey] = useState<string | null>(null)
 
   // Chainflip asset list (RD) — used to gate swap fallback to actually supported assets,
   // not just chains. Failure is treated as no Chainflip support so swap UI still works.
@@ -612,11 +631,29 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
     [renderAssetsTable]
   )
 
+  const clearEditForChain = useCallback((chain: Chain) => {
+    setEditingRowKey((current) => {
+      if (current === disabledChainKey(chain) || current?.startsWith(`${chain}-`)) return null
+      return current
+    })
+  }, [])
+
+  const renderHdEditor = useCallback(
+    (chain: Chain, className: string) => (
+      <div className={className}>
+        <KeystoreHDSettingsPanel chain={chain} network={network} />
+      </div>
+    ),
+    [network]
+  )
+
   const renderHeader = useCallback(
     (
       { chain, walletType, walletAddress: oWalletAddress, balances: balancesRD, hdMode }: ChainBalance,
       isOpen: boolean
     ) => {
+      const rowKey = chainRowKey(chain, walletType, hdMode)
+      const showHdEdit = canEditKeystoreHd && isKeystoreWallet(walletType) && chainSupportsHdEdit(chain)
       const walletAddress = FP.pipe(
         oWalletAddress,
         O.getOrElse(() => intl.formatMessage({ id: 'wallet.errors.address.invalid' }))
@@ -662,6 +699,33 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
                 <InfoIcon tooltip={intl.formatMessage({ id: 'wallet.evmToken.tooltip' })} color="primary" />
               )}
             </Label>
+            <div
+              className="flex shrink-0 items-center"
+              onMouseDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation()
+              }}>
+              <SwitchButton
+                active
+                label={intl.formatMessage({ id: 'wallet.assets.disableChain' }, { chain })}
+                onChange={(enabled) => {
+                  if (enabled) return
+                  clearEditForChain(chain)
+                  removeChain(chain)
+                }}
+              />
+            </div>
+            {showHdEdit && (
+              <IconButton
+                title={intl.formatMessage({ id: 'wallet.assets.editChain' }, { chain })}
+                className={editingRowKey === rowKey ? '!border-turquoise' : ''}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setEditingRowKey((current) => (current === rowKey ? null : rowKey))
+                }}>
+                <PencilSquareIcon className="h-5 w-5 text-text0 dark:text-text0d" />
+              </IconButton>
+            )}
           </div>
           <div className="flex items-center justify-end space-x-2">
             <Label className="flex items-center text-text0 dark:text-text0d" color="gray" textTransform="none">
@@ -698,7 +762,17 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
         </div>
       )
     },
-    [disableRefresh, hidePrivateData, intl, navigate, network, stopPropagation]
+    [
+      canEditKeystoreHd,
+      clearEditForChain,
+      disableRefresh,
+      editingRowKey,
+      hidePrivateData,
+      intl,
+      navigate,
+      network,
+      stopPropagation
+    ]
   )
 
   const renderPanel = useCallback(
@@ -736,43 +810,81 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
     )
   }, [showQRModal, network, closeQrModal])
 
+  const editingDisabledChain = disabledChains.find((chain) => editingRowKey === disabledChainKey(chain))
+
   return (
     <>
-      <div className="flex w-full items-center justify-between space-x-2">
-        <div
-          className="my-2 cursor-pointer rounded-md border border-solid border-turquoise bg-bg0 px-2 py-1 text-14 text-text2 dark:border-gray1d dark:bg-bg0d dark:text-text2d"
-          onClick={handleCollapseAll}>
-          {openPanelKeys.length === 0
-            ? intl.formatMessage({ id: 'common.expandAll' })
-            : intl.formatMessage({ id: 'common.collapseAll' })}
-        </div>
-        {disabledChains.length > 0 ? (
-          <div className="flex items-center text-14 text-text2 dark:border-gray1d dark:text-text2d">
-            <p className="m-2 text-warning0 dark:text-warning0d">
-              {intl.formatMessage({ id: 'common.disabledChains' })}
-            </p>
-            <div className="flex space-x-2">
-              {disabledChains.map((chain) => (
-                <span key={chain} className="rounded bg-gray0 px-2 py-1 dark:bg-gray0d">
-                  {chain}
-                </span>
-              ))}
-            </div>
+      <div className="flex w-full flex-col gap-2">
+        <div className="flex w-full items-start justify-between gap-2">
+          <div
+            className="my-2 shrink-0 cursor-pointer rounded-md border border-solid border-turquoise bg-bg0 px-2 py-1 text-14 text-text2 dark:border-gray1d dark:bg-bg0d dark:text-text2d"
+            onClick={handleCollapseAll}>
+            {openPanelKeys.length === 0
+              ? intl.formatMessage({ id: 'common.expandAll' })
+              : intl.formatMessage({ id: 'common.collapseAll' })}
           </div>
-        ) : (
-          <></>
-        )}
+          {disabledChains.length > 0 ? (
+            <div className="my-2 flex min-w-0 flex-wrap items-center justify-end gap-2 text-14 text-text2 dark:text-text2d">
+              <p className="text-warning0 dark:text-warning0d">{intl.formatMessage({ id: 'common.disabledChains' })}</p>
+              {disabledChains.map((chain) => {
+                const rowKey = disabledChainKey(chain)
+                const showHdEdit = canEditKeystoreHd && chainSupportsHdEdit(chain)
+                return (
+                  <span key={chain} className="flex items-center gap-1 rounded bg-gray0 px-2 py-1 dark:bg-gray0d">
+                    <span className="text-text0 dark:text-text0d">{chain}</span>
+                    <SwitchButton
+                      active={false}
+                      label={intl.formatMessage({ id: 'wallet.assets.enableChain' }, { chain })}
+                      onChange={(enabled) => {
+                        if (!enabled) return
+                        clearEditForChain(chain)
+                        addChain(chain)
+                      }}
+                    />
+                    {showHdEdit && (
+                      <IconButton
+                        title={intl.formatMessage({ id: 'wallet.assets.editChain' }, { chain })}
+                        className={editingRowKey === rowKey ? '!border-turquoise' : ''}
+                        onClick={() => setEditingRowKey((current) => (current === rowKey ? null : rowKey))}>
+                        <PencilSquareIcon className="h-4 w-4 text-text0 dark:text-text0d" />
+                      </IconButton>
+                    )}
+                  </span>
+                )
+              })}
+            </div>
+          ) : (
+            <></>
+          )}
+        </div>
+        {editingDisabledChain
+          ? renderHdEditor(
+              editingDisabledChain,
+              'rounded-lg border border-solid border-gray0 bg-bg0 px-4 py-2 dark:border-gray0d dark:bg-bg0d'
+            )
+          : null}
       </div>
 
       <div className="space-y-2">
         {chainBalances.map((chainBalance, index) => {
           const isOpen = openPanelKeys.includes(index)
+          const rowKey = chainRowKey(chainBalance.chain, chainBalance.walletType, chainBalance.hdMode)
+          const showRowEditor =
+            editingRowKey === rowKey &&
+            canEditKeystoreHd &&
+            isKeystoreWallet(chainBalance.walletType) &&
+            chainSupportsHdEdit(chainBalance.chain)
 
           return (
             <Collapse
               key={`${chainBalance.chain}${index}${isOpen}`}
               className="bg-bg0 dark:bg-bg0d"
               header={renderHeader(chainBalance, isOpen)}
+              extra={
+                showRowEditor
+                  ? renderHdEditor(chainBalance.chain, 'border-t border-gray0/70 px-4 py-2 dark:border-gray0d')
+                  : undefined
+              }
               isOpen={isOpen}
               onToggle={() => toggleOne(index)}>
               {renderPanel(chainBalance, index)}
