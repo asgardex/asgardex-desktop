@@ -30,7 +30,7 @@ const PROD = 'file:///opt/ASGARDEX/resources/app.asar/build/renderer/index.html'
 const DEV = 'http://localhost:3000'
 
 describe('main/api/url createAppUrlMatcher (prod, file://)', () => {
-  const isAppUrl = createAppUrlMatcher(PROD)
+  const isAppUrl = createAppUrlMatcher(PROD, 'linux')
 
   it('accepts the app page, with or without hash routes and queries', () => {
     expect(isAppUrl(PROD)).toBe(true)
@@ -53,6 +53,25 @@ describe('main/api/url createAppUrlMatcher (prod, file://)', () => {
 
   it('rejects a file URL with a remote host', () => {
     expect(isAppUrl('file://server/opt/ASGARDEX/resources/app.asar/build/renderer/index.html')).toBe(false)
+  })
+})
+
+describe('main/api/url createAppUrlMatcher (macOS)', () => {
+  const MAC = pathToFileURL('/Applications/ASGARDEX.app/Contents/Resources/app.asar/build/renderer/index.html', {
+    windows: false
+  }).href
+  const isAppUrl = createAppUrlMatcher(MAC, 'darwin')
+
+  it('accepts the app page inside the .app bundle', () => {
+    expect(isAppUrl(`${MAC}#/wallet`)).toBe(true)
+  })
+
+  it('rejects other files and remote pages', () => {
+    expect(isAppUrl('file:///Applications/ASGARDEX.app/Contents/Resources/app.asar/build/renderer/other.html')).toBe(
+      false
+    )
+    expect(isAppUrl('file:///Users/me/Library/Application%20Support/ASGARDEX/storage/wallets.json')).toBe(false)
+    expect(isAppUrl('https://evil.example/index.html')).toBe(false)
   })
 })
 
@@ -120,7 +139,7 @@ describe('main/api/url createAppUrlMatcher (dev, Vite server)', () => {
 })
 
 describe('main/api/url isAllowedNavigation', () => {
-  const isAppUrl = createAppUrlMatcher(PROD)
+  const isAppUrl = createAppUrlMatcher(PROD, 'linux')
 
   it('lets the main frame load only the app', () => {
     expect(isAllowedNavigation(`${PROD}#/`, true, isAppUrl)).toBe(true)
@@ -159,7 +178,7 @@ describe('main/api/url registerWebContentsHandlers', () => {
   beforeEach(() => {
     appListeners.clear()
     shellMock.openExternal.mockReset().mockResolvedValue(undefined)
-    registerWebContentsHandlers(createAppUrlMatcher(PROD))
+    registerWebContentsHandlers(createAppUrlMatcher(PROD, 'linux'))
   })
 
   const create = (type?: string) => {
@@ -228,7 +247,7 @@ describe('main/api/url registerWebContentsHandlers', () => {
 })
 
 describe('main/api/url isAllowedPermission', () => {
-  const isAppUrl = createAppUrlMatcher(PROD)
+  const isAppUrl = createAppUrlMatcher(PROD, 'linux')
 
   it('allows clipboard write for the app page only', () => {
     expect(isAllowedPermission('clipboard-sanitized-write', `${PROD}#/wallet`, isAppUrl)).toBe(true)
@@ -255,7 +274,7 @@ describe('main/api/url registerPermissionHandlers', () => {
 
   beforeEach(() => {
     handlers.clear()
-    registerPermissionHandlers(fakeSession, createAppUrlMatcher(PROD), createAppOriginMatcher(PROD))
+    registerPermissionHandlers(fakeSession, createAppUrlMatcher(PROD, 'linux'), createAppOriginMatcher(PROD))
   })
 
   it('answers permission requests: clipboard write from the app yes, camera no', () => {
@@ -298,7 +317,7 @@ describe('main/api/url registerPermissionHandlers', () => {
   })
 })
 
-const isTrustedSender = createIsTrustedSender(createAppUrlMatcher(PROD))
+const isTrustedSender = createIsTrustedSender(createAppUrlMatcher(PROD, 'linux'))
 
 type FakeFrame = { url: string; parent: FakeFrame | null }
 const eventFrom = (senderFrame: FakeFrame | null) => ({ senderFrame }) as never
