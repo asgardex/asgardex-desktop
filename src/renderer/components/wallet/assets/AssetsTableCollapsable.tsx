@@ -689,20 +689,23 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
         O.getOrElse(() => intl.formatMessage({ id: 'wallet.errors.address.invalid' }))
       )
 
-      const assetsTxt = FP.pipe(
-        balancesRD,
-        RD.fold(
-          () => '',
-          () => intl.formatMessage({ id: 'common.loading' }),
-          (_: ApiError) => intl.formatMessage({ id: 'common.error' }),
-          (balances) => {
-            const nonZeroBalances = balances.filter((balance: Balance) => balance.amount.gt(0))
-            const length = nonZeroBalances.length
-            const i18nKey = length === 1 ? 'common.asset' : 'common.assets'
-            return `(${length} ${intl.formatMessage({ id: i18nKey })})`
-          }
+      const balanceError = RD.isFailure(balancesRD) ? balancesRD.error.msg : undefined
+      const assetsTxt =
+        balanceError ??
+        FP.pipe(
+          balancesRD,
+          RD.fold(
+            () => '',
+            () => intl.formatMessage({ id: 'common.loading' }),
+            () => '',
+            (balances) => {
+              const nonZeroBalances = balances.filter((balance: Balance) => balance.amount.gt(0))
+              const length = nonZeroBalances.length
+              const i18nKey = length === 1 ? 'common.asset' : 'common.assets'
+              return `(${length} ${intl.formatMessage({ id: i18nKey })})`
+            }
+          )
         )
-      )
       const editLabel = intl.formatMessage({ id: 'wallet.assets.editChain' }, { chain })
       return {
         identity: (
@@ -722,10 +725,12 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
               </WalletTypeLabel>
             )}
             <Label
-              className="flex !w-auto items-center space-x-2"
-              color={RD.isFailure(balancesRD) ? 'error' : 'gray'}
-              textTransform="uppercase">
-              <span>{assetsTxt}</span>
+              className="flex !w-auto min-w-0 items-center space-x-2"
+              color={balanceError ? 'error' : 'gray'}
+              textTransform={balanceError ? 'none' : 'uppercase'}>
+              <span className={balanceError ? 'max-w-72 truncate' : undefined} title={balanceError}>
+                {assetsTxt}
+              </span>
               {isEvmChain(chain) && (
                 <InfoIcon tooltip={intl.formatMessage({ id: 'wallet.evmToken.tooltip' })} color="primary" />
               )}

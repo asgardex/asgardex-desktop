@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 
+import clsx from 'clsx'
+
 import { hiddenString } from '../../../helpers/stringHelper'
 import { useTheme } from '../../../hooks/useTheme'
 import { ChartColors } from './utils'
@@ -12,6 +14,10 @@ type ChartProps = {
   isPrivate?: boolean
   isLegendHidden?: boolean
   showLabelLine?: boolean
+  /** Show each slice's amount beside its name in the legend. */
+  showLegendValue?: boolean
+  /** Place the legend to the right of the donut instead of underneath it. */
+  legendBeside?: boolean
   formatValue?: (value: number) => string
 }
 
@@ -217,6 +223,8 @@ const layoutLabels = (
 export const PieChart = ({
   isLegendHidden = false,
   showLabelLine = false,
+  showLegendValue = false,
+  legendBeside = false,
   isPrivate = false,
   chartData,
   formatValue = (value) => usdFormatter.format(value)
@@ -224,6 +232,7 @@ export const PieChart = ({
   const { isLight: isLightTheme } = useTheme()
   const containerRef = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState<number | null>(null)
+  const [showTip, setShowTip] = useState(false)
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
 
   const textColor = useMemo(() => (isLightTheme ? 'rgb(97, 107, 117)' : 'rgb(209, 213, 218)'), [isLightTheme])
@@ -259,9 +268,64 @@ export const PieChart = ({
 
   const viewBox = showLabelLine ? '-125 -10 460 220' : '0 0 200 200'
 
+  const legend = !isLegendHidden && (
+    <div
+      style={{
+        display: legendBeside ? 'grid' : 'flex',
+        gridTemplateColumns: legendBeside ? 'repeat(2, max-content)' : undefined,
+        flexWrap: legendBeside ? undefined : 'wrap',
+        justifyContent: legendBeside ? undefined : 'center',
+        alignContent: 'center',
+        gap: legendBeside ? '6px 28px' : '4px 12px',
+        padding: legendBeside ? 0 : '8px 0',
+        overflowX: 'auto',
+        fontSize: legendBeside ? 13 : 12,
+        color: textColor,
+        fontWeight: legendBeside ? 400 : 300
+      }}>
+      {slices.map((s, i) => (
+        <div
+          key={i}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            opacity: hovered !== null && hovered !== i ? 0.45 : 1,
+            transition: 'opacity 0.2s',
+            cursor: 'pointer'
+          }}
+          onMouseEnter={() => setHovered(i)}
+          onMouseLeave={() => setHovered(null)}>
+          <span
+            style={{
+              display: 'inline-block',
+              width: 20,
+              height: 12,
+              backgroundColor: s.color,
+              borderRadius: 2,
+              flexShrink: 0
+            }}
+          />
+          <span>
+            {s.name}
+            {showLegendValue ? `: ${isPrivate ? hiddenString : formatValue(s.value)}` : ''}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+
   return (
-    <div ref={containerRef} className="w-full" style={{ position: 'relative' }}>
-      <svg viewBox={viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: '100%', maxHeight: 280 }}>
+    <div
+      ref={containerRef}
+      className={clsx(
+        'relative w-full',
+        legendBeside && 'flex flex-wrap items-center justify-center gap-x-10 gap-y-4'
+      )}>
+      <svg
+        viewBox={viewBox}
+        preserveAspectRatio="xMidYMid meet"
+        style={legendBeside ? { width: 200, height: 200, flex: '0 0 auto' } : { width: '100%', maxHeight: 280 }}>
         {slices.map((s, i) => (
           <path
             key={i}
@@ -275,9 +339,15 @@ export const PieChart = ({
               transition: 'opacity 0.2s',
               cursor: 'pointer'
             }}
-            onMouseEnter={() => setHovered(i)}
+            onMouseEnter={() => {
+              setHovered(i)
+              setShowTip(true)
+            }}
             onMouseMove={handleMouseMove}
-            onMouseLeave={() => setHovered(null)}
+            onMouseLeave={() => {
+              setHovered(null)
+              setShowTip(false)
+            }}
             onFocus={() => setHovered(i)}
             onBlur={() => setHovered(null)}
           />
@@ -318,7 +388,7 @@ export const PieChart = ({
           })}
       </svg>
 
-      {hovered !== null && slices[hovered] && (
+      {showTip && hovered !== null && slices[hovered] && (
         <div
           style={{
             position: 'absolute',
@@ -352,36 +422,7 @@ export const PieChart = ({
         </div>
       )}
 
-      {!isLegendHidden && (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: '4px 12px',
-            padding: '8px 0',
-            overflowX: 'auto',
-            fontSize: 12,
-            color: textColor,
-            fontWeight: 300
-          }}>
-          {slices.map((s, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span
-                style={{
-                  display: 'inline-block',
-                  width: 20,
-                  height: 12,
-                  backgroundColor: s.color,
-                  borderRadius: 2,
-                  flexShrink: 0
-                }}
-              />
-              <span>{s.name}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {legend}
     </div>
   )
 }

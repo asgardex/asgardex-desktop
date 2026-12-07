@@ -264,53 +264,6 @@ export const TradeAssetsView = (): JSX.Element => {
     (result) => (Object.keys(result).length === 0 ? { 'EMPTY:EMPTY': ZERO_BASE_AMOUNT } : result)
   )
 
-  const keystoreErrorThor = FP.pipe(
-    tradeAccountBalanceThorKeystoreRD,
-    RD.fold(
-      () => O.none,
-      () => O.none,
-      (error) => O.some(error.message),
-      () => O.none
-    )
-  )
-
-  const ledgerErrorThor = FP.pipe(
-    tradeAccountBalanceThorLedgerRD,
-    RD.fold(
-      () => O.none,
-      () => O.none,
-      (error) => O.some(error.message),
-      () => O.none
-    )
-  )
-
-  const keystoreErrorMaya = FP.pipe(
-    tradeAccountBalanceMayaKeystoreRD,
-    RD.fold(
-      () => O.none,
-      () => O.none,
-      (error) => O.some(error.message),
-      () => O.none
-    )
-  )
-
-  const ledgerErrorMaya = FP.pipe(
-    tradeAccountBalanceMayaLedgerRD,
-    RD.fold(
-      () => O.none,
-      () => O.none,
-      (error) => O.some(error.message),
-      () => O.none
-    )
-  )
-
-  const errors: Record<string, string> = {
-    ...(O.isSome(keystoreErrorThor) ? { 'thorchain-keystore': keystoreErrorThor.value } : {}),
-    ...(O.isSome(ledgerErrorThor) ? { 'thorchain-ledger': ledgerErrorThor.value } : {}),
-    ...(O.isSome(keystoreErrorMaya) ? { 'mayachain-keystore': keystoreErrorMaya.value } : {}),
-    ...(O.isSome(ledgerErrorMaya) ? { 'mayachain-ledger': ledgerErrorMaya.value } : {})
-  }
-
   // Guard: Trade Assets not yet implemented for Vultisig wallet
   if (appWalletService.getCurrentWalletType() === WalletType.Vultisig) {
     return (
@@ -343,7 +296,6 @@ export const TradeAssetsView = (): JSX.Element => {
         <>
           <TotalAssetValue
             balancesByChain={balances}
-            errorsByChain={errors}
             title={intl.formatMessage({ id: 'wallet.balance.total.tradeAssets' })}
             info={intl.formatMessage({ id: 'wallet.balance.total.tradeAssets.info' })}
             hidePrivateData={isPrivate}
