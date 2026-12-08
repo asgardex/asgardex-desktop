@@ -1244,6 +1244,8 @@
     "tokenDecimalMap before Midgard decimals",
     "Do not reintroduce retired Nine Realms endpoints; use Liquify",
     "Address resolution priority: Ledger → Vultisig → Keystore",
-    "sendMax: true only for UTXO chains"
+    "sendMax: true only for UTXO chains",
+    "IPC handlers register only via createAppIpcMain (src/main/api/url.ts), which rejects any sender but the app page; a raw ipcMain import is blocked by ESLint",
+    "Renderer CSP lives in electron.vite.config.mjs — a new remote script, eval, worker or fetch source must be added there: dev only reports it, production silently blocks it"
   ]
 }
