@@ -22,6 +22,7 @@ import {
   createIsTrustedSender,
   isAllowedNavigation,
   isAllowedPermission,
+  openExternal,
   registerPermissionHandlers,
   registerWebContentsHandlers
 } from './url'
@@ -382,5 +383,62 @@ describe('main/api/url createAppIpcMain', () => {
 
     registered.get('lang:update')?.(eventFrom(topFrame(PROD)), 'en')
     expect(listener).toHaveBeenCalledWith(expect.anything(), 'en')
+  })
+})
+
+describe('main/api/url openExternal', () => {
+  beforeEach(() => {
+    shellMock.openExternal.mockReset().mockResolvedValue(undefined)
+  })
+
+  it('hands the OS the parsed URL, not the raw text that was checked', async () => {
+    // The WHATWG parser reads `\\` as `/`, so the host it checks is github.com. Another
+    // parser (the OS URL handler, a browser) could read the raw text differently.
+    await openExternal('https://github.com\\@evil.example/')
+    expect(shellMock.openExternal).toHaveBeenCalledWith('https://github.com/@evil.example/')
+  })
+
+  it('strips characters the parser drops (tabs, newlines, surrounding spaces)', async () => {
+    await openExternal(' https://git\thub.com/asgardex\n')
+    expect(shellMock.openExternal).toHaveBeenCalledWith('https://github.com/asgardex')
+  })
+
+  it('opens the exact runebond.com hosts', async () => {
+    await openExternal('https://runebond.com/docs/runebond-finder-fee-vault/')
+    await openExternal('https://www.runebond.com')
+    await openExternal('https://app.runebond.com/nodes')
+    expect(shellMock.openExternal).toHaveBeenCalledTimes(3)
+  })
+
+  // RUNEBond node profile links: `<node address>.runebond.com` (services/runebond/runebond.ts)
+  const NODE = 'thor10czf2s89h79fsjmqqck85cdqeq536hw5ngz4lt'
+
+  it('opens RUNEBond node profile pages on the node-address subdomain', async () => {
+    await openExternal(`https://${NODE}.runebond.com`)
+    await openExternal(`https://s${NODE}.runebond.com/`)
+    await openExternal(`https://t${NODE}.runebond.com/`)
+    expect(shellMock.openExternal).toHaveBeenCalledTimes(3)
+    expect(shellMock.openExternal).toHaveBeenNthCalledWith(1, `https://${NODE}.runebond.com/`)
+  })
+
+  it('does not open other runebond.com subdomains', async () => {
+    const blocked = [
+      'https://evil.runebond.com/',
+      `https://x.${NODE}.runebond.com/`, // nested label
+      `https://${NODE}x.runebond.com/`, // too long
+      `https://${NODE.slice(0, -1)}.runebond.com/`, // too short
+      `https://${NODE.slice(0, -1)}b.runebond.com/`, // 'b' is not in the bech32 charset
+      `https://maya${NODE.slice(4)}.runebond.com/`, // not a THORChain node
+      `https://${NODE}.runebond.com.evil.example/`
+    ]
+    for (const url of blocked) await expect(openExternal(url)).rejects.toMatch(/blocked/)
+    expect(shellMock.openExternal).not.toHaveBeenCalled()
+  })
+
+  it('blocks non-https, credentials and ports', async () => {
+    await expect(openExternal('http://github.com/')).rejects.toMatch(/blocked/)
+    await expect(openExternal('https://user:pw@github.com/')).rejects.toMatch(/blocked/)
+    await expect(openExternal('https://github.com:8443/')).rejects.toMatch(/blocked/)
+    expect(shellMock.openExternal).not.toHaveBeenCalled()
   })
 })

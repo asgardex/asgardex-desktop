@@ -73,16 +73,21 @@ const EXTERNALS_WHITELIST = [
   'livenet.xrpl.org',
   'runebond.com',
   'www.runebond.com',
+  'app.runebond.com',
   // lightweight-charts attribution logo on the trading chart
   'tradingview.com',
   'www.tradingview.com'
 ]
 
-const EXTERNALS_SUBDOMAIN_WHITELIST = ['runebond.com']
+// RUNEBond node profile pages live on a per-node subdomain, `<node address>.runebond.com`
+// (the "RUNEBond profile" link in BondNodeDetailView / FindNodeView, built from the
+// integrators API in services/runebond/runebond.ts). Allow exactly that shape (a THORChain
+// mainnet, stagenet or testnet bech32 node address) rather than every runebond.com
+// subdomain, so a stray or taken-over subdomain is not trusted.
+const RUNEBOND_NODE_PROFILE_HOST = /^(?:thor|sthor|tthor)1[02-9ac-hj-np-z]{38}\.runebond\.com$/
 
 const isWhitelisted = (hostname: string) =>
-  EXTERNALS_WHITELIST.includes(hostname) ||
-  EXTERNALS_SUBDOMAIN_WHITELIST.some((domain) => hostname.endsWith(`.${domain}`))
+  EXTERNALS_WHITELIST.includes(hostname) || RUNEBOND_NODE_PROFILE_HOST.test(hostname)
 
 const isSafeWebUrl = ({ protocol, username, password, port }: URL) =>
   protocol === 'https:' && username === '' && password === '' && port === ''
@@ -91,7 +96,10 @@ export const openExternal = (target: string) => {
   try {
     const url = new URL(target)
     if (isSafeWebUrl(url) && isWhitelisted(url.hostname)) {
-      return shell.openExternal(target)
+      // Hand the OS the URL that was checked, re-serialised, never the raw text: another
+      // parser could read the raw text (backslashes, whitespace, odd escapes) as a
+      // different host.
+      return shell.openExternal(url.href)
     }
     return Promise.reject(`URL ${target} has been blocked by ASGARDEX`)
   } catch (_e) {
