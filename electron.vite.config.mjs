@@ -100,7 +100,9 @@ export default defineConfig(async ({ mode }) => {
       plugins: [
         typescript({ tsconfig: './tsconfig.main.json', outDir: 'build/main' }),
         externalizeDepsPlugin({
-          include: ['@ledgerhq/hw-transport-node-hid-singleton', '@ledgerhq/hw-transport', 'node-hid', 'usb']
+          include: ['@ledgerhq/hw-transport-node-hid-singleton', '@ledgerhq/hw-transport', 'node-hid', 'usb'],
+          // ESM-only packages: bundle them so the CommonJS main build never require()s ESM.
+          exclude: ['electron-debug', 'electron-is-dev']
         })
       ],
       define: {

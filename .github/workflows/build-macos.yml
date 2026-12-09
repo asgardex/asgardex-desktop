@@ -16,8 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macOS 14 runners were retired on 2026-11-02. Tahoe waits on an
-          # electron-builder bump: 24.13.3 cannot unlock its signing keychain there.
+          # macOS 14 runners were retired on 2026-11-02. Tahoe (macos-26) is not in the
+          # matrix yet: electron-builder 24.13.3 could not unlock its signing keychain there.
+          # 26.16.1+ fixes the keychain password handling; add Tahoe once a signed build passes.
           - os: macOS-15
             os-name: Sequoia
             os-version: 15
