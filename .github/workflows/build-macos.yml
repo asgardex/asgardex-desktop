@@ -79,6 +79,21 @@ jobs:
           OS_VERSION: ${{ matrix.os-version }}
           OS_VERSION_SUFFIX: '${{ matrix.os-version }}-${{ matrix.os-name }}'
 
+      # Electron 45 needs macOS 13+. electron-updater (6.3.4+, in every shipped 1.47.x build)
+      # reports no update when latest-mac.yml has a minimumSystemVersion above os.release(),
+      # which on macOS is the Darwin version: macOS 13 = Darwin 22. So macOS 11/12 installs are not
+      # offered a build they cannot run. electron-builder 26 cannot write this key itself (its
+      # releaseInfo schema rejects it, and the file is written after the afterAllArtifactBuild hook),
+      # so add it here and replace the copy electron-builder uploaded to the draft release.
+      - name: Gate macOS update to macOS 13+
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          f=release/latest-mac.yml
+          grep -q '^minimumSystemVersion:' "$f" || printf 'minimumSystemVersion: 22.0.0\n' >> "$f"
+          cat "$f"
+          gh release upload "v$(node -p "require('./package.json').version")" "$f" --clobber
+
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

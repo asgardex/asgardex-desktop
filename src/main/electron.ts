@@ -131,8 +131,8 @@ const closeHandler = () => {
 }
 
 const setupDevEnv = async () => {
-  const { installExtension, REACT_DEVELOPER_TOOLS } = await import('electron-devtools-installer')
   try {
+    const { installExtension, REACT_DEVELOPER_TOOLS } = await import('electron-devtools-installer')
     const extension = await installExtension(REACT_DEVELOPER_TOOLS)
     log.info(`devtools extension loaded: ${extension.name} ${extension.version}`)
   } catch (e) {

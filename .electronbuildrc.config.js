@@ -12,6 +12,11 @@ module.exports = {
     'build/renderer/**/*',
     'build/preload/**/*',
     'node_modules/**/*',
+    // Build tooling: electron-builder 26 collects peer dependencies too, so vite, rollup,
+    // esbuild, lightningcss and typescript (pulled in by @vultisig/sdk's optional `dist/vite`
+    // helper and type-only peers) would ship with the app, executables included. Nothing in
+    // the main process loads them at runtime.
+    '!**/node_modules/{vite,vite-plugin-node-polyfills,vite-plugin-wasm,rollup,@rollup,esbuild,@esbuild,lightningcss,lightningcss-*,typescript,jiti}{,/**/*}',
     'package.json'
   ],
   afterSign: 'scripts/notarize.js',
@@ -57,6 +62,11 @@ module.exports = {
     artifactName: '${productName}-${version}-${os}-${env.OS_VERSION_SUFFIX}.${ext}',
     target: ['dmg'],
     category: 'public.app-category.finance',
+    // Electron 45 needs macOS 13 (Ventura): Electron 38 dropped macOS 11, Electron 44 dropped
+    // macOS 12. LSMinimumSystemVersion makes Finder refuse to open it on older macOS with a clear
+    // message. Old installs are kept from being offered the update by `minimumSystemVersion` in
+    // latest-mac.yml (Darwin form), added in .github/workflows/build-macos.yml.
+    minimumSystemVersion: '13.0',
     hardenedRuntime: true,
     gatekeeperAssess: false,
     entitlements: 'resources/mac/entitlements.mac.plist',
