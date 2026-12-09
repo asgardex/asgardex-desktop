@@ -15,6 +15,40 @@ module.exports = {
     'package.json'
   ],
   afterSign: 'scripts/notarize.js',
+  // Electron fuses: flipped in the packaged binary by electron-builder right before signing
+  // (so before the afterSign notarize hook). Packaged builds only; `yarn dev` is unaffected.
+  // A fuse that is not listed keeps Electron's default. Check a build with
+  // `npx @electron/fuses read --app <packaged binary>`.
+  electronFuses: {
+    // Off: ELECTRON_RUN_AS_NODE would turn the wallet binary into a plain Node.js. Nothing forks
+    // the app: no child_process / worker_threads / process.execPath use in src/main or in the
+    // packaged main-process dependencies (@vultisig/sdk only reads the variable to pick a
+    // native binding).
+    runAsNode: false,
+    // Off: NODE_OPTIONS / NODE_EXTRA_CA_CERTS are not read by the packaged app. Only the build
+    // scripts set NODE_OPTIONS (package.json, CI), and that is Node running electron-vite.
+    enableNodeOptionsEnvironmentVariable: false,
+    // Off: no --inspect / SIGUSR1 debugger on the main process, which holds keystore and
+    // Ledger/Vultisig signing. electron-debug is enabled in dev only (src/main/electron.ts).
+    enableNodeCliInspectArguments: false,
+    // On: load app code from resources/app.asar only (never an `app/` folder dropped next to
+    // it). asar packing is on (the default) and native modules sit in app.asar.unpacked.
+    onlyLoadAppFromAsar: true,
+    // On: validate app.asar against the hash electron-builder embeds (Info.plist
+    // ElectronAsarIntegrity on macOS, an INTEGRITY resource in the .exe on Windows). Electron
+    // enforces it on macOS and Windows only; it does nothing on Linux, where the Flatpak build
+    // rewrites app.asar (patch-desktop-filename). Never modify app.asar after packaging
+    // (afterPack/afterSign hooks) and never set `disableAsarIntegrity`.
+    enableEmbeddedAsarIntegrityValidation: true,
+    // On (Electron's default, stated so nobody turns it off): the production renderer is a
+    // file:// page (BASE_URL_PROD in src/main/electron.ts) and it fetch()es its bundled .wasm
+    // over file://. Can only go off after moving the renderer to a custom protocol.
+    grantFileProtocolExtraPrivileges: true
+    // Left at Electron's default (off):
+    // - enableCookieEncryption: one-way (cannot be turned off again without corrupting the
+    //   cookie store), needs an OS keyring on Linux, and the app keeps nothing in cookies.
+    // - loadBrowserProcessSpecificV8Snapshot: the app ships no custom V8 snapshot.
+  },
   directories: {
     buildResources: 'resources',
     output: 'release'

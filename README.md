@@ -39,18 +39,17 @@ This is the developer source repository, general information, and download page 
 #### Wallet
 
 |           | RUNE               | BTC                | BCH                | DOGE               | ETH / ERC20        | LTC                | COSMOS             | BSC                | AVAX               | MAYA               | DASH               | SOL                | XRP                | ARB                | BASE               | TRON               |
-| --------- | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ |
-| Keystore  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Ledger \* | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Vultisig \*\*\* | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Send \*\* | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Receive   | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Deposit   | :heavy_check_mark: | -                  | -                  | -                  | -                  | -                  | -                  | -                  | -                  | :heavy_check_mark: | -                  | -                  | -                  | -                  | -                  | -                  | -                  |
-| Shares    | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| History   | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Synths    | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | -                  | -                  | -                  | -                  | -                  | -                  | -                  | -                  |
+| --------- | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ |
+| Keystore  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Ledger \* | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Vultisig \*\*\* | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Send \*\* | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Receive   | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Deposit   | :heavy_check_mark: | -                  | -                  | -                  | -                  | -                  | -                  | -                  | -                  | :heavy_check_mark: | -                  | -                  | -                  | -                  | -                  | -                  |
+| Shares    | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| History   | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 
-(\*) Ledger `RUNE` is not supported at `stagenet`. Ledger `LTC`/`BCH`/`DOGE` are not supported at `testnet`.
+(\*) Ledger `LTC`/`BCH`/`DOGE`/`DASH` are not supported at `testnet`.
 
 (\*\*) With or without memo
 
@@ -60,16 +59,18 @@ Keystore wallets also support ZEC, ADA, SUI and NEAR, which are not listed in th
 
 #### THORChain Exchange
 
-|                | RUNE               | BSC /BEP20         | BTC                | BCH                | DOGE               | ETH / ERC20        | LTC                | COSMOS             | AVAX               | ARB                | BASE               |
-| -------------- | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ |
-| Pools overview | -                  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Pool detail    | -                  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Swap           | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Deposit \*     | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Withdraw \*    | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| Recovery tool  | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+|                | RUNE               | BSC /BEP20         | BTC                | BCH                | DOGE               | ETH / ERC20        | LTC                | COSMOS             | ARB                | BASE               |
+| -------------- | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ |
+| Pools overview | -                  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Pool detail    | -                  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Swap           | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Deposit \*     | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Withdraw \*    | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| Recovery tool  | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 
 (\*) Symmetrical deposit/withdraw only
+
+THORChain also routes `SOL`, `XRP`, `TRON`, `ZEC` and `SUI`, which are not listed in the table (`DEX_CHAINS` in `src/shared/utils/chain.ts`).
 
 #### MAYA Exchange
 
@@ -85,6 +86,8 @@ Keystore wallets also support ZEC, ADA, SUI and NEAR, which are not listed in th
 | Savers         | :heavy_multiplication_x: | :heavy_multiplication_x: | :heavy_multiplication_x: | :heavy_multiplication_x: | :heavy_multiplication_x: | :heavy_multiplication_x: |
 
 (\*) Symmetrical deposit/withdraw only
+
+MAYAChain also routes `ZEC` and `ADA`, which are not listed in the table (`DEX_CHAINS` in `src/shared/utils/chain.ts`).
 
 #### Other swap protocols
 
@@ -219,7 +222,6 @@ xcode-select --install
 ### Generate ERC20 (ETH, AVAX, BSC, ARB, BASE) & TRC20 asset white lists
 
 Whenever [THORChain token whitelists](https://gitlab.com/thorchain/thornode/-/tree/develop/common/tokenlist) have been updated (usually with a [new release of THORNode](https://gitlab.com/thorchain/thornode/-/tags)), run following scripts to auto-generate these lists for ASGARDEX (the ARB list and parts of the ETH list come from [MAYANode](https://gitlab.com/mayachain/mayanode/-/tree/mainnet/common/tokenlist)).
-For synths to have an icon the asset in the whitelist needs to be duplicated and the synth boolean flipped `true`
 
 ```bash
 yarn generate:etherc20whitelist
@@ -230,22 +232,13 @@ yarn generate:baseErc20whitelist
 yarn generate:trontrc20whitelist
 ```
 
-### How to auto-unlock a locked wallet while hot-reloading the app (for development only, disabled in production build)
-
-Use `VITE_WALLET_PASSWORD` to run the app by replacing `password` with your own password
-
-```bash
-VITE_WALLET_PASSWORD=password yarn dev
-```
-
-Or add to `VITE_WALLET_PASSWORD=password` to `.env` file and run `yarn dev`
-
 ## Tests
 
 ### `unit`
 
 ```bash
-yarn test
+yarn test        # watch mode
+yarn test --run  # single run, as on CI
 ```
 
 ### `lint`
@@ -256,7 +249,7 @@ Quick check (ESLint + Prettier via [Trunk](https://docs.trunk.io/cli)):
 yarn lint
 ```
 
-Full check as run on CI (all Trunk linters):
+Full check as run on CI (all Trunk linters, on files changed against `origin/develop`; everything when `.trunk/`, `package.json` or `yarn.lock` change):
 
 ```bash
 yarn check:trunk
@@ -272,9 +265,10 @@ yarn build
 
 ### Auto updates
 
-To check locally if auto-update works correctly create `dev-app-update.yml` file at the root
-directory (see [electron-updater docs](https://www.electron.build/auto-update)) with providing
-your GitHub personal access token. After that just play locally with version provided by `package.json`
+The app only checks for updates and notifies; it does not download or install them (`autoDownload = false` in
+`src/main/api/appUpdate.ts`). `electron-updater` skips the check in an unpackaged app (`yarn dev`), so test it with a
+packaged build, or locally with a `dev-app-update.yml` at the repo root **and** `autoUpdater.forceDevUpdateConfig = true`
+(see the [electron-updater docs](https://www.electron.build/features/auto-update)).
 
 ## Folder structure
 
@@ -353,7 +347,7 @@ On Linux, `yarn package:electron` builds a Flatpak bundle alongside the `deb` an
 
 ```bash
 # Build tooling (use your distro's package manager)
-sudo apt install flatpak flatpak-builder
+sudo apt install flatpak flatpak-builder elfutils
 
 # Runtimes / base app
 flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
@@ -371,7 +365,7 @@ flatpak run com.asgardex.Asgardex
 
 ## Keystores
 
-By creating or importing a keystore wallet, ASGARDEX is adding its encrypted keystore into `wallets.json` in [Electron's `appData` folder](https://www.electronjs.org/docs/latest/api/app#appgetpathname) at following location. A locally built and run app (`yarn dev`) uses the same folder as an installed ASGARDEX, so both share the same wallets and settings.
+By creating or importing a keystore wallet, ASGARDEX is adding its encrypted keystore into `wallets.json` in `ASGARDEX/storage` under [Electron's `appData` folder](https://www.electronjs.org/docs/latest/api/app#appgetpathname) at following location. A locally built and run app (`yarn dev`) uses the same folder as an installed ASGARDEX, so both share the same wallets and settings (dev main-process logs go to `./logs/` instead).
 
 ### Windows
 
@@ -409,7 +403,7 @@ After removing all wallets `wallets.json` will be empty and won't include any wa
 
 ## Ledger accounts
 
-By adding a Ledger account to a wallet, ASGARDEX saves its `address` and some extra information (`chain`, `network`, `walletIndex`, `hdMode`) into `ledgers.json` located in [Electron's `appData` folder](https://www.electronjs.org/docs/latest/api/app#appgetpathname):
+By adding a Ledger account to a wallet, ASGARDEX saves its `address` and some extra information (`keystoreId`, `chain`, `network`, `walletAccount`, `walletIndex`, `hdMode`) into `ledgers.json` in `ASGARDEX/storage` under [Electron's `appData` folder](https://www.electronjs.org/docs/latest/api/app#appgetpathname):
 
 ### Windows
 
@@ -448,7 +442,7 @@ This is a host-level requirement and is independent of the Flatpak sandbox (the 
 
 ## Vultisig (BETA)
 
-ASGARDEX supports [Vultisig](https://vultisig.com/) MPC (multi-party computation) wallets as a third wallet mode alongside Keystore and Ledger. The integration is currently in **beta** -- a "BETA" indicator is shown in the UI when Vultisig mode is active.
+ASGARDEX supports [Vultisig](https://vultisig.com/) MPC (multi-party computation) wallets as a third wallet mode alongside Keystore and Ledger. The integration is currently in **beta**.
 
 ### What's implemented
 
@@ -466,8 +460,10 @@ ASGARDEX supports [Vultisig](https://vultisig.com/) MPC (multi-party computation
 The following features are guarded with "not implemented" warnings when using a Vultisig wallet:
 
 - Trade deposits
-- Liquidity provision (add/withdraw)
+- Liquidity provision (add/withdraw) and pool shares
 - Bonds management
+- RunePool (protocol pool)
+- TCY
 
 ### Architecture
 
