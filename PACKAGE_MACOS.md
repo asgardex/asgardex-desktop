@@ -18,7 +18,7 @@ To package `ASGARDEX` on your machine locally, you have to provide these ENV loc
 
 ### Some extra information
 
-- `SIGNING_APPLE_ID` and `SIGNING_APP_PASSWORD` are needed for notarizing macOS builds using [`electron-notarize`](https://github.com/electron/electron-notarize).
+- `SIGNING_APPLE_ID` and `SIGNING_APP_PASSWORD` are needed for notarizing macOS builds using [`@electron/notarize`](https://github.com/electron/notarize).
 
 - `MAC_CERTIFICATE` and `MAC_CERTIFICATE_PASSWORD` are needed for code signing https://www.electron.build/code-signing
   - `MAC_CERTIFICATE` becomes `CSC_LINK` (The HTTPS link (or base64-encoded data, or file:// link, or local path) to certificate (_.p12 or _.pfx file). Shorthand ~/ is supported (home directory).)
@@ -26,5 +26,5 @@ To package `ASGARDEX` on your machine locally, you have to provide these ENV loc
 
 ### Links
 
-- `electron-notarize` API: [Method `notarize(opts): Promise<void>`](https://github.com/electron/electron-notarize#method-notarizeopts-promisevoid)
+- `@electron/notarize` API: [`notarize(opts): Promise<void>`](https://github.com/electron/notarize#api)
 - `electron-builder` documentation: ["Code Signing"](https://www.electron.build/code-signing)

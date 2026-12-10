@@ -25,7 +25,8 @@ separate-locales: false
 
 finish-args:
   # Display parity with electron-builder Flatpak finishArgs and Flatpak Electron
-  # docs (prefer X11/XWayland; native Wayland still experimental without ozone).
+  # docs. Electron 38+ runs natively on Wayland when a Wayland socket is present;
+  # x11 stays granted so XWayland/X11 sessions keep working.
   - --socket=wayland
   - --socket=x11
   - --share=ipc
