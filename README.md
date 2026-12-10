@@ -53,7 +53,7 @@ This is the developer source repository, general information, and download page 
 
 (\*\*) With or without memo
 
-(\*\*\*) Vultisig MPC wallet (BETA). Also supports ZEC and ADA beyond the chains listed in the table. See [Vultisig section](#vultisig-beta) for details.
+(\*\*\*) Vultisig MPC wallet. Also supports ZEC and ADA beyond the chains listed in the table. See [Vultisig section](#vultisig) for details.
 
 Keystore wallets also support ZEC, ADA, SUI and NEAR, which are not listed in the table.
 
@@ -440,9 +440,9 @@ curl -fsSL https://raw.githubusercontent.com/LedgerHQ/udev-rules/master/add_udev
 
 This is a host-level requirement and is independent of the Flatpak sandbox (the Flatpak grants USB device access via `--device=all`).
 
-## Vultisig (BETA)
+## Vultisig
 
-ASGARDEX supports [Vultisig](https://vultisig.com/) MPC (multi-party computation) wallets as a third wallet mode alongside Keystore and Ledger. The integration is currently in **beta**.
+ASGARDEX supports [Vultisig](https://vultisig.com/) MPC (multi-party computation) wallets as a third wallet mode alongside Keystore and Ledger.
 
 ### What's implemented
 
