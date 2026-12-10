@@ -80,12 +80,27 @@ export const Collapse = ({
     <Disclosure as="div" {...(isOpen !== undefined ? { defaultOpen: isOpen } : {})} className={cardClass(className)}>
       {({ open }) => (
         <>
-          <DisclosureButton
-            className="flex cursor-pointer flex-row items-center justify-between rounded-lg px-4 py-2"
-            onClick={onToggle}>
-            {header}
-            <Chevron open={open} />
-          </DisclosureButton>
+          {controls || trailing ? (
+            <div className="flex w-full items-center gap-2 rounded-lg px-4 py-2">
+              <DisclosureButton className="flex min-w-0 cursor-pointer items-center text-left" onClick={onToggle}>
+                {header}
+              </DisclosureButton>
+              {controls}
+              <DisclosureButton
+                className="ml-auto flex min-w-0 flex-1 cursor-pointer items-center justify-end text-left"
+                onClick={onToggle}>
+                {trailing}
+                <Chevron open={open} />
+              </DisclosureButton>
+            </div>
+          ) : (
+            <DisclosureButton
+              className="flex cursor-pointer flex-row items-center justify-between rounded-lg px-4 py-2"
+              onClick={onToggle}>
+              {header}
+              <Chevron open={open} />
+            </DisclosureButton>
+          )}
           {extra}
           <DisclosurePanel className="rounded-b-lg">{children}</DisclosurePanel>
         </>

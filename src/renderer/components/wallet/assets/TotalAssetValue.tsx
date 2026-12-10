@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon } from '@heroicons/react/24/outline'
-import clsx from 'clsx'
 import {
   BaseAmount,
   CryptoAmount,
@@ -10,6 +9,7 @@ import {
   baseToAsset,
   formatAssetAmountCurrency
 } from '@xchainjs/xchain-util'
+import clsx from 'clsx'
 import { useIntl } from 'react-intl'
 
 import { WalletType } from '../../../../shared/wallet/types'

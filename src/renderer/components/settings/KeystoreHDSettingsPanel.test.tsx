@@ -27,7 +27,7 @@ vi.mock('./KeystoreFindFundsModal', () => ({
 let root: Root
 let container: HTMLDivElement
 
-const renderPanel = (chain: typeof THORChain = THORChain) => {
+const renderPanel = (chain: typeof THORChain | typeof BTCChain = THORChain) => {
   act(() => {
     root.render(
       createElement(

@@ -103,6 +103,40 @@ const chainRowKey = (chain: Chain, walletType: WalletType, hdMode: string) => `$
 
 const disabledChainKey = (chain: Chain) => `disabled:${chain}`
 
+const isIndexEntry = (item: unknown): item is number | string =>
+  typeof item === 'number' || (typeof item === 'string' && /^\d+$/.test(item))
+
+/** Older builds stored row indexes. Map them once so removing a chain does not move the open row. */
+const readOpenPanelKeys = (
+  cached: string | null,
+  rows: ChainBalances
+): { keys: string[]; legacyIndexes: number[] | null } => {
+  const empty = { keys: [] as string[], legacyIndexes: null }
+  if (!cached) return empty
+  try {
+    const parsed: unknown = JSON.parse(cached)
+    if (!Array.isArray(parsed)) return empty
+    if (parsed.length > 0 && parsed.every(isIndexEntry)) {
+      const legacyIndexes = parsed.map((item) => (typeof item === 'number' ? item : Number.parseInt(item, 10)))
+      if (rows.length === 0) return { keys: [], legacyIndexes }
+      return {
+        keys: legacyIndexes.flatMap((index) => {
+          const row = rows[index]
+          return row ? [chainRowKey(row.chain, row.walletType, row.hdMode)] : []
+        }),
+        legacyIndexes: null
+      }
+    }
+    return {
+      keys: parsed.filter((item): item is string => typeof item === 'string'),
+      legacyIndexes: null
+    }
+  } catch (error) {
+    logger.error('Failed to parse openPanelKeys from localStorage:', error)
+    return empty
+  }
+}
+
 const ChainEditButton = ({
   label,
   active,
@@ -224,24 +258,42 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
     e.stopPropagation()
   }, [])
 
-  const [openPanelKeys, setOpenPanelKeys] = useState<number[]>(() => {
-    const cachedKeys = localStorage.getItem('openPanelKeys')
-    try {
-      return cachedKeys ? JSON.parse(cachedKeys).map((item: string) => parseInt(item)) : []
-    } catch (error) {
-      logger.error('Failed to parse openPanelKeys from localStorage:', error)
-      return []
-    }
+  const legacyOpenIndexes = useRef<number[] | null>(null)
+  const [openPanelKeys, setOpenPanelKeys] = useState<string[]>(() => {
+    const stored = readOpenPanelKeys(localStorage.getItem('openPanelKeys'), chainBalances)
+    legacyOpenIndexes.current = stored.legacyIndexes
+    return stored.keys
   })
 
   const [collapseAll, setCollapseAll] = useState<boolean>(false)
 
+  // Runs before the migration effect. While legacy indexes are still pending, skip the
+  // write so an empty key list does not replace the stored indexes.
   useEffect(() => {
+    if (legacyOpenIndexes.current) return
     if (openPanelKeys.length === 0) setCollapseAll(true)
-    if (openPanelKeys.length === chainBalances.length) setCollapseAll(false)
+    if (openPanelKeys.length === chainBalances.length && chainBalances.length > 0) setCollapseAll(false)
 
     localStorage.setItem('openPanelKeys', JSON.stringify(openPanelKeys))
   }, [openPanelKeys, chainBalances.length])
+
+  useEffect(() => {
+    if (chainBalances.length === 0) return
+    if (legacyOpenIndexes.current) {
+      const migrated = legacyOpenIndexes.current.flatMap((index) => {
+        const row = chainBalances[index]
+        return row ? [chainRowKey(row.chain, row.walletType, row.hdMode)] : []
+      })
+      legacyOpenIndexes.current = null
+      setOpenPanelKeys(migrated)
+      return
+    }
+    const valid = new Set(chainBalances.map((row) => chainRowKey(row.chain, row.walletType, row.hdMode)))
+    setOpenPanelKeys((prev) => {
+      const next = prev.filter((key) => valid.has(key))
+      return next.length === prev.length ? prev : next
+    })
+  }, [chainBalances])
 
   const handleRefreshClick = (chain: Chain, walletType: WalletType) => {
     const lazyReload = reloadBalancesByChain(chain, walletType)
@@ -251,13 +303,15 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
   // store previous data of asset data to render these while reloading
   const previousAssetsTableData = useRef<WalletBalances[]>([])
 
-  const toggleOne = useCallback((key: number) => {
+  const toggleOne = useCallback((key: string) => {
+    legacyOpenIndexes.current = null
     setOpenPanelKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]))
   }, [])
 
   const handleCollapseAll = useCallback(() => {
+    legacyOpenIndexes.current = null
     if (collapseAll) {
-      const keys = Array.from({ length: chainBalances.length }, (_, i) => i)
+      const keys = chainBalances.map((row) => chainRowKey(row.chain, row.walletType, row.hdMode))
       setOpenPanelKeys(keys)
       localStorage.setItem('openPanelKeys', JSON.stringify(keys))
     } else {
@@ -265,7 +319,7 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
       localStorage.setItem('openPanelKeys', JSON.stringify([]))
     }
     setCollapseAll((prev) => !prev)
-  }, [chainBalances.length, collapseAll])
+  }, [chainBalances, collapseAll])
 
   const getBalance = useCallback(
     ({ asset, amount }: WalletBalance) => {
@@ -899,8 +953,8 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
 
       <div className="space-y-2">
         {chainBalances.map((chainBalance, index) => {
-          const isOpen = openPanelKeys.includes(index)
           const rowKey = chainRowKey(chainBalance.chain, chainBalance.walletType, chainBalance.hdMode)
+          const isOpen = openPanelKeys.includes(rowKey)
           const showRowEditor =
             editingRowKey === rowKey &&
             canEditKeystoreHd &&
@@ -921,7 +975,7 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
                   : undefined
               }
               isOpen={isOpen}
-              onToggle={() => toggleOne(index)}>
+              onToggle={() => toggleOne(rowKey)}>
               {renderPanel(chainBalance, index)}
               {renderQRCodeModal}
             </Collapse>

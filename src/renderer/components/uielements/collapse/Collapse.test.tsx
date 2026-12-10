@@ -39,6 +39,29 @@ afterEach(() => {
   container.remove()
 })
 
+it('renders controls and trailing when the disclosure is uncontrolled', () => {
+  act(() => {
+    root.render(
+      createElement(
+        Collapse,
+        {
+          header: 'BTC',
+          controls: createElement('button', { type: 'button', 'aria-label': 'Edit BTC' }, 'edit'),
+          trailing: 'bc1'
+        },
+        'balances'
+      )
+    )
+  })
+
+  const edit = container.querySelector('[aria-label="Edit BTC"]') as HTMLButtonElement
+  expect(edit).not.toBeNull()
+  const toggles = [...container.querySelectorAll('button')].filter((button) => button !== edit)
+  expect(toggles.length).toBeGreaterThan(0)
+  expect(toggles.every((button) => !button.contains(edit))).toBe(true)
+  expect(container.textContent).toContain('bc1')
+})
+
 it('keeps header controls outside the toggle and preserves extra state', () => {
   act(() => {
     root.render(createElement(Harness))
