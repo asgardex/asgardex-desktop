@@ -264,6 +264,36 @@ export const TradeAssetsView = (): JSX.Element => {
     (result) => (Object.keys(result).length === 0 ? { 'EMPTY:EMPTY': ZERO_BASE_AMOUNT } : result)
   )
 
+  const tradeAccountError = (rd: RD.RemoteData<Error, TradeAccount[]>): O.Option<string> =>
+    FP.pipe(
+      rd,
+      RD.fold(
+        () => O.none,
+        () => O.none,
+        (error) => O.some(error.message),
+        () => O.none
+      )
+    )
+
+  const errorSources: Array<[string, RD.RemoteData<Error, TradeAccount[]>]> = [
+    ['thorchain-keystore', tradeAccountBalanceThorKeystoreRD],
+    ['thorchain-ledger', tradeAccountBalanceThorLedgerRD],
+    ['mayachain-keystore', tradeAccountBalanceMayaKeystoreRD],
+    ['mayachain-ledger', tradeAccountBalanceMayaLedgerRD]
+  ]
+  const errors: Record<string, string> = FP.pipe(
+    errorSources,
+    A.reduce({} as Record<string, string>, (acc, [source, rd]) =>
+      FP.pipe(
+        tradeAccountError(rd),
+        O.fold(
+          () => acc,
+          (message) => ({ ...acc, [source]: message })
+        )
+      )
+    )
+  )
+
   // Guard: Trade Assets not yet implemented for Vultisig wallet
   if (appWalletService.getCurrentWalletType() === WalletType.Vultisig) {
     return (
@@ -296,6 +326,7 @@ export const TradeAssetsView = (): JSX.Element => {
         <>
           <TotalAssetValue
             balancesByChain={balances}
+            errorsByChain={errors}
             title={intl.formatMessage({ id: 'wallet.balance.total.tradeAssets' })}
             info={intl.formatMessage({ id: 'wallet.balance.total.tradeAssets.info' })}
             hidePrivateData={isPrivate}

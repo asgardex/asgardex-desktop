@@ -348,8 +348,23 @@ export const PieChart = ({
               setHovered(null)
               setShowTip(false)
             }}
-            onFocus={() => setHovered(i)}
-            onBlur={() => setHovered(null)}
+            onFocus={(e) => {
+              // No pointer on keyboard focus: anchor the tooltip to the slice itself.
+              const rect = containerRef.current?.getBoundingClientRect()
+              const slice = e.currentTarget.getBoundingClientRect()
+              if (rect) {
+                setMousePos({
+                  x: slice.left + slice.width / 2 - rect.left + 14,
+                  y: slice.top + slice.height / 2 - rect.top - 14
+                })
+              }
+              setHovered(i)
+              setShowTip(true)
+            }}
+            onBlur={() => {
+              setHovered(null)
+              setShowTip(false)
+            }}
           />
         ))}
 

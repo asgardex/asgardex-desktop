@@ -26,7 +26,13 @@ import { useObservableState } from 'observable-hooks'
 import { useIntl } from 'react-intl'
 import { useNavigate } from 'react-router'
 
-import { chainToString, EnabledChain, isChainOfMaya, isChainOfThor } from '../../../../shared/utils/chain'
+import {
+  chainToString,
+  DEFAULT_ENABLED_CHAINS,
+  EnabledChain,
+  isChainOfMaya,
+  isChainOfThor
+} from '../../../../shared/utils/chain'
 import { isTCYAsset, THORChain, AssetCacao, MAYAChain, AssetBTC, BTCChain } from '../../../../shared/utils/chainIds'
 import { isKeystoreWallet } from '../../../../shared/utils/guard'
 import { isEvmHdScanChain, isUtxoStandardHdScanChain } from '../../../../shared/utils/keystoreHdScan'
@@ -106,11 +112,11 @@ const disabledChainKey = (chain: Chain) => `disabled:${chain}`
 const isIndexEntry = (item: unknown): item is number | string =>
   typeof item === 'number' || (typeof item === 'string' && /^\d+$/.test(item))
 
-/** Older builds stored row indexes. Map them once so removing a chain does not move the open row. */
-const readOpenPanelKeys = (
-  cached: string | null,
-  rows: ChainBalances
-): { keys: string[]; legacyIndexes: number[] | null } => {
+/**
+ * Older builds stored row indexes. They are kept aside here and mapped to row keys
+ * once every enabled chain has a row, so a partly loaded list does not shift them.
+ */
+const readOpenPanelKeys = (cached: string | null): { keys: string[]; legacyIndexes: number[] | null } => {
   const empty = { keys: [] as string[], legacyIndexes: null }
   if (!cached) return empty
   try {
@@ -118,14 +124,7 @@ const readOpenPanelKeys = (
     if (!Array.isArray(parsed)) return empty
     if (parsed.length > 0 && parsed.every(isIndexEntry)) {
       const legacyIndexes = parsed.map((item) => (typeof item === 'number' ? item : Number.parseInt(item, 10)))
-      if (rows.length === 0) return { keys: [], legacyIndexes }
-      return {
-        keys: legacyIndexes.flatMap((index) => {
-          const row = rows[index]
-          return row ? [chainRowKey(row.chain, row.walletType, row.hdMode)] : []
-        }),
-        legacyIndexes: null
-      }
+      return { keys: [], legacyIndexes }
     }
     return {
       keys: parsed.filter((item): item is string => typeof item === 'string'),
@@ -236,6 +235,13 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
   const isStandaloneLedger = appWalletState && isStandaloneLedgerMode(appWalletState)
   const canEditKeystoreHd = !!appWalletState && isKeystoreMode(appWalletState)
   const [editingRowKey, setEditingRowKey] = useState<string | null>(null)
+  // SwitchButton keeps its own on/off state. Bumping this remounts the chain switches
+  // so they show the saved state again when saving the chain list fails.
+  const [chainSwitchRevision, setChainSwitchRevision] = useState(0)
+  const onChainToggleFailed = useCallback((error: unknown) => {
+    logger.error('Failed to save enabled chains:', error)
+    setChainSwitchRevision((revision) => revision + 1)
+  }, [])
 
   // Chainflip asset list (RD) — used to gate swap fallback to actually supported assets,
   // not just chains. Failure is treated as no Chainflip support so swap UI still works.
@@ -260,7 +266,7 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
 
   const legacyOpenIndexes = useRef<number[] | null>(null)
   const [openPanelKeys, setOpenPanelKeys] = useState<string[]>(() => {
-    const stored = readOpenPanelKeys(localStorage.getItem('openPanelKeys'), chainBalances)
+    const stored = readOpenPanelKeys(localStorage.getItem('openPanelKeys'))
     legacyOpenIndexes.current = stored.legacyIndexes
     return stored.keys
   })
@@ -277,23 +283,33 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
     localStorage.setItem('openPanelKeys', JSON.stringify(openPanelKeys))
   }, [openPanelKeys, chainBalances.length])
 
+  // Every enabled chain has a row once its balances have left RD.initial.
+  const allChainsLoaded = useMemo(() => {
+    const enabled = (Object.keys(DEFAULT_ENABLED_CHAINS) as EnabledChain[]).filter(
+      (chain) => !disabledChains.includes(chain)
+    )
+    return enabled.length > 0 && enabled.every((chain) => chainBalances.some((row) => row.chain === chain))
+  }, [chainBalances, disabledChains])
+
   useEffect(() => {
-    if (chainBalances.length === 0) return
-    if (legacyOpenIndexes.current) {
-      const migrated = legacyOpenIndexes.current.flatMap((index) => {
-        const row = chainBalances[index]
-        return row ? [chainRowKey(row.chain, row.walletType, row.hdMode)] : []
-      })
-      legacyOpenIndexes.current = null
-      setOpenPanelKeys(migrated)
-      return
-    }
-    const valid = new Set(chainBalances.map((row) => chainRowKey(row.chain, row.walletType, row.hdMode)))
+    if (!legacyOpenIndexes.current || !allChainsLoaded) return
+    const migrated = legacyOpenIndexes.current.flatMap((index) => {
+      const row = chainBalances[index]
+      return row ? [chainRowKey(row.chain, row.walletType, row.hdMode)] : []
+    })
+    legacyOpenIndexes.current = null
+    setOpenPanelKeys(migrated)
+  }, [allChainsLoaded, chainBalances])
+
+  // Forget open rows only for chains the user turned off. Rows that are missing because
+  // they are still loading (or re-deriving) keep their saved open state.
+  useEffect(() => {
+    if (disabledChains.length === 0) return
     setOpenPanelKeys((prev) => {
-      const next = prev.filter((key) => valid.has(key))
+      const next = prev.filter((key) => !disabledChains.some((chain) => key.startsWith(`${chain}-`)))
       return next.length === prev.length ? prev : next
     })
-  }, [chainBalances])
+  }, [disabledChains])
 
   const handleRefreshClick = (chain: Chain, walletType: WalletType) => {
     const lazyReload = reloadBalancesByChain(chain, walletType)
@@ -794,12 +810,13 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
         controls: (
           <div className="flex shrink-0 items-center gap-2 bg-bg0 py-1 dark:bg-bg0d">
             <SwitchButton
+              key={chainSwitchRevision}
               active
               label={intl.formatMessage({ id: 'wallet.assets.disableChain' }, { chain })}
               onChange={(enabled) => {
                 if (enabled) return
                 clearEditForChain(chain)
-                removeChain(chain)
+                removeChain(chain).catch(onChainToggleFailed)
               }}
             />
             {showHdEdit && (
@@ -850,6 +867,7 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
     },
     [
       canEditKeystoreHd,
+      chainSwitchRevision,
       clearEditForChain,
       disableRefresh,
       editingRowKey,
@@ -857,6 +875,7 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
       intl,
       navigate,
       network,
+      onChainToggleFailed,
       stopPropagation
     ]
   )
@@ -919,12 +938,13 @@ export const AssetsTableCollapsable = memo(function AssetsTableCollapsable(props
                   <span key={chain} className="flex items-center gap-1 rounded bg-gray0 px-2 py-1 dark:bg-gray0d">
                     <span className="text-text0 dark:text-text0d">{chain}</span>
                     <SwitchButton
+                      key={chainSwitchRevision}
                       active={false}
                       label={intl.formatMessage({ id: 'wallet.assets.enableChain' }, { chain })}
                       onChange={(enabled) => {
                         if (!enabled) return
                         clearEditForChain(chain)
-                        addChain(chain)
+                        addChain(chain).catch(onChainToggleFailed)
                       }}
                     />
                     {showHdEdit && (

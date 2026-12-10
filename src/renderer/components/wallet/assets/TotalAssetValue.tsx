@@ -23,6 +23,8 @@ import { Label } from '../../uielements/label'
 
 type Props = {
   balancesByChain: Record<string, BaseAmount>
+  /** Fetch errors to list under the total, keyed by source (e.g. `thorchain-keystore`). */
+  errorsByChain?: Record<string, string>
   title: string
   info?: string
   hidePrivateData: boolean
@@ -32,33 +34,35 @@ const isWalletType = (value: string): value is WalletType =>
   value === WalletType.Keystore || value === WalletType.Ledger || value === WalletType.Vultisig
 
 export const TotalAssetValue = (props: Props): JSX.Element => {
-  const { balancesByChain, title, info, hidePrivateData } = props
+  const { balancesByChain, errorsByChain = {}, title, info, hidePrivateData } = props
   const intl = useIntl()
   const [showDetails, setShowDetails] = useState<boolean>(false)
   // Clip while the panel is moving so the height animation can hide it, then
   // release so the chart tooltip is not cut off once it is open.
   const [clipChart, setClipChart] = useState(true)
-  useEffect(() => {
-    if (!showDetails) setClipChart(true)
-  }, [showDetails])
   const chartData = useMemo(() => {
+    // Keys are `chain`, `chain:walletType` (wallet), `chain:walletType:protocol` (trade)
+    // or `chain:ticker` (pool shares). Keep every part except the wallet type in the
+    // name, and add the wallet type only where two rows would otherwise read the same.
     const rows = Object.entries(balancesByChain).map(([key, balance]) => {
-      const [chain, walletType = ''] = key.split(':')
+      const parts = key.split(':')
+      const walletType = parts.slice(1).find(isWalletType)
+      const base = parts.filter((part) => part !== walletType).join(' ')
       const amount = parseFloat(baseToAsset(balance).amount().toFixed(2))
       return {
-        chain,
+        base,
         walletType,
         value: hidePrivateData ? 0 : parseFloat(amount.toFixed(amount < 1 ? 2 : 0))
       }
     })
-    const chainCount = rows.reduce<Record<string, number>>((counts, row) => {
-      counts[row.chain] = (counts[row.chain] ?? 0) + 1
+    const baseCount = rows.reduce<Record<string, number>>((counts, row) => {
+      counts[row.base] = (counts[row.base] ?? 0) + 1
       return counts
     }, {})
 
-    return rows.map(({ chain, walletType, value }) => {
-      const typeLabel = chainCount[chain] > 1 && isWalletType(walletType) ? walletTypeToI18n(walletType, intl) : ''
-      return { name: typeLabel ? `${chain} ${typeLabel}` : chain, value }
+    return rows.map(({ base, walletType, value }) => {
+      const typeLabel = baseCount[base] > 1 && walletType ? walletTypeToI18n(walletType, intl) : ''
+      return { name: typeLabel ? `${base} ${typeLabel}` : base, value }
     })
   }, [balancesByChain, hidePrivateData, intl])
 
@@ -67,6 +71,17 @@ export const TotalAssetValue = (props: Props): JSX.Element => {
 
     return total === 0 ? false : true
   }, [chartData])
+
+  // Release on a timer matching the 300ms transition rather than on transitionend:
+  // when the chart first renders already open, no transition (and no event) runs.
+  useEffect(() => {
+    if (!showDetails || !isChartVisible) {
+      setClipChart(true)
+      return
+    }
+    const timer = setTimeout(() => setClipChart(false), 300)
+    return () => clearTimeout(timer)
+  }, [showDetails, isChartVisible])
 
   const totalBalanceDisplay = useMemo(() => {
     const total = chartData.reduce((acc, { value }) => acc + value, 0)
@@ -113,15 +128,17 @@ export const TotalAssetValue = (props: Props): JSX.Element => {
           </span>
         )}
       </BaseButton>
+      {Object.entries(errorsByChain).map(([source, error]) => (
+        <div className="text-text2 hover:text-turquoise dark:text-text2d" key={source}>
+          {`${source}: ${error.split('(')[0]}`}
+        </div>
+      ))}
       {isChartVisible && (
         <div
           className={clsx(
             'grid w-full transition-[grid-template-rows] duration-300 ease-in-out',
             showDetails ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-          )}
-          onTransitionEnd={(event) => {
-            if (event.propertyName === 'grid-template-rows' && showDetails) setClipChart(false)
-          }}>
+          )}>
           <div
             className={clsx(
               'min-h-0 transition-opacity duration-300 ease-in-out',
