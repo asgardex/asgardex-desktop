@@ -1246,6 +1246,6 @@
     "Address resolution priority: Ledger → Vultisig → Keystore",
     "sendMax: true only for UTXO chains",
     "IPC handlers register only via createAppIpcMain (src/main/api/url.ts), which rejects any sender but the app page; a raw ipcMain import is blocked by ESLint",
-    "Renderer CSP lives in electron.vite.config.mjs — a new remote script, eval, worker or fetch source must be added there: dev only reports it, production silently blocks it"
+    "Renderer CSP lives in electron.vite.config.mjs — a new remote script, eval, worker, frame, font or style source must be added there (dev only reports it, production silently blocks it). Network access (connect-src) is already open to any http(s)/ws(s) host so users can point at their own nodes, and images to any https host"
   ]
 }
