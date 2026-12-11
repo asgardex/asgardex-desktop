@@ -12,6 +12,7 @@ import {
   assetAmountToThorBase,
   getSwapMemoLimit,
   isBankSendDisabled,
+  isMemoForDestination,
   isMemolessEligible,
   isMemolessHalted,
   isMemolessSourceAsset,
@@ -124,6 +125,22 @@ describe('helpers/memolessHelper', () => {
     })
   })
 
+  describe('isMemoForDestination', () => {
+    const btcAddress = 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh'
+    const evmAddress = '0x52908400098527886E0F7030069857D2E4169EE7'
+    it('accepts a memo paying the entered recipient', () => {
+      expect(isMemoForDestination(`=:BTC.BTC:${btcAddress}:0/1/0:dx:30`, btcAddress)).toBe(true)
+      expect(isMemoForDestination(`=:ETH.ETH:${evmAddress.toLowerCase()}:100`, evmAddress)).toBe(true)
+    })
+    it('rejects a memo paying another address', () => {
+      expect(isMemoForDestination(`=:BTC.BTC:bc1qattacker:0/1/0:dx:30`, btcAddress)).toBe(false)
+    })
+    it('rejects a memo without a destination or not a swap', () => {
+      expect(isMemoForDestination('=:BTC.BTC', btcAddress)).toBe(false)
+      expect(isMemoForDestination(`+:BTC.BTC:${btcAddress}`, btcAddress)).toBe(false)
+    })
+  })
+
   describe('isBankSendDisabled', () => {
     it('treats an unset key as enabled (protocol default)', () => {
       expect(isBankSendDisabled({})).toBe(false)
@@ -135,6 +152,10 @@ describe('helpers/memolessHelper', () => {
     })
     it('fails closed on a malformed value', () => {
       expect(isBankSendDisabled({ BANKSENDENABLED: NaN })).toBe(true)
+    })
+    it('fails closed on a malformed value parsed from /mimir', () => {
+      expect(isBankSendDisabled(parseMimir({ BANKSENDENABLED: 'yes' }))).toBe(true)
+      expect(isBankSendDisabled(parseMimir({ BANKSENDENABLED: '' }))).toBe(true)
     })
   })
 
@@ -236,6 +257,16 @@ describe('helpers/memolessHelper', () => {
         })
       ).toSatisfy(E.isRight)
     })
+    it('compares long references exactly', () => {
+      expect(
+        verifyMemolessRegistration({
+          ...params,
+          registration: { ...registration, reference: '12345678901234567890' },
+          stored: { ...stored, reference: '12345678901234567890' },
+          check: { ...check, reference: '12345678901234567891' }
+        })
+      ).toEqual(E.left('reference_mismatch'))
+    })
     it('rejects a different asset', () => {
       expect(verifyMemolessRegistration({ ...params, stored: { ...stored, asset: 'LTC.LTC' } })).toEqual(
         E.left('asset_mismatch')
@@ -273,6 +304,10 @@ describe('helpers/memolessHelper', () => {
       expect(verifyMemolessRegistration({ ...params, check: { ...check, usage_count: '1' } })).toEqual(E.left('used'))
       expect(verifyMemolessRegistration({ ...params, lastHeight: 28791258 })).toEqual(E.left('expired'))
       expect(verifyMemolessRegistration({ ...params, check: { ...check, expires_at: '0' } })).toEqual(E.left('expired'))
+    })
+    it('treats a malformed usage count or max use as used', () => {
+      expect(verifyMemolessRegistration({ ...params, check: { ...check, usage_count: '' } })).toEqual(E.left('used'))
+      expect(verifyMemolessRegistration({ ...params, check: { ...check, max_use: 'x' } })).toEqual(E.left('used'))
     })
     it('rejects an unknown chain height', () => {
       expect(verifyMemolessRegistration({ ...params, lastHeight: 0 })).toEqual(E.left('unknown_height'))

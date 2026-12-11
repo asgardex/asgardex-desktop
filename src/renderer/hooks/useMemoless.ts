@@ -32,6 +32,7 @@ import {
   assetAmountToThorBase,
   isBankSendDisabled,
   isMemolessEligible,
+  isMemoForDestination,
   isMemolessHalted,
   verifyMemolessRegistration
 } from '../helpers/memolessHelper'
@@ -257,6 +258,9 @@ export const useMemoless = ({
       if (!isCurrent()) return
       if (!quote.txEstimate.canSwap || !quote.memo) {
         return fail({ kind: 'quote', message: quote.txEstimate.errors.join(', ') || 'No quote' })
+      }
+      if (!isMemoForDestination(quote.memo, destinationAddress)) {
+        return fail({ kind: 'verify', reason: 'destination_mismatch' })
       }
 
       let registration

@@ -2,13 +2,14 @@ import { Network } from '@xchainjs/xchain-client'
 import { ReferenceMemoPreflightResponse, ReferenceMemoResponse } from '@xchainjs/xchain-thornode'
 import { AnyAsset, AssetType, assetToString } from '@xchainjs/xchain-util'
 import BigNumber from 'bignumber.js'
-import { either as E } from 'fp-ts'
+import { either as E, function as FP, option as O } from 'fp-ts'
 
 import { THORChain } from '../../shared/utils/chainIds'
 import { getMimirStatus } from '../hooks/useMimirHalt'
 import { MemolessAsset, MemolessRegistration } from '../services/thorchain/memoless'
 import { Mimir } from '../services/thorchain/types'
 import { THORCHAIN_DECIMAL, isChainAsset } from './assetHelper'
+import { parseSwapMemoDestination, swapDestinationMatches } from './memoHelper'
 
 /** Mimir key that switches memoless transactions off (`HaltMemoless`). */
 export const MEMOLESS_HALT_MIMIR_KEY = 'HALTMEMOLESS'
@@ -33,7 +34,10 @@ export const THORCHAIN_MODULE_ADDRESS = 'thor1v8ppstuf6e3x0r4glqc68d5jqcs2tf38cg
 /** Mimir key for cosmos bank sends (`BankSendEnabled`); native memoless deposits are bank sends. */
 export const BANK_SEND_ENABLED_MIMIR_KEY = 'BANKSENDENABLED'
 
-/** Native memoless deposits need bank sends. Unset means the protocol default (enabled). */
+/**
+ * Native memoless deposits need bank sends. Unset means the protocol default (enabled).
+ * Fails closed: a malformed value (NaN from `parseMimir`) counts as disabled.
+ */
 export const isBankSendDisabled = (mimir: Mimir): boolean => {
   const value = mimir[BANK_SEND_ENABLED_MIMIR_KEY]
   return value !== undefined && !(value > 0)
@@ -140,6 +144,7 @@ export type MemolessDeposit = {
 }
 
 export type MemolessVerifyError =
+  | 'destination_mismatch'
   | 'asset_mismatch'
   | 'memo_mismatch'
   | 'reference_mismatch'
@@ -150,6 +155,16 @@ export type MemolessVerifyError =
   | 'used'
   | 'expired'
   | 'unknown_height'
+
+/**
+ * The memo comes from the THORNode quote, not from us. It is registered as is and the user never
+ * sees it, so its destination must be the recipient the user entered before it is registered.
+ */
+export const isMemoForDestination = (memo: string, destination: string): boolean =>
+  FP.pipe(
+    parseSwapMemoDestination(memo),
+    O.exists((memoDestination) => swapDestinationMatches(memoDestination, destination))
+  )
 
 export type MemolessVerifyParams = {
   /** THORChain asset string the user sends, e.g. `BTC.BTC` */
@@ -166,7 +181,9 @@ export type MemolessVerifyParams = {
   lastHeight: number
 }
 
-const sameReference = (a: string, b: string): boolean => /^\d+$/.test(a) && /^\d+$/.test(b) && Number(a) === Number(b)
+/** Exact digit-string comparison; leading zeros are ignored (`'06000'` equals `'6000'`). */
+const sameReference = (a: string, b: string): boolean =>
+  /^\d+$/.test(a) && /^\d+$/.test(b) && new BigNumber(a).isEqualTo(new BigNumber(b))
 
 /**
  * Checks a registrar response against THORNode. The registrar is trusted for nothing:
@@ -207,7 +224,15 @@ export const verifyMemolessRegistration = ({
   if (new BigNumber(amountThorBase).lt(requestedThorBase)) return E.left('amount_below_requested')
   if (new BigNumber(amountThorBase).lt(minimumThorBase)) return E.left('amount_below_minimum')
 
-  if (new BigNumber(check.usage_count).gte(check.max_use)) return E.left('used')
+  // Fails closed: a malformed count must not read as "unused".
+  const isCount = (value: string) => /^\d+$/.test(String(value).trim())
+  if (
+    !isCount(check.usage_count) ||
+    !isCount(check.max_use) ||
+    new BigNumber(String(check.usage_count).trim()).gte(String(check.max_use).trim())
+  ) {
+    return E.left('used')
+  }
   if (!Number.isSafeInteger(lastHeight) || lastHeight <= 0) return E.left('unknown_height')
   const expiresAtHeight = Number(check.expires_at)
   if (!Number.isSafeInteger(expiresAtHeight) || expiresAtHeight <= lastHeight) return E.left('expired')

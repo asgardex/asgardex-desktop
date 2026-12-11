@@ -750,10 +750,18 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
    */
   const getReferenceMemo$ = (asset: string, reference: string): LiveData<Error, ReferenceMemoResponse> =>
     requestThornodeApi$((basePath) =>
-      new ReferenceMemosApi(getThornodeAPIConfiguration(basePath))
-        .referenceMemo(asset, reference)
-        .then((response: AxiosResponse<ReferenceMemoResponse>) => response.data)
-    ).pipe(RxOp.take(2))
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new ReferenceMemosApi(getThornodeAPIConfiguration(basePath)).referenceMemo(asset, reference, undefined, {
+          timeout: HALT_REQUEST_TIMEOUT_MS
+        }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode referenceMemo request'
+      ).then((response: AxiosResponse<ReferenceMemoResponse>) => response.data)
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
 
   /**
    * Which reference `amount` (1e8 base units) resolves to for `asset`, and whether it is registered,
@@ -762,10 +770,18 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
    */
   const checkReferenceMemo$ = (asset: string, amount: string): LiveData<Error, ReferenceMemoPreflightResponse> =>
     requestThornodeApi$((basePath) =>
-      new ReferenceMemosApi(getThornodeAPIConfiguration(basePath))
-        .referenceMemoCheck(asset, amount)
-        .then((response: AxiosResponse<ReferenceMemoPreflightResponse>) => response.data)
-    ).pipe(RxOp.take(2))
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new ReferenceMemosApi(getThornodeAPIConfiguration(basePath)).referenceMemoCheck(asset, amount, undefined, {
+          timeout: HALT_REQUEST_TIMEOUT_MS
+        }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode referenceMemoCheck request'
+      ).then((response: AxiosResponse<ReferenceMemoPreflightResponse>) => response.data)
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
 
   return {
     thornodeUrl$,

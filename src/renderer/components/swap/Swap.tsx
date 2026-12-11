@@ -1504,8 +1504,9 @@ export const Swap = ({
   const isSwapTxInFlight = !RD.isInitial(swapState.swapTx)
   const memolessDepositShown = RD.isSuccess(memolessDepositRD)
   // A shown memoless deposit is bound to the memo registered for it: keep the quote it was made
-  // from on screen instead of re-quoting, until "New deposit".
-  const pauseQuoteRefresh = isConfirmModalOpen || isSwapTxInFlight || memolessDepositShown
+  // from on screen instead of re-quoting, until "New deposit". Only while memoless mode is on: unlocking or
+  // picking a wallet turns it off without clearing the deposit, and quotes must refresh again then.
+  const pauseQuoteRefresh = isConfirmModalOpen || isSwapTxInFlight || (memolessMode && memolessDepositShown)
 
   // Latest fetchSwap via ref + value-key deps (not fetchSwap identity).
   const fetchSwapRef = useRef(fetchSwap)
@@ -1702,7 +1703,9 @@ export const Swap = ({
       return !isBalanceError && !isFeeError && !isMemoError
     })
 
-    if (filteredErrors.length === 0) return <></>
+    // Memoless mode with a locked wallet is quote-only, but the dust threshold still blocks "Get deposit address"
+    const showDustError = (!quoteOnly || memolessMode) && belowDustThreshold
+    if (filteredErrors.length === 0 && !showDustError) return <></>
 
     return (
       <ErrorLabel>
@@ -1729,10 +1732,10 @@ export const Swap = ({
           }
           return <div key={index}>{error}</div>
         })}
-        {!quoteOnly && belowDustThreshold && <>{`Amount to swap is Below DustThreshold`}</>}
+        {showDustError && <>{`Amount to swap is Below DustThreshold`}</>}
       </ErrorLabel>
     )
-  }, [belowDustThreshold, oQuoteProtocol, sourceAsset, quoteOnly, needApprovement])
+  }, [belowDustThreshold, oQuoteProtocol, sourceAsset, quoteOnly, memolessMode, needApprovement])
 
   const sourceChainFeeErrorLabel: JSX.Element = useMemo(() => {
     if (!sourceChainFeeError || quoteOnly) return <></>
