@@ -109,6 +109,8 @@ const settings: SettingMessages = {
   'settings.network.subtitle': 'Network to connect to. Mainnet is recommended',
   'settings.language.subtitle': 'Preferred language',
   'settings.privateData.subtitle': 'Stay hidden, stay secure',
+  'settings.keystoreIdleLock.title': 'Private mode after inactivity',
+  'settings.keystoreIdleLock.subtitle': 'Switch to private mode after {minutes} minutes without activity',
   'settings.ledgerMode.title': 'Ledger Mode',
   'settings.ledgerMode.subtitle': 'Use hardware wallet without keystore setup',
   'settings.version.subtitle': 'Asgardex Software Version',

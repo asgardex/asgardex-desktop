@@ -103,6 +103,8 @@ const settings: SettingMessages = {
   'settings.network.subtitle': 'कनेक्ट करने के लिए नेटवर्क। Mainnet की सिफारिश की जाती है',
   'settings.language.subtitle': 'पसंदीदा भाषा',
   'settings.privateData.subtitle': 'छुपे रहें, सुरक्षित रहें',
+  'settings.keystoreIdleLock.title': 'निष्क्रियता के बाद निजी मोड',
+  'settings.keystoreIdleLock.subtitle': '{minutes} मिनट की निष्क्रियता के बाद निजी मोड चालू करें',
   'settings.ledgerMode.title': 'Ledger मोड',
   'settings.ledgerMode.subtitle': 'कीस्टोर सेटअप के बिना हार्डवेयर वॉलेट का उपयोग करें',
   'settings.version.subtitle': 'Asgardex सॉफ्टवेयर संस्करण',

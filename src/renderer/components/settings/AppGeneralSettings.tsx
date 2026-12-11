@@ -11,9 +11,11 @@ import { useNavigate } from 'react-router-dom'
 
 import { Locale } from '../../../shared/i18n/types'
 import { useWalletContext } from '../../contexts/WalletContext'
+import { idlePrivateEnabled$, setIdlePrivateEnabled } from '../../hooks/useKeystoreIdleLock'
 import { LOCALE_LABELS, LOCALES } from '../../i18n'
 import * as walletRoutes from '../../routes/wallet'
 import { AVAILABLE_NETWORKS } from '../../services/const'
+import { IDLE_PRIVATE_MINUTES } from '../../services/wallet/keystoreIdleLock'
 import { isStandaloneLedgerMode } from '../../services/wallet/types'
 import { useApp } from '../../store/app/hooks'
 import { BorderButton } from '../uielements/button'
@@ -49,6 +51,7 @@ export const AppGeneralSettings = (props: Props) => {
   } = props
 
   const { isPrivate, changePrivateData } = useApp()
+  const idlePrivateEnabled = useObservableState(idlePrivateEnabled$, true)
   const intl = useIntl()
   const navigate = useNavigate()
   const { appWalletService } = useWalletContext()
@@ -223,6 +226,11 @@ export const AppGeneralSettings = (props: Props) => {
         title={intl.formatMessage({ id: 'common.privateData' })}
         subtitle={intl.formatMessage({ id: 'settings.privateData.subtitle' })}
         action={<SwitchButton active={isPrivate} onChange={changePrivateData} />}
+      />
+      <SettingsSection
+        title={intl.formatMessage({ id: 'settings.keystoreIdleLock.title' })}
+        subtitle={intl.formatMessage({ id: 'settings.keystoreIdleLock.subtitle' }, { minutes: IDLE_PRIVATE_MINUTES })}
+        action={<SwitchButton active={idlePrivateEnabled} onChange={setIdlePrivateEnabled} />}
       />
       <SettingsSection
         title={intl.formatMessage({ id: 'settings.ledgerMode.title' })}

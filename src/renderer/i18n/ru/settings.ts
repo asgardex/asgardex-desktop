@@ -103,6 +103,8 @@ const settings: SettingMessages = {
   'settings.network.subtitle': 'Сеть для подключения. Рекомендуется Mainnet',
   'settings.language.subtitle': 'Предпочитаемый язык',
   'settings.privateData.subtitle': 'Оставайтесь скрытыми, оставайтесь в безопасности',
+  'settings.keystoreIdleLock.title': 'Приватный режим при бездействии',
+  'settings.keystoreIdleLock.subtitle': 'Включать приватный режим через {minutes} минут бездействия',
   'settings.ledgerMode.title': 'Режим Ledger',
   'settings.ledgerMode.subtitle': 'Использовать аппаратный кошелек без настройки keystore',
   'settings.version.subtitle': 'Версия программного обеспечения Asgardex',
