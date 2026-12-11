@@ -80,7 +80,7 @@
     "@reduxjs/toolkit": "^2.12.0",
     "@runebond/integrators-client": "^0.4.0",
     "@tanstack/react-table": "^9.3.1",
-    "@vultisig/sdk": "6.1.0",
+    "@vultisig/sdk": "11.1.0",
     "@xchainjs/xchain-aggregator": "3.3.0",
     "@xchainjs/xchain-arbitrum": "2.1.12",
     "@xchainjs/xchain-avax": "2.0.26",
