@@ -59,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Saldo total de activos comerciales',
   'wallet.balance.total.tradeAssets.info':
     'Saldo total de activos comerciales utilizando datos de los pools de Thorchain. Los pools son la fuente de verdad para determinar precios en THORChain',
+  'wallet.balance.tradeAssets.empty': 'Sin saldo',
   'wallet.shares.total': 'Valor total',
   'wallet.connect.instruction': 'Conecte su monedero',
   'wallet.lock.label': 'Cartera de cerraduras',

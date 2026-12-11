@@ -25,6 +25,8 @@ type Props = {
   balancesByChain: Record<string, BaseAmount>
   /** Fetch errors to list under the total, keyed by source (e.g. `thorchain-keystore`). */
   errorsByChain?: Record<string, string>
+  /** Shown under the total when there is nothing to list, such as an empty trade account. */
+  emptyLabel?: string
   title: string
   info?: string
   hidePrivateData: boolean
@@ -34,7 +36,7 @@ const isWalletType = (value: string): value is WalletType =>
   value === WalletType.Keystore || value === WalletType.Ledger || value === WalletType.Vultisig
 
 export const TotalAssetValue = (props: Props): JSX.Element => {
-  const { balancesByChain, errorsByChain = {}, title, info, hidePrivateData } = props
+  const { balancesByChain, errorsByChain = {}, emptyLabel, title, info, hidePrivateData } = props
   const intl = useIntl()
   const [showDetails, setShowDetails] = useState<boolean>(false)
   // Clip while the panel is moving so the height animation can hide it, then
@@ -128,6 +130,7 @@ export const TotalAssetValue = (props: Props): JSX.Element => {
           </span>
         )}
       </BaseButton>
+      {emptyLabel && !hidePrivateData && <div className="text-text2 dark:text-text2d">{emptyLabel}</div>}
       {Object.entries(errorsByChain).map(([source, error]) => (
         <div className="text-text2 hover:text-turquoise dark:text-text2d" key={source}>
           {`${source}: ${error.split('(')[0]}`}

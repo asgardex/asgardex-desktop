@@ -59,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Общая сумма торговых активов',
   'wallet.balance.total.tradeAssets.info':
     'Общая сумма торговых активов с использованием данных пулов Thorchain. Пулы являются источником для определения цен на THORChain',
+  'wallet.balance.tradeAssets.empty': 'Нет баланса',
   'wallet.shares.total': 'Итоговая стоимость',
   'wallet.connect.instruction': 'Пожалуйста подключите ваш кошелёк',
   'wallet.lock.label': 'Заблокировать кошелёк',

@@ -524,6 +524,7 @@ type WalletMessageKey =
   | 'wallet.balance.total.poolAssets.info'
   | 'wallet.balance.total.tradeAssets'
   | 'wallet.balance.total.tradeAssets.info'
+  | 'wallet.balance.tradeAssets.empty'
   | 'wallet.shares.total'
   | 'wallet.connect.instruction'
   | 'wallet.unlock.instruction'

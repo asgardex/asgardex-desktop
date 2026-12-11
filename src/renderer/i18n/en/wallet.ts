@@ -59,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Total balance of Trade assets',
   'wallet.balance.total.tradeAssets.info':
     'Total balance of Trade assets using pool data from Thorchain. Pools are source of truth to determine prices at THORChain',
+  'wallet.balance.tradeAssets.empty': 'No balance',
   'wallet.shares.total': 'Total value',
   'wallet.connect.instruction': 'Please connect your wallet',
   'wallet.lock.label': 'Lock wallet',

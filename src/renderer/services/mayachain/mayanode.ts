@@ -561,10 +561,12 @@ export const createMayanodeService$ = (network$: Network$, clientUrl$: ClientUrl
       liveData.chain((basePath) =>
         FP.pipe(
           Rx.from(new TradeAccountApi(getMayanodeAPIConfiguration(basePath)).tradeAccount(address)), // Call the API
-          RxOp.map(
-            (response: AxiosResponse<TradeAccountResponse>) =>
-              RD.success(Array.isArray(response.data) ? response.data : [response.data]) // Handle single object as array
-          ),
+          RxOp.map((response: AxiosResponse<TradeAccountResponse>) => {
+            const data = response.data
+            // A null body means this address has no trade account.
+            if (data == null) return RD.success([])
+            return RD.success(Array.isArray(data) ? data : [data])
+          }),
           RxOp.catchError((e: Error) => Rx.of(RD.failure(e))) // Handle errors
         )
       ),

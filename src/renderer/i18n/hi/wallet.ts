@@ -59,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'व्यापार परिसंपत्तियों का कुल शेष',
   'wallet.balance.total.tradeAssets.info':
     'थॉरचेन से पूल डेटा का उपयोग करते हुए व्यापार परिसंपत्तियों का कुल शेष। थॉरचेन पर कीमतें निर्धारित करने के लिए पूल सत्य का स्रोत हैं',
+  'wallet.balance.tradeAssets.empty': 'कोई बैलेंस नहीं',
   'wallet.shares.total': 'कुल मूल्य',
   'wallet.connect.instruction': 'कृपया अपना वॉलेट कनेक्ट करें',
   'wallet.lock.label': 'वॉलेट लॉक करें',

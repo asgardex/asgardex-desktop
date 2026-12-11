@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as RD from '@devexperts/remote-data-ts'
 
 import { BaseAmount, Chain } from '@xchainjs/xchain-util'
@@ -69,6 +69,22 @@ export const TradeAssetsView = (): JSX.Element => {
     protocol: MAYAChain,
     walletType: WalletType.Ledger
   })
+
+  const tradeWalletAddresses = useMemo(() => {
+    const rows: Array<[Chain, WalletType, O.Option<{ address: string }>]> = [
+      [THORChain, WalletType.Keystore, thorKeystoreProtocolAddress],
+      [THORChain, WalletType.Ledger, thorLedgerProtocolAddress],
+      [MAYAChain, WalletType.Keystore, mayaKeystoreProtocolAddress],
+      [MAYAChain, WalletType.Ledger, mayaLedgerProtocolAddress]
+    ]
+    return rows.flatMap(([protocol, walletType, oAddress]) =>
+      FP.pipe(
+        oAddress,
+        O.map((walletAddress) => [{ protocol, walletType, address: walletAddress.address }]),
+        O.getOrElse((): Array<{ protocol: Chain; walletType: WalletType; address: string }> => [])
+      )
+    )
+  }, [mayaKeystoreProtocolAddress, mayaLedgerProtocolAddress, thorKeystoreProtocolAddress, thorLedgerProtocolAddress])
 
   const {
     service: {
@@ -196,6 +212,12 @@ export const TradeAssetsView = (): JSX.Element => {
     loadingBalances,
     isRefreshing
   ])
+  // A derivation change reloads that chain's balances and puts them back to pending.
+  // The address row updates from the new path. Keep the page up instead of covering it with the spinner.
+  const [hasLoadedTradeAssets, setHasLoadedTradeAssets] = useState(false)
+  useEffect(() => {
+    if (isCompletelyLoaded) setHasLoadedTradeAssets(true)
+  }, [isCompletelyLoaded])
 
   const refreshHandler = useCallback(
     (protocol?: Chain) => {
@@ -318,7 +340,7 @@ export const TradeAssetsView = (): JSX.Element => {
         <RefreshButton onClick={() => refreshHandler()} disabled={disableRefresh} />
       </div>
       <AssetsNav />
-      {!isCompletelyLoaded ? (
+      {!hasLoadedTradeAssets && !isCompletelyLoaded ? (
         <div className="flex items-center justify-center py-8">
           <Spin />
         </div>
@@ -327,6 +349,11 @@ export const TradeAssetsView = (): JSX.Element => {
           <TotalAssetValue
             balancesByChain={balances}
             errorsByChain={errors}
+            emptyLabel={
+              combinedTradeAccountBalances.length === 0 && Object.keys(errors).length === 0
+                ? intl.formatMessage({ id: 'wallet.balance.tradeAssets.empty' })
+                : undefined
+            }
             title={intl.formatMessage({ id: 'wallet.balance.total.tradeAssets' })}
             info={intl.formatMessage({ id: 'wallet.balance.total.tradeAssets.info' })}
             hidePrivateData={isPrivate}
@@ -349,6 +376,7 @@ export const TradeAssetsView = (): JSX.Element => {
             hidePrivateData={isPrivate}
             refreshHandler={refreshHandler}
             isRefreshing={isRefreshing}
+            walletAddresses={tradeWalletAddresses}
           />
         </>
       )}
