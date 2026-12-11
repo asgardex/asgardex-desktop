@@ -12,6 +12,7 @@ import {
   CryptoAmount,
   AssetType,
   Address,
+  Chain,
   assetAmount,
   assetToBase,
   assetFromStringEx
@@ -42,8 +43,19 @@ import { usePricePoolMaya } from './usePricePoolMaya'
 type UseSwapFeesParams = {
   sourceAsset: AnyAsset
   targetAsset: AnyAsset
-  /** Spender address. BTC inbound fees scan this wallet's UTXOs. */
+  /** Spender address. UTXO inbound fees scan this wallet's UTXOs. */
   sourceAddress?: string
+  /**
+   * Quote protocol whose vault `gas_rate` the UTXO inbound pays. Unknown until the quote arrives,
+   * so callers that learn it later push it with `reloadSwapFees`. This hook only seeds the first subscription.
+   */
+  inboundProtocol?: Chain
+  /** Chainflip / OneClick: a plain transfer, paid without node `gas_rate`. */
+  plainTransfer?: boolean
+  /** MAX sweep. The subscription is created once; a later toggle has to go through `reloadSwapFees`. */
+  sendMax?: boolean
+  /** Ledger LTC/BCH non-MAX. Known from the wallet type, so it belongs on the first subscription. */
+  ledgerLegacy?: boolean
   fees$: SwapFeesHandler
   destinationAddress: O.Option<Address>
   streaming: { interval: number; quantity: number }
@@ -80,6 +92,10 @@ export const useSwapFees = ({
   sourceAsset,
   targetAsset,
   sourceAddress,
+  inboundProtocol,
+  plainTransfer,
+  sendMax,
+  ledgerLegacy,
   fees$,
   destinationAddress,
   streaming,
@@ -132,13 +148,19 @@ export const useSwapFees = ({
     )(destinationAddress)
   }, [destinationAddress, network, targetAsset, streaming.interval, streaming.quantity])
 
+  // Created once. A later change to protocol, MAX, sender, or the ledger size flag
+  // has to be pushed with `reloadSwapFees`; this call only seeds the subscription.
   const [swapFeesRD] = useObservableState<SwapFeesRD>(() => {
     return FP.pipe(
       fees$({
         inAsset: sourceAsset,
         memo: swapMemo,
         outAsset: targetAsset,
-        sender: sourceAddress || undefined
+        sender: sourceAddress || undefined,
+        inboundProtocol,
+        plainTransfer,
+        sendMax,
+        ledgerLegacy
       }),
       RxOp.map((chainFees) => {
         if (RD.isSuccess(chainFees)) {
