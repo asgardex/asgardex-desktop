@@ -1,12 +1,13 @@
 import * as RD from '@devexperts/remote-data-ts'
 import { Balance, XChainClient } from '@xchainjs/xchain-client'
-import { Address, AnyAsset } from '@xchainjs/xchain-util'
+import { Address, AnyAsset, isTokenAsset } from '@xchainjs/xchain-util'
 import { array as A, function as FP, option as O } from 'fp-ts'
 import * as Rx from 'rxjs'
 import * as RxOp from 'rxjs/operators'
 import { catchError, startWith, map, debounceTime } from 'rxjs/operators'
 
 import { HDMode, WalletBalanceType, WalletType } from '../../../shared/wallet/types'
+import { isEvmChain } from '../../helpers/evmHelper'
 import { liveData } from '../../helpers/rx/liveData'
 import { preserveSuccess } from '../../helpers/rx/preserveSuccess'
 import { network$ } from '../app/service'
@@ -230,6 +231,11 @@ export const balancesByAddress$: BalancesByAddress$ =
                 (client) =>
                   FP.pipe(
                     getUserAssetsByChain$(client.getAssetInfo().asset.chain),
+                    // EVM data providers read the native balance themselves and take every listed asset as
+                    // `TICKER-0xcontract`: one entry without a contract (e.g. a stored `BSC.BNB`) fails the whole load
+                    RxOp.map((assets) =>
+                      isEvmChain(client.getAssetInfo().asset.chain) ? assets.filter(isTokenAsset) : assets
+                    ),
                     RxOp.switchMap((assets) => {
                       return loadBalances$({
                         client,

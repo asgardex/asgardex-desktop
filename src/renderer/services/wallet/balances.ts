@@ -1296,6 +1296,24 @@ export const createBalancesService = ({
   )
 
   /**
+   * ZEC Vultisig balances
+   */
+  const zecVultisigChainBalance$: ChainBalance$ = vultisigChainBalance$({
+    chain: ZECChain,
+    walletBalanceType: 'all',
+    getBalanceByAddress$: ZEC.getBalanceByAddress$('all')
+  })
+
+  /**
+   * ADA Vultisig balances
+   */
+  const adaVultisigChainBalance$: ChainBalance$ = vultisigChainBalance$({
+    chain: ADAChain,
+    walletBalanceType: 'all',
+    getBalanceByAddress$: ADA.getBalanceByAddress$
+  })
+
+  /**
    * ETH Vultisig balances
    */
   const ethVultisigChainBalance$: ChainBalance$ = FP.pipe(
@@ -1434,7 +1452,7 @@ export const createBalancesService = ({
   }
 
   // Vultisig balance observables for standalone Vultisig mode
-  // Supported chains: BTC, ETH, THOR, MAYA, BSC, AVAX, GAIA, DOGE, LTC, BCH, ARB, BASE, DASH, XRP, SOL
+  // Supported chains: BTC, ETH, THOR, MAYA, BSC, AVAX, GAIA, DOGE, LTC, BCH, ARB, BASE, DASH, XRP, SOL, ZEC, ADA, TRON
   const vultisigBalanceObservables: Partial<Record<Chain, ChainBalance$[]>> = {
     THOR: [thorVultisigChainBalance$],
     MAYA: [mayaVultisigChainBalance$],
@@ -1451,6 +1469,8 @@ export const createBalancesService = ({
     BASE: [baseVultisigChainBalance$],
     XRP: [xrpVultisigChainBalance$],
     SOL: [solVultisigChainBalance$],
+    ZEC: [zecVultisigChainBalance$],
+    ADA: [adaVultisigChainBalance$],
     TRON: [tronVultisigChainBalance$]
   }
 
