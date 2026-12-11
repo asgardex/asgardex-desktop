@@ -20,6 +20,9 @@ const compat = new FlatCompat({
   allConfig: js.configs.all
 })
 
+const IPC_GUARD_MESSAGE =
+  'Register IPC handlers through appIpcMain (createAppIpcMain in src/main/api/url.ts) so the sender is checked.'
+
 export default [
   {
     ignores: [
@@ -179,5 +182,52 @@ export default [
     // enables no-require-imports in its recommended set; allow it here.
     files: ['scripts/**', 'src/main/api/ledger/**'],
     rules: { '@typescript-eslint/no-require-imports': 'off' }
+  },
+  {
+    // Every IPC handler must go through the sender check in src/main/api/url.ts
+    // (createAppIpcMain). Only that module may touch Electron's raw ipcMain.
+    files: ['src/main/**/*.ts'],
+    ignores: ['src/main/api/url.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'electron',
+              importNames: ['ipcMain'],
+              message: IPC_GUARD_MESSAGE
+            }
+          ]
+        }
+      ],
+      // The import rule above only sees `import { ipcMain }`. These close the other ways in:
+      // default/namespace member access, require(), import(), and the per-WebContents /
+      // per-frame `.ipc` channels (src/main/ipcGuard.lint.test.ts covers each one).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='ipcMain'], MemberExpression[property.value='ipcMain']",
+          message: IPC_GUARD_MESSAGE
+        },
+        {
+          selector: "ObjectPattern > Property[key.name='ipcMain']",
+          message: IPC_GUARD_MESSAGE
+        },
+        {
+          selector: "CallExpression[callee.name='require'][arguments.0.value='electron']",
+          message: `Use a static import from 'electron'. ${IPC_GUARD_MESSAGE}`
+        },
+        {
+          selector: "ImportExpression[source.value='electron']",
+          message: `Use a static import from 'electron'. ${IPC_GUARD_MESSAGE}`
+        },
+        {
+          selector:
+            "MemberExpression[object.type='MemberExpression'][object.property.name='ipc'][property.name=/^(handle|handleOnce|on|once|addListener|prependListener|prependOnceListener)$/]",
+          message: `WebContents/WebFrameMain .ipc handlers skip the sender check. ${IPC_GUARD_MESSAGE}`
+        }
+      ]
+    }
   }
 ]

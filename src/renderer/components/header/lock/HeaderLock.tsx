@@ -187,7 +187,7 @@ export const HeaderLock = (props: Props): JSX.Element => {
                       <ListboxOption
                         disabled={selected}
                         className={clsx(
-                          'flex items-center justify-between select-none',
+                          'flex items-center select-none',
                           'px-20px py-10px',
                           'font-main text-14 text-text1 dark:text-text1d',
                           selected
@@ -196,13 +196,17 @@ export const HeaderLock = (props: Props): JSX.Element => {
                         )}
                         key={`${wallet.type}-${wallet.id}`}
                         value={wallet}>
-                        <span className="flex items-center">
-                          {truncateMiddle(wallet.name, { start: 9, end: 9, max: 20 })}
+                        <span className="flex min-w-0 flex-1 items-center">
+                          <span className="truncate">{truncateMiddle(wallet.name, { start: 9, end: 9, max: 20 })}</span>
                           {wallet.type === WalletType.Vultisig && (
-                            <span className="text-10 ml-1 text-turquoise">(V)</span>
+                            <span className="ml-auto pl-2">
+                              <VultisigMark className="h-4 w-4 shrink-0" />
+                            </span>
                           )}
                         </span>
-                        {selected && <CheckIcon className="h-20px w-20px text-turquoise" />}
+                        <CheckIcon
+                          className={clsx('ml-2 h-20px w-20px shrink-0 text-turquoise', !selected && 'invisible')}
+                        />
                       </ListboxOption>
                     )
                   })

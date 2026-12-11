@@ -6,6 +6,30 @@
   in-repo human changelog — keep it updated when cutting releases.
 -->
 
+# 1.48.0 (unreleased)
+
+PRs merged to `develop` since tag `v1.47.2`.
+
+## Add
+
+- feat(wallet): name balance JSON exports `<YYYYMMDD>-<HHMMSS>-<wallet>.json` so they sort by date, and open the save dialog in the last export folder [#1319](https://github.com/asgardex/asgardex-desktop/pull/1319)
+
+## Update/Fixes
+
+- chore(electron): upgrade Electron 35.2.1 → 45.6.0 (Node 24.23.0) and electron-builder 24 → 26.18.1, clearing all 46 Electron advisories. Build tooling (vite, rollup, esbuild, lightningcss, typescript) no longer ships inside the app [#1332](https://github.com/asgardex/asgardex-desktop/pull/1332)
+- fix(deps): bump `bigint-buffer` 1.0.1 → 1.1.5, the version `@solana/buffer-layout-utils` requires. 1.0.1 failed to build on Windows (MSVC) and overflowed a stack buffer on 32-byte input [#1332](https://github.com/asgardex/asgardex-desktop/pull/1332)
+- fix(security): harden the main process against untrusted renderer content: every renderer is sandboxed, navigation and new windows are limited to the app page, permission requests are checked against the app origin, and production builds carry a Content Security Policy [#1328](https://github.com/asgardex/asgardex-desktop/pull/1328)
+- fix(security): open external links with the re-serialised URL, and limit RUNEBond links to node-profile hosts; a lint guard keeps `ipcMain` inside the app IPC module [#1331](https://github.com/asgardex/asgardex-desktop/pull/1331)
+- fix(swap): quote trade swaps with `liquidity_tolerance_bps`, so streamed trade swaps with a few basis points of slip are no longer rejected; a price impact above the slip tolerance no longer disables the swap [#1315](https://github.com/asgardex/asgardex-desktop/pull/1315)
+- fix(bonds): while THORChain has bonding paused, show a notice and disable bonding, provider whitelisting and operator fee changes; unbond and leave keep working [#1317](https://github.com/asgardex/asgardex-desktop/pull/1317)
+- fix(ui): show chain icons beside addresses after creating a vault, require the vault password to export a fast or encrypted vault, and add an Add wallet row to the wallet menu [#1321](https://github.com/asgardex/asgardex-desktop/pull/1321)
+- fix(ui): mark Vultisig wallets with the Vultisig logo instead of the (V) badge [#1330](https://github.com/asgardex/asgardex-desktop/pull/1330)
+- docs(readme): Vultisig is no longer labelled beta [#1332](https://github.com/asgardex/asgardex-desktop/pull/1332)
+
+## Chores
+
+- chore(deps): bump `form-data` to 4.0.6, `pbkdf2` to 3.1.7, `browserify-sign` to 4.2.6, `elliptic` to 6.6.1, `readable-stream` to 3.6.2 under `browserify-sign` and `hash-base`, and `react-router-dom` to 6.30.6 [#1331](https://github.com/asgardex/asgardex-desktop/pull/1331)
+
 # 1.47.2 (2026-11-13)
 
 Patch on `v1.47.1`.

@@ -23,6 +23,8 @@ declare module '*.png' {
 declare const $COMMIT_HASH: string
 declare const $VERSION: string
 declare const $IS_DEV: boolean
+/** Renderer CSP plus dev-server additions, sent report-only in dev (electron.vite.config.mjs). */
+declare const $RENDERER_DEV_CSP: string
 declare const $LOG_LEVEL: string
 
 interface ImportMetaEnv {
