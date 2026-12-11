@@ -710,6 +710,8 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
     requestThornodeApi$((basePath) =>
       new TradeAccountApi(getThornodeAPIConfiguration(basePath)).tradeAccount(address).then((response) => {
         const data = response.data
+        // An address with no trade account comes back as null, not an empty list.
+        if (data == null) return []
         return Array.isArray(data) ? data : [data]
       })
     )

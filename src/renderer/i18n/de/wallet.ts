@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.connect': 'Verbinden',
   'wallet.action.deposit': 'Einzahlung',
   'wallet.action.saveBalancesJson': 'JSON-Guthaben speichern',
+  'wallet.assets.disableChain': '{chain} deaktivieren',
+  'wallet.assets.enableChain': '{chain} aktivieren',
+  'wallet.assets.editChain': '{chain} bearbeiten',
   'wallet.balance.total.poolAssets': 'Gesamtbilanz der Wallet-Assets',
   'wallet.balance.total.portfolio': 'Gesamtportfolio-Bilanz',
   'wallet.balance.total.poolAssets.info':
@@ -56,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Gesamtsaldo der Handelswerte',
   'wallet.balance.total.tradeAssets.info':
     'Gesamtsaldo der Handelswerte unter Verwendung von Pool-Daten von Thorchain. Pools sind die Quelle, um Preise bei THORChain zu bestimmen',
+  'wallet.balance.tradeAssets.empty': 'Kein Guthaben',
   'wallet.shares.total': 'Gesamtwert',
   'wallet.connect.instruction': 'Bitte verbinde Deine Wallet',
   'wallet.lock.label': 'Wallet sperren',

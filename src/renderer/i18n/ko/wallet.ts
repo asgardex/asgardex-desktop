@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.create': '생성',
   'wallet.action.deposit': '예치',
   'wallet.action.saveBalancesJson': 'JSON 잔액 저장',
+  'wallet.assets.disableChain': '{chain} 비활성화',
+  'wallet.assets.enableChain': '{chain} 활성화',
+  'wallet.assets.editChain': '{chain} 편집',
   'wallet.balance.total.poolAssets': '지갑 자산의 총 잔액',
   'wallet.balance.total.portfolio': '포트폴리오 총 잔액',
   'wallet.balance.total.poolAssets.info':
@@ -56,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': '거래 자산의 총 잔액',
   'wallet.balance.total.tradeAssets.info':
     'Thorchain의 풀 데이터를 사용한 거래 자산의 총 잔액. 풀은 THORChain에서 가격을 결정하는 기준입니다.',
+  'wallet.balance.tradeAssets.empty': '잔액 없음',
   'wallet.shares.total': '총 가치',
   'wallet.connect.instruction': '지갑을 연결해 주세요.',
   'wallet.lock.label': '지갑 잠금',
