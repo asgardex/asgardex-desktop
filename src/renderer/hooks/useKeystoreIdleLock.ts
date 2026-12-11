@@ -1,50 +1,40 @@
 import { useEffect } from 'react'
 
-import { option as O } from 'fp-ts'
 import { useObservableState } from 'observable-hooks'
+import { useDispatch } from 'react-redux'
 
 import { observableState } from '../helpers/stateHelper'
-import { keystoreService } from '../services/wallet/keystore'
 import {
-  createIdleLockController,
-  readKeystoreIdleLockEnabled,
-  writeKeystoreIdleLockEnabled
+  createIdlePrivateController,
+  readIdlePrivateEnabled,
+  writeIdlePrivateEnabled
 } from '../services/wallet/keystoreIdleLock'
-import { isKeystoreUnlocked } from '../services/wallet/types'
+import { actions } from '../store/app/slice'
 
-const { get$: keystoreIdleLockEnabled$, set: setIdleLockEnabledState } = observableState(readKeystoreIdleLockEnabled())
+const { get$: idlePrivateEnabled$, set: setIdlePrivateEnabledState } = observableState(readIdlePrivateEnabled())
 
-export { keystoreIdleLockEnabled$ }
+export { idlePrivateEnabled$ }
 
-export const setKeystoreIdleLockEnabled = (enabled: boolean) => {
-  writeKeystoreIdleLockEnabled(enabled)
-  setIdleLockEnabledState(enabled)
+export const setIdlePrivateEnabled = (enabled: boolean) => {
+  writeIdlePrivateEnabled(enabled)
+  setIdlePrivateEnabledState(enabled)
 }
 
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'] as const
 
 /**
- * Locks an unlocked keystore after a period with no pointer, key, or scroll activity.
- * The setting is on unless the user turns it off. Ledger and Vultisig are left alone.
+ * Turns on private mode after a period with no pointer, key, or scroll activity.
+ * The setting is on unless the user turns it off. Coming back does not turn private mode off.
  */
 export const useKeystoreIdleLock = () => {
-  const enabled = useObservableState(keystoreIdleLockEnabled$, readKeystoreIdleLockEnabled())
+  const enabled = useObservableState(idlePrivateEnabled$, readIdlePrivateEnabled())
+  const dispatch = useDispatch()
 
   useEffect(() => {
     if (!enabled) return
 
-    const controller = createIdleLockController(() => {
-      const state = keystoreService.keystoreState()
-      if (O.isSome(state) && isKeystoreUnlocked(state.value)) {
-        // Typed as void, implemented as async. Returning it lets a rejection settle here.
-        void Promise.resolve()
-          .then(() => keystoreService.lock())
-          .catch(() => undefined)
-      }
-    })
-
-    const subscription = keystoreService.keystoreState$.subscribe((state) => {
-      controller.notifyUnlocked(O.isSome(state) && isKeystoreUnlocked(state.value))
+    const controller = createIdlePrivateController(() => {
+      dispatch(actions.changePrivateData(true))
     })
 
     let lastMove = 0
@@ -61,10 +51,9 @@ export const useKeystoreIdleLock = () => {
 
     return () => {
       controller.stop()
-      subscription.unsubscribe()
       ACTIVITY_EVENTS.forEach((eventName) => window.removeEventListener(eventName, onActivity))
     }
-  }, [enabled])
+  }, [dispatch, enabled])
 
   return { enabled }
 }

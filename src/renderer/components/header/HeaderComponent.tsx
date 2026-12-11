@@ -35,6 +35,7 @@ import { HeaderLock } from './lock/'
 import { HeaderLockMobile } from './lock/HeaderLockMobile'
 import { HeaderNetStatus } from './netstatus'
 import { HeaderPriceSelector } from './price'
+import { HeaderPrivate } from './private'
 import { HeaderSettings } from './settings'
 import { HeaderStats } from './stats/HeaderStats'
 import { HeaderTheme } from './theme'
@@ -313,6 +314,7 @@ export const HeaderComponent = (props: Props): JSX.Element => {
             {renderHeaderNetStatus}
             <HeaderTheme isDesktopView={isDesktopView} />
             {renderHeaderCurrency}
+            <HeaderPrivate isDesktopView={isDesktopView} />
             <HeaderLock
               keystoreState={keystore}
               lockHandler={clickLockHandler}
@@ -345,6 +347,9 @@ export const HeaderComponent = (props: Props): JSX.Element => {
           </div>
           <div className="flex h-[60px] cursor-pointer items-center border-b border-solid border-bg2 transition-colors hover:bg-turquoise/10 dark:border-bg2d">
             <HeaderTheme isDesktopView={isDesktopView} />
+          </div>
+          <div className="flex h-[60px] cursor-pointer items-center border-b border-solid border-bg2 transition-colors hover:bg-turquoise/10 dark:border-bg2d">
+            <HeaderPrivate isDesktopView={isDesktopView} />
           </div>
           <div className="flex h-[60px] cursor-pointer items-center border-b border-solid border-bg2 transition-colors hover:bg-turquoise/10 dark:border-bg2d">
             <HeaderLockMobile

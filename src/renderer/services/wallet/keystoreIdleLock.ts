@@ -1,37 +1,37 @@
-export const KEYSTORE_IDLE_LOCK_MINUTES = 5
-export const KEYSTORE_IDLE_LOCK_MS = KEYSTORE_IDLE_LOCK_MINUTES * 60 * 1000
-export const KEYSTORE_IDLE_LOCK_STORAGE_KEY = 'asgdx-keystore-idle-lock'
+export const IDLE_PRIVATE_MINUTES = 10
+export const IDLE_PRIVATE_MS = IDLE_PRIVATE_MINUTES * 60 * 1000
+/** Kept so a choice saved by the earlier idle-lock switch still applies. */
+export const IDLE_PRIVATE_STORAGE_KEY = 'asgdx-keystore-idle-lock'
 
-export const readKeystoreIdleLockEnabled = (): boolean => {
+export const readIdlePrivateEnabled = (): boolean => {
   try {
-    return localStorage.getItem(KEYSTORE_IDLE_LOCK_STORAGE_KEY) !== 'false'
+    return localStorage.getItem(IDLE_PRIVATE_STORAGE_KEY) !== 'false'
   } catch {
     return true
   }
 }
 
-export const writeKeystoreIdleLockEnabled = (enabled: boolean): void => {
-  localStorage.setItem(KEYSTORE_IDLE_LOCK_STORAGE_KEY, enabled ? 'true' : 'false')
+export const writeIdlePrivateEnabled = (enabled: boolean): void => {
+  localStorage.setItem(IDLE_PRIVATE_STORAGE_KEY, enabled ? 'true' : 'false')
 }
 
-export type IdleLockController = {
+export type IdlePrivateController = {
   notifyActivity: () => void
-  notifyUnlocked: (unlocked: boolean) => void
   stop: () => void
 }
 
 /**
- * Arms a single timer while the keystore is unlocked. Activity restarts it.
- * The timer is cleared when the keystore locks or the controller stops.
+ * Arms a single timer. Activity restarts it. When it fires, the callback runs once
+ * until the next activity. `stop` clears the timer.
  */
-export const createIdleLockController = (
-  lock: () => void,
-  timeoutMs = KEYSTORE_IDLE_LOCK_MS,
+export const createIdlePrivateController = (
+  onIdle: () => void,
+  timeoutMs = IDLE_PRIVATE_MS,
   schedule: (fn: () => void, ms: number) => number = (fn, ms) => window.setTimeout(fn, ms) as unknown as number,
   cancel: (id: number) => void = (id) => window.clearTimeout(id)
-): IdleLockController => {
+): IdlePrivateController => {
   let timer: number | undefined
-  let unlocked = false
+  let running = true
 
   const clear = () => {
     if (timer !== undefined) cancel(timer)
@@ -40,24 +40,21 @@ export const createIdleLockController = (
 
   const arm = () => {
     clear()
-    if (!unlocked) return
+    if (!running) return
     timer = schedule(() => {
       timer = undefined
-      if (unlocked) lock()
+      if (running) onIdle()
     }, timeoutMs)
   }
 
+  arm()
+
   return {
     notifyActivity: () => {
-      if (unlocked) arm()
-    },
-    notifyUnlocked: (next) => {
-      unlocked = next
-      if (next) arm()
-      else clear()
+      if (running) arm()
     },
     stop: () => {
-      unlocked = false
+      running = false
       clear()
     }
   }

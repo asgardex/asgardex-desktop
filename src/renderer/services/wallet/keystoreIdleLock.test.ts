@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createIdleLockController, readKeystoreIdleLockEnabled, writeKeystoreIdleLockEnabled } from './keystoreIdleLock'
+import { createIdlePrivateController, readIdlePrivateEnabled, writeIdlePrivateEnabled } from './keystoreIdleLock'
 
 const fakeClock = () => {
   let queued: { fn: () => void; at: number } | undefined
@@ -23,48 +23,49 @@ const fakeClock = () => {
   return { schedule, cancel, advance }
 }
 
-describe('keystoreIdleLock', () => {
+describe('idlePrivate', () => {
   it('is on unless the stored value is false', () => {
     localStorage.removeItem('asgdx-keystore-idle-lock')
-    expect(readKeystoreIdleLockEnabled()).toBe(true)
+    expect(readIdlePrivateEnabled()).toBe(true)
 
-    writeKeystoreIdleLockEnabled(false)
-    expect(readKeystoreIdleLockEnabled()).toBe(false)
+    writeIdlePrivateEnabled(false)
+    expect(readIdlePrivateEnabled()).toBe(false)
 
-    writeKeystoreIdleLockEnabled(true)
-    expect(readKeystoreIdleLockEnabled()).toBe(true)
+    writeIdlePrivateEnabled(true)
+    expect(readIdlePrivateEnabled()).toBe(true)
   })
 
-  it('locks after the idle timeout and restarts the timer on activity', () => {
-    const lock = vi.fn()
+  it('hides after the idle timeout and restarts the timer on activity', () => {
+    const hide = vi.fn()
     const clock = fakeClock()
-    const controller = createIdleLockController(lock, 1000, clock.schedule, clock.cancel)
+    const controller = createIdlePrivateController(hide, 1000, clock.schedule, clock.cancel)
 
-    controller.notifyUnlocked(true)
     clock.advance(999)
-    expect(lock).not.toHaveBeenCalled()
+    expect(hide).not.toHaveBeenCalled()
 
     controller.notifyActivity()
     clock.advance(999)
-    expect(lock).not.toHaveBeenCalled()
+    expect(hide).not.toHaveBeenCalled()
 
     clock.advance(1)
-    expect(lock).toHaveBeenCalledOnce()
-  })
+    expect(hide).toHaveBeenCalledOnce()
 
-  it('does not lock while the keystore is locked', () => {
-    const lock = vi.fn()
-    const clock = fakeClock()
-    const controller = createIdleLockController(lock, 1000, clock.schedule, clock.cancel)
+    clock.advance(1000)
+    expect(hide).toHaveBeenCalledOnce()
 
-    controller.notifyUnlocked(false)
     controller.notifyActivity()
     clock.advance(1000)
-    expect(lock).not.toHaveBeenCalled()
+    expect(hide).toHaveBeenCalledTimes(2)
+  })
 
-    controller.notifyUnlocked(true)
-    controller.notifyUnlocked(false)
+  it('does not hide after it is stopped', () => {
+    const hide = vi.fn()
+    const clock = fakeClock()
+    const controller = createIdlePrivateController(hide, 1000, clock.schedule, clock.cancel)
+
+    controller.stop()
+    controller.notifyActivity()
     clock.advance(1000)
-    expect(lock).not.toHaveBeenCalled()
+    expect(hide).not.toHaveBeenCalled()
   })
 })
