@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import * as RD from '@devexperts/remote-data-ts'
 import { option as O } from 'fp-ts'
 import { useObservableState } from 'observable-hooks'
 
+import { useAppContext } from '../../contexts/AppContext'
 import { useMayachainContext } from '../../contexts/MayachainContext'
 import { useMidgardContext } from '../../contexts/MidgardContext'
 import { useMidgardMayaContext } from '../../contexts/MidgardMayaContext'
@@ -37,6 +39,14 @@ export const Header = (): JSX.Element => {
   const activeWallet = useObservableState(appWalletService.activeWallet$, O.none)
   const appWalletState = useObservableState(appWalletService.appWalletState$, O.none)
   const ledgerMode = isStandaloneLedgerMode(appWalletState)
+
+  // "Send from any wallet" follows the lock state: on while locked or without a wallet, off after
+  // unlocking. The user can still switch it in the wallet menu or on the Swap page.
+  const { anyWalletMode$, setAnyWalletMode } = useAppContext()
+  const anyWalletMode = useObservableState(anyWalletMode$, false)
+  useEffect(() => {
+    setAnyWalletMode(isLocked)
+  }, [isLocked, setAnyWalletMode])
 
   const { mimir$ } = useThorchainContext()
   const mimir = useObservableState(mimir$, RD.initial)
@@ -84,6 +94,8 @@ export const Header = (): JSX.Element => {
       activeWallet={activeWallet}
       ledgerMode={ledgerMode}
       selectWallet={appWalletService.selectWallet}
+      anyWalletMode={anyWalletMode}
+      setAnyWalletMode={setAnyWalletMode}
       pricePools={pricePools}
       setSelectedPricePool={setSelectedPricePool}
       runePrice={runePriceRD}

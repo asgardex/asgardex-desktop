@@ -1337,6 +1337,32 @@
             tags: ['api']
           },
           {
+            id: 'hook-memoless',
+            label: 'useMemoless',
+            layer: 'hooks',
+            path: 'src/renderer/hooks/useMemoless.ts',
+            tooltip:
+              '"Send from any wallet" (THORChain memoless): eligibility, fresh quote, registration, THORNode verification, deposit polling.',
+            tags: ['swap', 'thorchain', 'memoless']
+          },
+          {
+            id: 'svc-memoless',
+            label: 'Memoless Registrar Client',
+            layer: 'protocol',
+            path: 'src/renderer/services/thorchain/memoless.ts + helpers/memolessHelper.ts',
+            tooltip:
+              'Client for the hosted registrar (/assets, /register); registrations are verified on THORNode (memo, reference, limit, amount, expiry).',
+            tags: ['thorchain', 'memoless']
+          },
+          {
+            id: 'ext-memoless-registrar',
+            label: 'THORChain Memoless Registrar',
+            layer: 'external',
+            path: 'https://api.thorchain.org/memoless/api/v1',
+            tooltip: 'Signs and pays the RUNE MsgDeposit that registers a reference memo. Mainnet only.',
+            tags: ['api', 'memoless']
+          },
+          {
             id: 'ext-thornode',
             label: 'THORNode / MAYANode',
             layer: 'external',
@@ -1490,7 +1516,13 @@
           { id: 'e147', source: 'ui-sidebar', target: 'svc-mayachain', label: 'tx tracking' },
           { id: 'e148', source: 'ui-sidebar', target: 'svc-chainflip', label: 'tx tracking' },
           { id: 'e149', source: 'ui-sidebar', target: 'svc-oneclick', label: 'tx tracking' },
-          { id: 'e150', source: 'ui-sidebar', target: 'svc-app-wallet', label: 'wallet type' }
+          { id: 'e150', source: 'ui-sidebar', target: 'svc-app-wallet', label: 'wallet type' },
+          { id: 'e151', source: 'view-swap', target: 'hook-memoless', label: 'any-wallet deposit' },
+          { id: 'e152', source: 'hook-memoless', target: 'svc-memoless', label: 'register / verify' },
+          { id: 'e153', source: 'svc-memoless', target: 'ext-memoless-registrar', label: 'HTTP' },
+          { id: 'e154', source: 'hook-memoless', target: 'svc-thorchain', label: 'quote, reference memo check/poll' },
+          { id: 'e155', source: 'hook-memoless', target: 'hook-mimir-halt-thor', label: 'halt checks' },
+          { id: 'e156', source: 'view-swap', target: 'svc-thorchain', label: 'memoless tx tracking' }
         ],
 
         flows: [
@@ -1656,6 +1688,24 @@
             ]
           },
           {
+            id: 'flow-memoless-swap',
+            name: 'THORChain Memoless Swap (Send from any wallet)',
+            description: 'Walletless THORChain swap: register the memo under a reference, user sends the exact amount.',
+            category: 'swap',
+            steps: [
+              { order: 1, nodeId: 'view-swap', action: 'Any wallet selected (header, toggle, or locked)' },
+              { order: 2, nodeId: 'hook-memoless', action: 'isMemolessEligible (asset list, halts)' },
+              { order: 3, nodeId: 'hook-swap-quote', action: 'THORChain-only quote to recipient' },
+              { order: 4, nodeId: 'hook-memoless', action: 'Fresh quote for the rounded-down amount' },
+              { order: 5, nodeId: 'svc-memoless', action: 'POST /register memo' },
+              { order: 6, nodeId: 'ext-memoless-registrar', action: 'Signs REFERENCE MsgDeposit' },
+              { order: 7, nodeId: 'svc-thorchain', action: 'Stored memo + memo/check' },
+              { order: 8, nodeId: 'svc-memoless', action: 'verifyMemolessRegistration' },
+              { order: 9, nodeId: 'view-swap', action: 'Exact amount, vault address, QR, countdown' },
+              { order: 10, nodeId: 'svc-thorchain', action: 'Poll used_by_txs; transactionTracking' }
+            ]
+          },
+          {
             id: 'flow-lp-deposit',
             name: 'Symmetrical Liquidity Deposit',
             description: 'Add liquidity to THOR or MAYA pool.',
@@ -1773,6 +1823,7 @@
           'sendMax: true only for UTXO chains',
           'IPC handlers register only via createAppIpcMain (src/main/api/url.ts), which rejects any sender but the app page; a raw ipcMain import is blocked by ESLint',
           'Renderer CSP lives in electron.vite.config.mjs — a new remote script, eval, worker, frame, font or style source must be added there (dev only reports it, production silently blocks it). Network access (connect-src) is already open to any http(s)/ws(s) host so users can point at their own nodes, and images to any https host',
+          'Memoless registrar is untrusted — check the quote memo pays the entered recipient before registering, then verify memo, reference, price limit and amount → reference on THORNode before showing a deposit address',
           'Keep this map updated: after structural changes, edit asgardex-architecture.json then mirror DATA here — see docs/architecture/MAINTENANCE.md'
         ]
       }

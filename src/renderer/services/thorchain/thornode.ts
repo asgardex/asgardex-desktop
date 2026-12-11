@@ -17,6 +17,9 @@ import {
   TxStagesResponse,
   PoolsApi,
   Pool,
+  ReferenceMemoPreflightResponse,
+  ReferenceMemoResponse,
+  ReferenceMemosApi,
   RUNEPoolApi,
   RUNEProvider,
   TradeAccountApi,
@@ -741,6 +744,45 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
       RxOp.startWith(RD.pending)
     )
 
+  /**
+   * Reference memo (memoless swap) registered for `asset` + `reference`.
+   * One-shot: memoless verification needs a fresh read, not a cached stream.
+   */
+  const getReferenceMemo$ = (asset: string, reference: string): LiveData<Error, ReferenceMemoResponse> =>
+    requestThornodeApi$((basePath) =>
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new ReferenceMemosApi(getThornodeAPIConfiguration(basePath)).referenceMemo(asset, reference, undefined, {
+          timeout: HALT_REQUEST_TIMEOUT_MS
+        }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode referenceMemo request'
+      ).then((response: AxiosResponse<ReferenceMemoResponse>) => response.data)
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
+
+  /**
+   * Which reference `amount` (1e8 base units) resolves to for `asset`, and whether it is registered,
+   * expired or used up. This is THORNode's own amount → reference extraction, so it is the check
+   * that a deposit of `amount` will match the registration.
+   */
+  const checkReferenceMemo$ = (asset: string, amount: string): LiveData<Error, ReferenceMemoPreflightResponse> =>
+    requestThornodeApi$((basePath) =>
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new ReferenceMemosApi(getThornodeAPIConfiguration(basePath)).referenceMemoCheck(asset, amount, undefined, {
+          timeout: HALT_REQUEST_TIMEOUT_MS
+        }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode referenceMemoCheck request'
+      ).then((response: AxiosResponse<ReferenceMemoPreflightResponse>) => response.data)
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
+
   return {
     thornodeUrl$,
     reloadThornodeUrl,
@@ -772,6 +814,8 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
     getTcyClaim$,
     reloadTcyClaim,
     getTcyStaker$,
-    reloadTcyStaker
+    reloadTcyStaker,
+    getReferenceMemo$,
+    checkReferenceMemo$
   }
 }

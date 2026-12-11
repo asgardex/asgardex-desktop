@@ -42,13 +42,14 @@ export const createMimirLookup = (mimir: MimirValues, source: string) => {
 }
 
 /**
- * Keys of `/mimir` the app reads for halts (see `getThorchainMimirHalt` / `getMayachainMimirHalt`).
+ * Keys of `/mimir` the app reads for halts (see `getThorchainMimirHalt` / `getMayachainMimirHalt`,
+ * and `HALTMEMOLESS` / `BANKSENDENABLED` in `memolessHelper`, so a malformed value fails closed there).
  * Matched case-insensitively. Malformed halt values remain unknown for that key only; unrelated keys are dropped.
  */
 // PAUSELPDEPOSIT: gas (`-CHAIN-SYMBOL`) and token pools (`-CHAIN-SYMBOL-0X…`). Written without nested
 // quantifiers (`(-[A-Z0-9]+)+`) so eslint security/detect-unsafe-regex stays quiet; same match set.
 const HALT_RELEVANT_MIMIR_KEY =
-  /^(HALT[A-Z0-9]+(CHAIN|TRADING)|HALTCHAINGLOBAL|HALTTRADING|SOLVENCYHALT[A-Z0-9]+CHAIN|NODEPAUSECHAINGLOBAL|PAUSELP[A-Z0-9]*|PAUSELPDEPOSIT-[A-Z0-9]+-[A-Z0-9-]+)$/
+  /^(HALT[A-Z0-9]+(CHAIN|TRADING)|HALTCHAINGLOBAL|HALTTRADING|SOLVENCYHALT[A-Z0-9]+CHAIN|HALTMEMOLESS|BANKSENDENABLED|NODEPAUSECHAINGLOBAL|PAUSELP[A-Z0-9]*|PAUSELPDEPOSIT-[A-Z0-9]+-[A-Z0-9-]+)$/
 
 export const isHaltRelevantMimirKey = (key: string): boolean => HALT_RELEVANT_MIMIR_KEY.test(key.toUpperCase())
 

@@ -8,6 +8,8 @@ import { BorderButton } from '../button'
 export type NewsTickerProps = {
   messages: string[]
   onDismiss?: () => void
+  /** Called once the messages have scrolled through (not with reduced motion, which shows a static line). */
+  onComplete?: () => void
   className?: string
   /** Optional label shown in the left badge (default: ALERT). */
   badgeLabel?: string
@@ -15,14 +17,20 @@ export type NewsTickerProps = {
 
 const SEPARATOR = '◆'
 
-/** Seconds for one full loop — longer copy scrolls a bit longer so it stays readable. */
-const scrollDurationSec = (joinedLength: number): number => Math.min(90, Math.max(18, joinedLength * 0.07))
+/** Seconds for the pass — it crosses the empty viewport first, longer copy scrolls longer so it stays readable. */
+const scrollDurationSec = (joinedLength: number): number => Math.min(120, Math.max(24, joinedLength * 0.1))
 
 /**
- * Compact news-style marquee: messages scroll right → left in one strip.
+ * Compact news-style ticker: the messages scroll right → left once, then `onComplete` fires.
  * Pauses on hover; respects `prefers-reduced-motion`.
  */
-export const NewsTicker = ({ messages, onDismiss, className, badgeLabel = 'ALERT' }: NewsTickerProps): JSX.Element => {
+export const NewsTicker = ({
+  messages,
+  onDismiss,
+  onComplete,
+  className,
+  badgeLabel = 'ALERT'
+}: NewsTickerProps): JSX.Element => {
   const items = useMemo(() => messages.map((m) => m.trim()).filter(Boolean), [messages])
 
   const joined = useMemo(() => items.join(`   ${SEPARATOR}   `), [items])
@@ -62,22 +70,20 @@ export const NewsTicker = ({ messages, onDismiss, className, badgeLabel = 'ALERT
         <div className="flex h-full items-center overflow-hidden motion-reduce:hidden">
           <div
             className="news-ticker-track flex w-max items-center whitespace-nowrap group-hover:[animation-play-state:paused]"
-            style={{ animationDuration: `${durationSec}s` }}>
-            {/* Duplicate the strip for a seamless loop (translateX -50%) */}
-            {[0, 1].map((copy) => (
-              <span
-                key={copy}
-                className="inline-flex items-center px-6 font-main text-11 tracking-wide text-text0 uppercase dark:text-text0d">
-                {items.map((msg, idx) => (
-                  <span key={`${copy}-${idx}`} className="inline-flex items-center">
-                    <span>{msg}</span>
+            style={{ animationDuration: `${durationSec}s` }}
+            onAnimationEnd={onComplete}>
+            <span className="inline-flex items-center px-6 font-main text-11 tracking-wide text-text0 uppercase dark:text-text0d">
+              {items.map((msg, idx) => (
+                <span key={idx} className="inline-flex items-center">
+                  {idx > 0 && (
                     <span className="mx-4 text-warning0/70" aria-hidden>
                       {SEPARATOR}
                     </span>
-                  </span>
-                ))}
-              </span>
-            ))}
+                  )}
+                  <span>{msg}</span>
+                </span>
+              ))}
+            </span>
           </div>
         </div>
       </div>

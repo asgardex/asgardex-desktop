@@ -45,7 +45,42 @@ const swap: SwapMessages = {
   'swap.settings.subSwaps.auto': 'Auto Swap-Anzahl',
   'swap.destination.title': 'Ausgabeziel',
   'swap.destination.info': 'Die Swap-Ausgabe wird an diese Adresse gesendet. Überprüfe sie vor dem Signieren.',
-  'swap.destination.mismatch': 'Dies unterscheidet sich vom Empfänger, den du eingegeben hast ({recipient}). Fahre nur fort, wenn du dieses Ziel erkennst.'
+  'swap.destination.mismatch':
+    'Dies unterscheidet sich vom Empfänger, den du eingegeben hast ({recipient}). Fahre nur fort, wenn du dieses Ziel erkennst.',
+  'swap.memoless.toggle': 'Von beliebiger Wallet senden',
+  'swap.memoless.toggle.info': 'Keine Wallet-Verbindung nötig. Sende von einer beliebigen Wallet oder Börse.',
+  'swap.memoless.anyWallet': 'Beliebige Wallet',
+  'swap.memoless.unavailable':
+    'Nicht verfügbar für {source} → {target}. Wähle ein Gas-Asset wie BTC, ETH oder LTC zum Senden.',
+  'swap.memoless.recipient': '{asset} empfangen an',
+  'swap.memoless.info': 'Du erhältst eine Einzahlungsadresse und einen exakten {asset}-Betrag. Kein Memo nötig.',
+  'swap.memoless.precision':
+    'Der Betrag wird auf {decimals} Dezimalstellen abgerundet: die letzten Ziffern des Betrags identifizieren deinen Swap.',
+  'swap.memoless.getDepositAddress': 'Einzahlungsadresse anfordern',
+  'swap.memoless.registering': 'Einzahlung wird vorbereitet…',
+  'swap.memoless.sendExactly': 'Sende genau (auf {chain})',
+  'swap.memoless.toAddress': 'An diese Adresse',
+  'swap.memoless.expectedOutput': 'Erwartet:',
+  'swap.memoless.expiresIn': 'Läuft ab in {time}',
+  'swap.memoless.warning.exact':
+    'Sende genau {amount}. Ein anderer Betrag passt nicht zu deinem Swap und wird an die Absenderadresse zurückerstattet.',
+  'swap.memoless.warning.oneTx':
+    'Sende in einer einzigen Transaktion und stelle sicher, dass keine Gebühren vom Betrag abgezogen werden.',
+  'swap.memoless.warning.expiry':
+    'Die Einzahlung muss vor Ablauf des Timers bestätigt sein. Eine verspätete Einzahlung wird an die Absenderadresse zurückerstattet, die eine Börse dir eventuell nicht gutschreibt.',
+  'swap.memoless.warning.chain': 'Sende nur {asset} auf {chain}.',
+  'swap.memoless.warning.noMemo': 'Lass das Memo-Feld leer. Ein Memo ersetzt die Referenz und der Swap wird erstattet.',
+  'swap.memoless.waiting': 'Warte auf deine Einzahlung. Dies aktualisiert sich automatisch.',
+  'swap.memoless.received': 'Einzahlung erhalten. Dein Swap ist unterwegs.',
+  'swap.memoless.expired':
+    'Diese Einzahlungsadresse ist abgelaufen. Sende nicht mehr dorthin. Eine verspätete Einzahlung wird an die Absenderadresse zurückerstattet.',
+  'swap.memoless.newDeposit': 'Neue Einzahlung',
+  'swap.memoless.error.amount': 'Der Betrag ist zu klein für eine Einzahlung ohne Wallet.',
+  'swap.memoless.error.expired':
+    'Die Einzahlungsreferenz ist abgelaufen oder wurde bereits verwendet. Bitte versuche es erneut.',
+  'swap.memoless.error.verify':
+    'Die Einzahlung konnte auf THORChain nicht verifiziert werden. Sende keine Mittel. Bitte versuche es erneut.',
+  'swap.memoless.error.register': 'Einzahlungsadresse konnte nicht abgerufen werden: {error}'
 }
 
 export default swap

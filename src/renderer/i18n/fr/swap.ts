@@ -45,7 +45,43 @@ const swap: SwapMessages = {
   'swap.settings.subSwaps.auto': 'Nombre auto de swaps',
   'swap.destination.title': 'Destination de sortie',
   'swap.destination.info': 'La sortie du swap sera envoyée à cette adresse. Vérifiez-la avant de signer.',
-  'swap.destination.mismatch': 'Cela diffère du destinataire que vous avez entré ({recipient}). Continuez uniquement si vous reconnaissez cette destination.'
+  'swap.destination.mismatch':
+    'Cela diffère du destinataire que vous avez entré ({recipient}). Continuez uniquement si vous reconnaissez cette destination.',
+  'swap.memoless.toggle': "Envoyer depuis n'importe quel portefeuille",
+  'swap.memoless.toggle.info':
+    "Aucune connexion de portefeuille nécessaire. Envoyez depuis n'importe quel portefeuille ou exchange.",
+  'swap.memoless.anyWallet': "N'importe quel portefeuille",
+  'swap.memoless.unavailable':
+    'Non disponible pour {source} → {target}. Choisissez un actif de gas comme BTC, ETH ou LTC à envoyer.',
+  'swap.memoless.recipient': 'Recevoir {asset} à',
+  'swap.memoless.info':
+    'Vous obtiendrez une adresse de dépôt et un montant exact de {asset} à envoyer. Aucun mémo nécessaire.',
+  'swap.memoless.precision':
+    'Le montant est arrondi à {decimals} décimales : les derniers chiffres du montant identifient votre swap.',
+  'swap.memoless.getDepositAddress': 'Obtenir une adresse de dépôt',
+  'swap.memoless.registering': 'Préparation de votre dépôt…',
+  'swap.memoless.sendExactly': 'Envoyez exactement (sur {chain})',
+  'swap.memoless.toAddress': 'À cette adresse',
+  'swap.memoless.expectedOutput': 'Attendu :',
+  'swap.memoless.expiresIn': 'Expire dans {time}',
+  'swap.memoless.warning.exact':
+    "Envoyez exactement {amount}. Un autre montant ne correspond pas à votre swap et est remboursé à l'adresse d'envoi.",
+  'swap.memoless.warning.oneTx':
+    'Envoyez-le en une seule transaction et assurez-vous que les frais ne sont pas déduits du montant.',
+  'swap.memoless.warning.expiry':
+    "Le dépôt doit être confirmé avant la fin du minuteur. Un dépôt tardif est remboursé à l'adresse d'envoi, qu'un exchange pourrait ne pas vous recréditer.",
+  'swap.memoless.warning.chain': "N'envoyez que du {asset} sur {chain}.",
+  'swap.memoless.warning.noMemo': 'Laissez le champ mémo vide. Un mémo remplace la référence et le swap est remboursé.',
+  'swap.memoless.waiting': 'En attente de votre dépôt. Mise à jour automatique.',
+  'swap.memoless.received': 'Dépôt reçu. Votre swap est en cours.',
+  'swap.memoless.expired':
+    "Cette adresse de dépôt a expiré. N'y envoyez rien. Un dépôt tardif est remboursé à l'adresse d'envoi.",
+  'swap.memoless.newDeposit': 'Nouveau dépôt',
+  'swap.memoless.error.amount': 'Le montant est trop faible pour un dépôt sans portefeuille.',
+  'swap.memoless.error.expired': 'La référence du dépôt a expiré ou a déjà été utilisée. Veuillez réessayer.',
+  'swap.memoless.error.verify':
+    "Le dépôt n'a pas pu être vérifié sur THORChain. N'envoyez pas de fonds. Veuillez réessayer.",
+  'swap.memoless.error.register': "Impossible d'obtenir une adresse de dépôt : {error}"
 }
 
 export default swap

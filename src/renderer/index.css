@@ -253,20 +253,23 @@ body {
   animation: progress-wave 1.8s ease-in-out infinite;
 }
 
-/* Halt / Midgard news ticker — seamless right → left marquee */
+/* Halt / Midgard news ticker — one right → left pass. The track starts with a viewport-wide
+   left padding (text just off the right edge) and ends once its last message leaves on the left. */
 @keyframes news-ticker-scroll {
   from {
     transform: translateX(0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translateX(-100%);
   }
 }
 
 .news-ticker-track {
+  padding-left: 100%;
   animation-name: news-ticker-scroll;
   animation-timing-function: linear;
-  animation-iteration-count: infinite;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
