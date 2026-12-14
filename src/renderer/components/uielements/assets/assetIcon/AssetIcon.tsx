@@ -322,27 +322,24 @@ export const AssetIcon = ({ asset, size = 'small', className = '', network }: Pr
           : isSecured
             ? 'shadow-[0px_0px_15px_5px_rgba(178,36,236,0.8)]'
             : ''
-      const adjustment = hasBorder ? 2 * borders[size] : 0
-      const iconSize = sizes[size] - adjustment
       const overlaySize = sizes[size] * 0.4
 
       return (
         <div
-          className={clsx('relative rounded-full bg-cover bg-center', hasBorder && borderColor, shadowClass, className)}
+          className={clsx(
+            'relative shrink-0 rounded-full bg-cover bg-center',
+            hasBorder && borderColor,
+            shadowClass,
+            className
+          )}
           style={{
             width: `${sizes[size]}px`,
             height: `${sizes[size]}px`,
             ...(hasBorder && { borderWidth: borderWidth, borderStyle: 'solid' })
           }}>
-          <img
-            src={src}
-            alt=""
-            className="max-w-none rounded-full"
-            style={{
-              width: iconSize,
-              height: iconSize
-            }}
-          />
+          {/* Fill the space inside the border rather than a computed size: at a fractional zoom the
+              border snaps to whole pixels and a computed size left a gap on the right and bottom. */}
+          <img src={src} alt="" className="block size-full max-w-none rounded-full" />
           {overlayIconSrc && !asset.symbol.includes(asset.chain) && !isTrxAsset(asset) && (
             <img
               src={overlayIconSrc}
@@ -366,7 +363,7 @@ export const AssetIcon = ({ asset, size = 'small', className = '', network }: Pr
 
     return (
       <div
-        className={clsx('relative rounded-full bg-cover bg-center', hasBorder && borderColor, className)}
+        className={clsx('relative shrink-0 rounded-full bg-cover bg-center', hasBorder && borderColor, className)}
         style={{
           width: `${sizes[size]}px`,
           height: `${sizes[size]}px`,
@@ -384,22 +381,18 @@ export const AssetIcon = ({ asset, size = 'small', className = '', network }: Pr
     const hasBorder = isSynth || isTrade
     const borderWidth = hasBorder ? borders[size] : 0
     const borderColor = isSynth ? 'border-turquoise' : isTrade ? 'border-turquoise' : ''
-    const adjustment = hasBorder ? 2 * borders[size] : 0
-    const iconSize = sizes[size] - adjustment
 
     return (
       <div
-        className={clsx('relative rounded-full bg-cover bg-center', hasBorder && borderColor, className)}
+        className={clsx('relative shrink-0 rounded-full bg-cover bg-center', hasBorder && borderColor, className)}
         style={{
           width: `${sizes[size]}px`,
           height: `${sizes[size]}px`,
           ...(hasBorder && { borderWidth: `${borderWidth}px`, borderStyle: 'solid' })
         }}>
         <div
-          className="top-0 left-0 flex items-center justify-center rounded-full text-text3 dark:text-text3d"
+          className="flex size-full items-center justify-center rounded-full text-text3 dark:text-text3d"
           style={{
-            width: `${iconSize}px`,
-            height: `${iconSize}px`,
             fontSize: `${fontSizes[size]}px`,
             backgroundImage
           }}>
