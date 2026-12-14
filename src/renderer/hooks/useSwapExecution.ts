@@ -298,7 +298,9 @@ export const useSwapExecution = ({
           walletAccount: finalWalletAccount,
           walletIndex: finalWalletIndex,
           hdMode: finalHDMode,
-          sendMax: isSourceMaxSweep ? isSendMax : undefined
+          // OneClick swaps exactly the quoted amount and keeps any surplus, so never sweep the wallet:
+          // send the quoted amount and let the rest come back as change.
+          sendMax: isSourceMaxSweep && quoteSwap.protocol !== 'OneClick' ? isSendMax : undefined
         })
       })
     )
