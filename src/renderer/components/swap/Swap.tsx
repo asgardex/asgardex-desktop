@@ -250,8 +250,12 @@ export const Swap = ({
     sourceAsset,
     sourceAssetDecimal,
     targetAsset,
+    // Memoless pays out on the target chain: plain assets only, so a secured, synth or trade target
+    // still selected from wallet mode is not eligible (the target list in this mode does not offer them)
     isThorchainRoute:
-      isTCSupportedAsset(sourceAsset, poolDetailsThor) && isTCSupportedAsset(targetAsset, poolDetailsThor)
+      isTCSupportedAsset(sourceAsset, poolDetailsThor) &&
+      isTCSupportedAsset(targetAsset, poolDetailsThor) &&
+      (targetAsset.type === AssetType.NATIVE || targetAsset.type === AssetType.TOKEN)
   })
   // Shared with the header wallet menu; follows the lock state (see Header)
   const { anyWalletMode$, setAnyWalletMode } = useAppContext()
@@ -1367,7 +1371,9 @@ export const Swap = ({
   const selectableSourceAssets: AnyAsset[] = useMemo(
     () =>
       FP.pipe(
-        memolessMode
+        // Follow the "any wallet" selection, not eligibility: with an unsupported source selected,
+        // `memolessMode` is off, and without a wallet the balances would leave nothing to pick instead.
+        anyWalletSelected
           ? poolAssets.filter((asset) => isMemolessSourceAsset(asset, memolessAssets))
           : allBalances.map(({ asset }) => asset),
         A.filter((asset) => !eqAsset.equals(asset, targetAsset)),
@@ -1383,7 +1389,7 @@ export const Swap = ({
         (assets) => unionAssets(assets)(assets)
       ),
     [
-      memolessMode,
+      anyWalletSelected,
       poolAssets,
       memolessAssets,
       allBalances,
@@ -1398,35 +1404,49 @@ export const Swap = ({
   /**
    * Selectable target assets to swap to.
    */
-  const selectableTargetAssets = useMemo(
-    (): AnyAsset[] =>
-      FP.pipe(
+  const selectableTargetAssets = useMemo((): AnyAsset[] => {
+    // "Send from any wallet" swaps only on THORChain and pays out to an address on the target chain:
+    // offer THORChain pool assets only (no Maya/Chainflip/NEAR Intents routes, no secured or synth variants).
+    if (anyWalletSelected) {
+      return FP.pipe(
         poolAssets,
-        A.filter((asset) => {
-          if (isTCSupportedAsset(sourceAsset, poolDetailsThor) && isTCSupportedAsset(asset, poolDetailsThor))
-            return true
-          if (isMayaSupportedAsset(sourceAsset, poolDetailsMaya) && isMayaSupportedAsset(asset, poolDetailsMaya))
-            return true
-          if (isOneClickSupportedAsset(asset) && isOneClickSupportedAsset(sourceAsset)) return true
-          if (isChainflipSupportedAssetSync(asset) && isChainflipSupportedAssetSync(sourceAsset)) return true
-          return false
-        }),
-        A.chain((asset) => {
-          if (isRuneNativeAsset(asset) || isCacaoAsset(asset)) return [asset]
-          const assets: AnyAsset[] = [asset]
-          if (isTCSupportedAsset(asset, poolDetailsThor) && isTCSupportedAsset(sourceAsset, poolDetailsThor)) {
-            assets.push({ ...asset, type: AssetType.SECURED } as SecuredAsset)
-          }
-          if (isMayaSupportedAsset(asset, poolDetailsMaya) && isMayaSupportedAsset(sourceAsset, poolDetailsMaya)) {
-            assets.push({ ...asset, type: AssetType.SYNTH, synth: true } as SynthAsset)
-          }
-          return assets
-        }),
-        A.filter((asset) => !eqAsset.equals(asset, sourceAsset)),
+        A.filter((asset) => isTCSupportedAsset(asset, poolDetailsThor) && !eqAsset.equals(asset, sourceAsset)),
         (assets) => unionAssets(assets)(assets)
-      ),
-    [isChainflipSupportedAssetSync, isOneClickSupportedAsset, poolAssets, poolDetailsMaya, poolDetailsThor, sourceAsset]
-  )
+      )
+    }
+    return FP.pipe(
+      poolAssets,
+      A.filter((asset) => {
+        if (isTCSupportedAsset(sourceAsset, poolDetailsThor) && isTCSupportedAsset(asset, poolDetailsThor)) return true
+        if (isMayaSupportedAsset(sourceAsset, poolDetailsMaya) && isMayaSupportedAsset(asset, poolDetailsMaya))
+          return true
+        if (isOneClickSupportedAsset(asset) && isOneClickSupportedAsset(sourceAsset)) return true
+        if (isChainflipSupportedAssetSync(asset) && isChainflipSupportedAssetSync(sourceAsset)) return true
+        return false
+      }),
+      A.chain((asset) => {
+        if (isRuneNativeAsset(asset) || isCacaoAsset(asset)) return [asset]
+        const assets: AnyAsset[] = [asset]
+        if (isTCSupportedAsset(asset, poolDetailsThor) && isTCSupportedAsset(sourceAsset, poolDetailsThor)) {
+          assets.push({ ...asset, type: AssetType.SECURED } as SecuredAsset)
+        }
+        if (isMayaSupportedAsset(asset, poolDetailsMaya) && isMayaSupportedAsset(sourceAsset, poolDetailsMaya)) {
+          assets.push({ ...asset, type: AssetType.SYNTH, synth: true } as SynthAsset)
+        }
+        return assets
+      }),
+      A.filter((asset) => !eqAsset.equals(asset, sourceAsset)),
+      (assets) => unionAssets(assets)(assets)
+    )
+  }, [
+    anyWalletSelected,
+    isChainflipSupportedAssetSync,
+    isOneClickSupportedAsset,
+    poolAssets,
+    poolDetailsMaya,
+    poolDetailsThor,
+    sourceAsset
+  ])
 
   // Get vault type and encryption status for Vultisig wallets
   const vaultType: VaultType = useMemo(() => {

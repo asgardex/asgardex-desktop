@@ -33,6 +33,7 @@ import {
   isBankSendDisabled,
   isMemolessEligible,
   isMemoForDestination,
+  isActiveVaultAddress,
   isMemolessHalted,
   verifyMemolessRegistration
 } from '../helpers/memolessHelper'
@@ -46,7 +47,7 @@ const logger = createScopedLogger('useMemoless')
 export const MEMOLESS_REFERENCE_LENGTH = 5
 /** How often an open deposit is checked for an incoming transaction */
 const DEPOSIT_POLL_MS = 30_000
-const THORNODE_RETRIES = 4
+const THORNODE_RETRIES = 6
 const THORNODE_RETRY_DELAY_MS = 2_000
 
 export type MemolessDepositError =
@@ -97,18 +98,42 @@ const settled = <A>(ld$: LiveData<Error, A>): Promise<A> =>
     )
   )
 
-/** A registration can take a moment to show up on the THORNode the app reads. */
-const withRetry = async <A>(request: () => Promise<A>): Promise<A> => {
+/**
+ * A registration can take a moment to show up on the THORNode the app reads: the registrar answers once its
+ * block is committed, but a load-balanced gateway can route a read to a node a block or two behind, which
+ * answers successfully with "not registered". So retry on errors and while `isReady` is false; the last
+ * attempt's result is returned as is, and verification rejects it if it still is not there.
+ */
+const withRetry = async <A>(request: () => Promise<A>, isReady: (value: A) => boolean = () => true): Promise<A> => {
   let lastError: unknown
   for (let attempt = 0; attempt < THORNODE_RETRIES; attempt++) {
+    const isLast = attempt === THORNODE_RETRIES - 1
     try {
-      return await request()
+      const value = await request()
+      if (isReady(value) || isLast) return value
     } catch (e) {
       lastError = e
-      await new Promise((resolve) => setTimeout(resolve, THORNODE_RETRY_DELAY_MS))
+      if (isLast) break
     }
+    await new Promise((resolve) => setTimeout(resolve, THORNODE_RETRY_DELAY_MS))
   }
   throw lastError
+}
+
+/**
+ * When the deposit instructions are hidden: the quote's expiry (about 15 minutes, as for a wallet swap),
+ * or the reference's own expiry if that comes first. The price limit and the vault come from the quote,
+ * so a short window keeps both current: a vault rotation cannot retire the vault while it is shown.
+ * The reference itself stays live on THORChain until its expiry height, and the watcher follows it until then.
+ */
+const depositExpiresAt = (quoteExpiry: Date | undefined, blocksRemaining: number): Date => {
+  const referenceExpiry = Date.now() + blocksRemaining * THORCHAIN_BLOCK_TIME_SECONDS * 1000
+  const quoteExpiryMs = quoteExpiry?.getTime()
+  return new Date(
+    quoteExpiryMs !== undefined && Number.isFinite(quoteExpiryMs) && quoteExpiryMs > Date.now()
+      ? Math.min(quoteExpiryMs, referenceExpiry)
+      : referenceExpiry
+  )
 }
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e))
@@ -127,8 +152,14 @@ export const useMemoless = ({
   targetAsset,
   isThorchainRoute
 }: UseMemolessParams) => {
-  const { mimir$, thorchainLastblockState$, inboundAddressesShared$, getReferenceMemo$, checkReferenceMemo$ } =
-    useThorchainContext()
+  const {
+    mimir$,
+    thorchainLastblockState$,
+    inboundAddressesShared$,
+    getReferenceMemo$,
+    checkReferenceMemo$,
+    getActiveVaultAddresses$
+  } = useThorchainContext()
   const { thorchainQuery } = useThorchainQueryContext()
 
   const isMainnet = network === Network.Mainnet
@@ -260,6 +291,7 @@ export const useMemoless = ({
         return fail({ kind: 'quote', message: quote.txEstimate.errors.join(', ') || 'No quote' })
       }
       if (!isMemoForDestination(quote.memo, destinationAddress)) {
+        logger.warn('registration rejected', { reason: 'destination_mismatch', memo: quote.memo, destinationAddress })
         return fail({ kind: 'verify', reason: 'destination_mismatch' })
       }
 
@@ -275,12 +307,22 @@ export const useMemoless = ({
       if (!amountThorBase) return fail({ kind: 'verify', reason: 'invalid_amount' })
 
       try {
-        const [stored, check] = await withRetry(() =>
-          Promise.all([
-            settled(getReferenceMemo$(asset, registration.reference)),
-            settled(checkReferenceMemo$(asset, amountThorBase))
-          ])
-        )
+        // The vault list (large, and not affected by the registration) is read once; only the memo reads retry
+        const [[stored, check], activeVaults] = await Promise.all([
+          withRetry(
+            () =>
+              Promise.all([
+                settled(getReferenceMemo$(asset, registration.reference)),
+                settled(checkReferenceMemo$(asset, amountThorBase))
+              ]),
+            // Both reads must already see the registration (a lagging node returns an empty memo)
+            ([storedMemo, checkedMemo]) => !!storedMemo.memo && !!checkedMemo.memo
+          ),
+          // THORChain sources go to the module address, not a vault
+          sourceAsset.chain === THORChain
+            ? Promise.resolve<string[]>([])
+            : withRetry(() => settled(getActiveVaultAddresses$(sourceAsset.chain)))
+        ])
         if (!isCurrent()) return
         const height = Math.max(lastHeightRef.current, Number(registration.height) || 0)
         const verified = verifyMemolessRegistration({
@@ -304,12 +346,19 @@ export const useMemoless = ({
         // THORChain assets go to the thorchain module (a quote has no vault for them); others to the quoted vault
         const inboundAddress = sourceAsset.chain === THORChain ? THORCHAIN_MODULE_ADDRESS : quote.toAddress
         if (!inboundAddress) return fail({ kind: 'quote', message: 'No inbound address' })
+        // The vault comes from the quote and no other check reads it: it must be one of the chain's
+        // active asgard vaults (read fresh: the published inbound address moves during a churn),
+        // or a deposit could be sent somewhere that never swaps it.
+        if (sourceAsset.chain !== THORChain && !isActiveVaultAddress(inboundAddress, activeVaults)) {
+          logger.warn('registration rejected', { reason: 'vault_mismatch', quoteVault: inboundAddress, activeVaults })
+          return fail({ kind: 'verify', reason: 'vault_mismatch' })
+        }
         setDepositRD(
           RD.success({
             ...deposit,
             inboundAddress,
             expectedOutput: quote.txEstimate.netOutput,
-            expiresAt: new Date(Date.now() + deposit.blocksRemaining * THORCHAIN_BLOCK_TIME_SECONDS * 1000)
+            expiresAt: depositExpiresAt(quote.expiry, deposit.blocksRemaining)
           })
         )
       } catch (e) {
@@ -324,7 +373,8 @@ export const useMemoless = ({
       thorchainQuery,
       network,
       getReferenceMemo$,
-      checkReferenceMemo$
+      checkReferenceMemo$,
+      getActiveVaultAddresses$
     ]
   )
 
@@ -333,21 +383,27 @@ export const useMemoless = ({
   useEffect(() => {
     if (!deposit) return
     let stopped = false
-    const poll = async () => {
+    const poll = async (): Promise<boolean> => {
       try {
         const stored = await settled(getReferenceMemo$(deposit.asset, deposit.reference))
-        if (stopped) return
+        if (stopped) return true
         const txHash = stored.used_by_txs?.[0]
         if (txHash) {
           setDepositStatus({ status: 'received', txHash })
           return true
         }
       } catch (e) {
+        // A reset or replaced deposit must not be marked expired by a read that was still in flight
+        if (stopped) return true
         // A missing reference after expiry is expected; anything else is retried on the next tick
         logger.debug('deposit poll failed', errorText(e))
       }
-      if (Date.now() >= deposit.expiresAt.getTime()) {
-        setDepositStatus({ status: 'expired' })
+      // The display expiry (see `depositExpiresAt`) is handled by the timer below. THORChain expires the
+      // reference by block height, usually long after: keep watching for a late inbound tx until then.
+      const height = lastHeightRef.current
+      if (height > 0 && height >= deposit.expiresAtHeight) {
+        // Faster blocks than assumed: the chain expired it before the countdown ran out
+        setDepositStatus((current) => (current.status === 'expired' ? current : { status: 'expired' }))
         return true
       }
       return false
@@ -358,9 +414,15 @@ export const useMemoless = ({
         RxOp.takeWhile((done) => !done)
       )
       .subscribe()
+    // Hide the send instructions as soon as the countdown ends, not at the next poll
+    const expireTimer = setTimeout(
+      () => setDepositStatus((current) => (current.status === 'waiting' ? { status: 'expired' } : current)),
+      Math.max(0, deposit.expiresAt.getTime() - Date.now())
+    )
     return () => {
       stopped = true
       subscription.unsubscribe()
+      clearTimeout(expireTimer)
     }
   }, [deposit, getReferenceMemo$])
 

@@ -13,6 +13,7 @@ import {
   getSwapMemoLimit,
   isBankSendDisabled,
   isMemoForDestination,
+  isActiveVaultAddress,
   isMemolessEligible,
   isMemolessHalted,
   isMemolessSourceAsset,
@@ -97,6 +98,11 @@ describe('helpers/memolessHelper', () => {
       expect(isMemolessHalted({ HALTMEMOLESS: 200 }, 0)).toBe(true)
       expect(isMemolessHalted(parseMimir({ HALTMEMOLESS: 'yes' }), 100)).toBe(true)
     })
+    it('reads the key in any casing', () => {
+      expect(isMemolessHalted({ HaltMemoless: 1 }, 100)).toBe(true)
+      expect(isMemolessHalted(parseMimir({ HaltMemoless: 'yes' }), 100)).toBe(true)
+      expect(isMemolessHalted({ HaltMemoless: 0 }, 100)).toBe(false)
+    })
   })
 
   describe('isMemolessSourceAsset', () => {
@@ -141,6 +147,25 @@ describe('helpers/memolessHelper', () => {
     })
   })
 
+  describe('isActiveVaultAddress', () => {
+    // Two active LTC vaults during a churn: a quote may name either
+    const vaults = ['ltc1q270tdrdl3p6utzd9chstx5dvnk0q3v2a4ek4qz', 'ltc1qf4ahcw020s5032hraf4nnv5m4m3fsdv34zwm53']
+    it('accepts any active vault', () => {
+      expect(isActiveVaultAddress('ltc1q270tdrdl3p6utzd9chstx5dvnk0q3v2a4ek4qz', vaults)).toBe(true)
+      expect(isActiveVaultAddress('ltc1qf4ahcw020s5032hraf4nnv5m4m3fsdv34zwm53', vaults)).toBe(true)
+      expect(
+        isActiveVaultAddress('0x52908400098527886E0F7030069857D2E4169EE7', [
+          '0x52908400098527886e0f7030069857d2e4169ee7'
+        ])
+      ).toBe(true)
+    })
+    it('rejects any other address, or no known vaults', () => {
+      // A retiring vault is not in the active list
+      expect(isActiveVaultAddress('ltc1qjkmshg5uld03h0ys32f6h2v2x5f0d25rty97gc', vaults)).toBe(false)
+      expect(isActiveVaultAddress('ltc1q270tdrdl3p6utzd9chstx5dvnk0q3v2a4ek4qz', [])).toBe(false)
+    })
+  })
+
   describe('isBankSendDisabled', () => {
     it('treats an unset key as enabled (protocol default)', () => {
       expect(isBankSendDisabled({})).toBe(false)
@@ -152,6 +177,11 @@ describe('helpers/memolessHelper', () => {
     })
     it('fails closed on a malformed value', () => {
       expect(isBankSendDisabled({ BANKSENDENABLED: NaN })).toBe(true)
+    })
+    it('reads the key in any casing', () => {
+      expect(isBankSendDisabled({ BankSendEnabled: 0 })).toBe(true)
+      expect(isBankSendDisabled(parseMimir({ BankSendEnabled: 'yes' }))).toBe(true)
+      expect(isBankSendDisabled({ BankSendEnabled: 1 })).toBe(false)
     })
     it('fails closed on a malformed value parsed from /mimir', () => {
       expect(isBankSendDisabled(parseMimir({ BANKSENDENABLED: 'yes' }))).toBe(true)

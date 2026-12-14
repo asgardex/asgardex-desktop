@@ -10,6 +10,7 @@ import { MemolessAsset, MemolessRegistration } from '../services/thorchain/memol
 import { Mimir } from '../services/thorchain/types'
 import { THORCHAIN_DECIMAL, isChainAsset } from './assetHelper'
 import { parseSwapMemoDestination, swapDestinationMatches } from './memoHelper'
+import { createMimirLookup } from './mimirLookup'
 
 /** Mimir key that switches memoless transactions off (`HaltMemoless`). */
 export const MEMOLESS_HALT_MIMIR_KEY = 'HALTMEMOLESS'
@@ -22,7 +23,8 @@ export const THORCHAIN_BLOCK_TIME_SECONDS = 6
  * Fails closed: a malformed value (NaN from `parseMimir`) counts as halted.
  */
 export const isMemolessHalted = (mimir: Mimir, lastHeight: number): boolean =>
-  getMimirStatus(mimir[MEMOLESS_HALT_MIMIR_KEY] ?? 0, lastHeight, true)
+  // Case-insensitive like the other halt reads: any spelling of the key that is active (or malformed) halts
+  createMimirLookup(mimir, 'THORNode')(MEMOLESS_HALT_MIMIR_KEY).some((value) => getMimirStatus(value, lastHeight, true))
 
 /**
  * `thorchain` module account. A plain bank send (`MsgSend`) without memo to it is a memoless native
@@ -38,10 +40,9 @@ export const BANK_SEND_ENABLED_MIMIR_KEY = 'BANKSENDENABLED'
  * Native memoless deposits need bank sends. Unset means the protocol default (enabled).
  * Fails closed: a malformed value (NaN from `parseMimir`) counts as disabled.
  */
-export const isBankSendDisabled = (mimir: Mimir): boolean => {
-  const value = mimir[BANK_SEND_ENABLED_MIMIR_KEY]
-  return value !== undefined && !(value > 0)
-}
+export const isBankSendDisabled = (mimir: Mimir): boolean =>
+  // Case-insensitive: any spelling of the key that is not a positive number disables
+  createMimirLookup(mimir, 'THORNode')(BANK_SEND_ENABLED_MIMIR_KEY).some((value) => !(value > 0))
 
 /**
  * THORChain assets as memoless sources. Off: the hosted registrar lists THOR.RUNE as available and
@@ -145,6 +146,7 @@ export type MemolessDeposit = {
 
 export type MemolessVerifyError =
   | 'destination_mismatch'
+  | 'vault_mismatch'
   | 'asset_mismatch'
   | 'memo_mismatch'
   | 'reference_mismatch'
@@ -165,6 +167,13 @@ export const isMemoForDestination = (memo: string, destination: string): boolean
     parseSwapMemoDestination(memo),
     O.exists((memoDestination) => swapDestinationMatches(memoDestination, destination))
   )
+
+/**
+ * The deposit address must be one of the source chain's active asgard vaults (from THORNode `vaults/asgard`).
+ * Not the single published inbound address: a quote can name any active vault, and that address moves during a churn.
+ */
+export const isActiveVaultAddress = (address: string, activeVaultAddresses: ReadonlyArray<string>): boolean =>
+  activeVaultAddresses.some((vaultAddress) => swapDestinationMatches(vaultAddress, address))
 
 export type MemolessVerifyParams = {
   /** THORChain asset string the user sends, e.g. `BTC.BTC` */

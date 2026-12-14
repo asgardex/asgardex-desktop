@@ -69,15 +69,17 @@ const swap: SwapMessages = {
   'swap.memoless.warning.oneTx':
     'Envíalo en una sola transacción y asegúrate de que las comisiones no se descuenten del monto.',
   'swap.memoless.warning.expiry':
-    'El depósito debe confirmarse antes de que termine el temporizador. Un depósito tardío se reembolsa a la dirección de envío, que un exchange podría no acreditarte.',
+    'Envía antes de que termine el temporizador. Después, el precio ya no está garantizado y un depósito tardío puede reembolsarse a la dirección de envío, que un exchange podría no acreditarte.',
   'swap.memoless.warning.chain': 'Envía solo {asset} en {chain}.',
   'swap.memoless.warning.noMemo':
     'Deja vacío el campo de memo. Un memo reemplaza la referencia y el swap se reembolsa.',
   'swap.memoless.waiting': 'Esperando tu depósito. Se actualiza automáticamente.',
   'swap.memoless.received': 'Depósito recibido. Tu swap está en camino.',
   'swap.memoless.expired':
-    'Esta dirección de depósito ha expirado. No envíes fondos a ella. Un depósito tardío se reembolsa a la dirección de envío.',
+    'Esta dirección de depósito ha expirado. No envíes fondos a ella. Un depósito tardío puede reembolsarse a la dirección de envío.',
   'swap.memoless.newDeposit': 'Nuevo depósito',
+  'swap.memoless.cancelInfo':
+    'Cancela solo si aún no has enviado nada. Un depósito ya enviado se intercambia igualmente, pero esta pantalla deja de seguirlo.',
   'swap.memoless.error.amount': 'El monto es demasiado pequeño para un depósito sin billetera.',
   'swap.memoless.error.expired': 'La referencia del depósito expiró o ya fue usada. Inténtalo de nuevo.',
   'swap.memoless.error.verify': 'No se pudo verificar el depósito en THORChain. No envíes fondos. Inténtalo de nuevo.',

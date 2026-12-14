@@ -27,6 +27,8 @@ import {
   TCYClaimersApi,
   TCYStakersApi,
   TCYStaker,
+  VaultsApi,
+  VaultsResponse,
   VersionResponse
 } from '@xchainjs/xchain-thornode'
 import {
@@ -785,6 +787,30 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
       RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
     )
 
+  /**
+   * Addresses of every active asgard vault on `chain`. One-shot, like the memo reads above.
+   * A quote may name any active vault, and during a churn the published inbound address moves,
+   * so a single cached inbound address is not enough to check a quoted vault against.
+   */
+  const getActiveVaultAddresses$ = (chain: string): LiveData<Error, string[]> =>
+    requestThornodeApi$((basePath) =>
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new VaultsApi(getThornodeAPIConfiguration(basePath)).asgard(undefined, { timeout: HALT_REQUEST_TIMEOUT_MS }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode asgard vaults request'
+      ).then((response: AxiosResponse<VaultsResponse>) =>
+        response.data
+          .filter((vault) => vault.status === 'ActiveVault')
+          .flatMap((vault) => vault.addresses)
+          .filter((vaultAddress) => vaultAddress.chain === chain && !!vaultAddress.address)
+          .map((vaultAddress) => vaultAddress.address)
+      )
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
+
   return {
     thornodeUrl$,
     reloadThornodeUrl,
@@ -818,6 +844,7 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
     getTcyStaker$,
     reloadTcyStaker,
     getReferenceMemo$,
-    checkReferenceMemo$
+    checkReferenceMemo$,
+    getActiveVaultAddresses$
   }
 }

@@ -69,14 +69,16 @@ const swap: SwapMessages = {
   'swap.memoless.warning.oneTx':
     'Envoyez-le en une seule transaction et assurez-vous que les frais ne sont pas déduits du montant.',
   'swap.memoless.warning.expiry':
-    "Le dépôt doit être confirmé avant la fin du minuteur. Un dépôt tardif est remboursé à l'adresse d'envoi, qu'un exchange pourrait ne pas vous recréditer.",
+    "Envoyez avant la fin du minuteur. Ensuite, le prix n'est plus garanti et un dépôt tardif peut être remboursé à l'adresse d'envoi, qu'un exchange pourrait ne pas vous recréditer.",
   'swap.memoless.warning.chain': "N'envoyez que du {asset} sur {chain}.",
   'swap.memoless.warning.noMemo': 'Laissez le champ mémo vide. Un mémo remplace la référence et le swap est remboursé.',
   'swap.memoless.waiting': 'En attente de votre dépôt. Mise à jour automatique.',
   'swap.memoless.received': 'Dépôt reçu. Votre swap est en cours.',
   'swap.memoless.expired':
-    "Cette adresse de dépôt a expiré. N'y envoyez rien. Un dépôt tardif est remboursé à l'adresse d'envoi.",
+    "Cette adresse de dépôt a expiré. N'y envoyez rien. Un dépôt tardif peut être remboursé à l'adresse d'envoi.",
   'swap.memoless.newDeposit': 'Nouveau dépôt',
+  'swap.memoless.cancelInfo':
+    "N'annulez que si vous n'avez encore rien envoyé. Un dépôt déjà envoyé est quand même échangé, mais cet écran ne le suit plus.",
   'swap.memoless.error.amount': 'Le montant est trop faible pour un dépôt sans portefeuille.',
   'swap.memoless.error.expired': 'La référence du dépôt a expiré ou a déjà été utilisée. Veuillez réessayer.',
   'swap.memoless.error.verify':

@@ -203,11 +203,23 @@ export const MemolessDepositSection: React.FC<Props> = ({
             </div>
           </>
         )}
-        <div className="flex justify-center">
-          <FlatButton size="normal" color="primary" onClick={onReset}>
-            {intl.formatMessage({ id: 'swap.memoless.newDeposit' })}
-          </FlatButton>
-        </div>
+        {depositStatus.status === 'waiting' ? (
+          // Back to the form to change the amount, assets or recipient
+          <div className="flex flex-col items-center gap-2">
+            <FlatButton size="normal" color="primary" onClick={onReset}>
+              {intl.formatMessage({ id: 'common.cancel' })}
+            </FlatButton>
+            <div className="text-center text-[12px] text-text2 dark:text-text2d">
+              {intl.formatMessage({ id: 'swap.memoless.cancelInfo' })}
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-center">
+            <FlatButton size="normal" color="primary" onClick={onReset}>
+              {intl.formatMessage({ id: 'swap.memoless.newDeposit' })}
+            </FlatButton>
+          </div>
+        )}
       </div>
     )
   }

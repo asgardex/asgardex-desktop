@@ -67,14 +67,16 @@ const swap: SwapMessages = {
   'swap.memoless.warning.oneTx':
     'Sende in einer einzigen Transaktion und stelle sicher, dass keine Gebühren vom Betrag abgezogen werden.',
   'swap.memoless.warning.expiry':
-    'Die Einzahlung muss vor Ablauf des Timers bestätigt sein. Eine verspätete Einzahlung wird an die Absenderadresse zurückerstattet, die eine Börse dir eventuell nicht gutschreibt.',
+    'Sende vor Ablauf des Timers. Danach ist der Preis nicht mehr garantiert, und eine verspätete Einzahlung kann an die Absenderadresse zurückerstattet werden, die eine Börse dir eventuell nicht gutschreibt.',
   'swap.memoless.warning.chain': 'Sende nur {asset} auf {chain}.',
   'swap.memoless.warning.noMemo': 'Lass das Memo-Feld leer. Ein Memo ersetzt die Referenz und der Swap wird erstattet.',
   'swap.memoless.waiting': 'Warte auf deine Einzahlung. Dies aktualisiert sich automatisch.',
   'swap.memoless.received': 'Einzahlung erhalten. Dein Swap ist unterwegs.',
   'swap.memoless.expired':
-    'Diese Einzahlungsadresse ist abgelaufen. Sende nicht mehr dorthin. Eine verspätete Einzahlung wird an die Absenderadresse zurückerstattet.',
+    'Diese Einzahlungsadresse ist abgelaufen. Sende nicht mehr dorthin. Eine verspätete Einzahlung kann an die Absenderadresse zurückerstattet werden.',
   'swap.memoless.newDeposit': 'Neue Einzahlung',
+  'swap.memoless.cancelInfo':
+    'Brich nur ab, wenn du noch nichts gesendet hast. Eine bereits gesendete Einzahlung wird trotzdem getauscht, aber hier nicht mehr verfolgt.',
   'swap.memoless.error.amount': 'Der Betrag ist zu klein für eine Einzahlung ohne Wallet.',
   'swap.memoless.error.expired':
     'Die Einzahlungsreferenz ist abgelaufen oder wurde bereits verwendet. Bitte versuche es erneut.',

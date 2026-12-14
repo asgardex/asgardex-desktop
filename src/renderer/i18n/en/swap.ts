@@ -65,14 +65,16 @@ const swap: SwapMessages = {
     'Send exactly {amount}. A different amount does not match your swap and is refunded to the sending address.',
   'swap.memoless.warning.oneTx': 'Send it in one transaction, and make sure fees are not deducted from the amount.',
   'swap.memoless.warning.expiry':
-    'The deposit must confirm before the timer ends. A late deposit is refunded to the sending address, which an exchange may not credit back to you.',
+    'Send before the timer ends. After that the price is no longer guaranteed, and a late deposit may be refunded to the sending address, which an exchange may not credit back to you.',
   'swap.memoless.warning.chain': 'Only send {asset} on {chain}.',
   'swap.memoless.warning.noMemo': 'Leave the memo field empty. A memo replaces the reference and the swap is refunded.',
   'swap.memoless.waiting': 'Waiting for your deposit. This updates automatically.',
   'swap.memoless.received': 'Deposit received. Your swap is on its way.',
   'swap.memoless.expired':
-    'This deposit address has expired. Do not send to it. A deposit that arrives late is refunded to the sending address.',
+    'This deposit address has expired. Do not send to it. A late deposit may be refunded to the sending address.',
   'swap.memoless.newDeposit': 'New deposit',
+  'swap.memoless.cancelInfo':
+    'Cancel only if you have not sent anything. A deposit already sent still swaps, but this screen stops tracking it.',
   'swap.memoless.error.amount': 'The amount is too small for a deposit without a wallet.',
   'swap.memoless.error.expired': 'The deposit reference expired or was already used. Please try again.',
   'swap.memoless.error.verify': 'The deposit could not be verified on THORChain. Do not send funds. Please try again.',

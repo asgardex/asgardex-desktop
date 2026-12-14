@@ -1503,6 +1503,7 @@ type SwapMessageKey =
   | 'swap.memoless.received'
   | 'swap.memoless.expired'
   | 'swap.memoless.newDeposit'
+  | 'swap.memoless.cancelInfo'
   | 'swap.memoless.error.amount'
   | 'swap.memoless.error.expired'
   | 'swap.memoless.error.verify'
