@@ -5,7 +5,6 @@ import clsx from 'clsx'
 import { useIntl } from 'react-intl'
 
 import type { StreamingMode } from '../../../hooks/useStreamingParams'
-import { Collapse } from '../../uielements/collapse'
 import { RadioGroup } from '../../uielements/radioGroup/RadioGroup'
 import { Slider } from '../../uielements/slider'
 
@@ -28,6 +27,12 @@ const MODE_LABEL_KEYS: Record<StreamingMode, string> = {
   2: 'swap.mode.instant'
 }
 
+const MODE_INFO_KEYS: Record<StreamingMode, string> = {
+  0: 'swap.mode.rapid.info',
+  1: 'swap.mode.streaming.info',
+  2: 'swap.mode.instant.info'
+}
+
 const INTERVAL_OPTIONS = [
   { value: 1, label: '1 blk (~6s)' },
   { value: 2, label: '2 blks (~12s)' },
@@ -48,30 +53,15 @@ export const SwapSettings = ({
 }: Props) => {
   const intl = useIntl()
 
-  const modeLabel = intl.formatMessage({ id: MODE_LABEL_KEYS[activeMode] })
-
   const availableModes: StreamingMode[] = useMemo(() => (supportRapid ? [0, 1, 2] : [1, 2]), [supportRapid])
-
-  const modeOptions = useMemo(
-    () =>
-      availableModes.map((mode) => ({
-        label: <span className="text-[12px]">{intl.formatMessage({ id: MODE_LABEL_KEYS[mode] })}</span>,
-        value: mode
-      })),
-    [intl, availableModes]
-  )
-
-  const handleModeChange = useCallback(
-    (index: number) => {
-      onModeChange(availableModes[index])
-    },
-    [availableModes, onModeChange]
-  )
 
   const activeIndex = useMemo(() => {
     const idx = availableModes.indexOf(activeMode)
     return idx >= 0 ? idx : 0
   }, [availableModes, activeMode])
+
+  const shownMode = availableModes[activeIndex]
+  const title = intl.formatMessage({ id: 'swap.mode.title' })
 
   const intervalOptions = useMemo(
     () =>
@@ -105,40 +95,52 @@ export const SwapSettings = ({
   }, [streamingQuantity, intl])
 
   return (
-    <Collapse
-      className={className}
-      header={
-        <div className="flex flex-row items-center justify-between">
-          <span className={clsx('m-0 font-main text-[14px] text-text2 dark:text-text2d', headerClassName)}>
-            {intl.formatMessage({ id: 'common.swap' })} {intl.formatMessage({ id: 'common.settings' })} ({modeLabel})
-          </span>
-        </div>
-      }>
-      <div className="flex flex-col p-4">
-        <div className="flex w-full flex-col space-y-4 px-2">
-          <RadioGroup options={modeOptions} activeIndex={activeIndex} onChange={handleModeChange} />
-          {activeMode === 1 && (
-            <>
-              <div className="flex flex-col space-y-1">
-                <span className="text-[12px] text-text2 dark:text-text2d">
-                  {intl.formatMessage({ id: 'swap.streaming.interval' })}
-                </span>
-                <RadioGroup
-                  options={intervalOptions}
-                  activeIndex={activeIntervalIndex}
-                  onChange={handleIntervalChange}
-                />
-              </div>
-              <Slider
-                value={streamingQuantity}
-                onChange={onQuantityChange}
-                max={maxStreamingQuantity}
-                labels={quantityLabel}
-              />
-            </>
-          )}
-        </div>
+    <div className={clsx('rounded-lg border border-solid border-gray0 px-4 py-3 dark:border-gray0d', className)}>
+      <span className={clsx('m-0 font-main text-[14px] text-text2 dark:text-text2d', headerClassName)}>{title}</span>
+      <div
+        role="radiogroup"
+        aria-label={title}
+        className="mt-3 flex gap-x-[2px] rounded-lg border border-solid border-gray1 bg-bg0 p-[1px] dark:border-gray0d dark:bg-bg0d">
+        {availableModes.map((mode) => {
+          const selected = mode === shownMode
+          return (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onModeChange(mode)}
+              className={clsx(
+                'flex flex-1 cursor-pointer items-center justify-center rounded-lg p-2 font-main text-[12px]',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise',
+                selected
+                  ? 'bg-turquoise text-white'
+                  : 'bg-bg0 text-text2 hover:bg-turquoise/20 hover:text-turquoise dark:bg-bg0d dark:text-text2d'
+              )}>
+              {intl.formatMessage({ id: MODE_LABEL_KEYS[mode] })}
+            </button>
+          )
+        })}
       </div>
-    </Collapse>
+      <p className="m-0 mt-2 font-main text-[12px] leading-snug text-text2 dark:text-text2d">
+        {intl.formatMessage({ id: MODE_INFO_KEYS[shownMode] })}
+      </p>
+      {shownMode === 1 && (
+        <div className="mt-4 flex flex-col space-y-4">
+          <div className="flex flex-col space-y-1">
+            <span className="text-[12px] text-text2 dark:text-text2d">
+              {intl.formatMessage({ id: 'swap.streaming.interval' })}
+            </span>
+            <RadioGroup options={intervalOptions} activeIndex={activeIntervalIndex} onChange={handleIntervalChange} />
+          </div>
+          <Slider
+            value={streamingQuantity}
+            onChange={onQuantityChange}
+            max={maxStreamingQuantity}
+            labels={quantityLabel}
+          />
+        </div>
+      )}
+    </div>
   )
 }

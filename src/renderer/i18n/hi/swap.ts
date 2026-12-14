@@ -38,12 +38,17 @@ const swap: SwapMessages = {
     'चुने गए {tolerance}% स्लिपेज सहिष्णुता के आधार पर आपके स्वैप को इस न्यूनतम मूल्य द्वारा सुरक्षित किया जाता है। यदि मूल्य {tolerance}% से अधिक अनुकूल नहीं बदलता है तो आपका स्वैप लेन-देन पुष्टि से पहले वापस कर दिया जाएगा।',
   'swap.min.result.protected': 'सुरक्षित स्वैप परिणाम',
   'swap.address.evm.warning': 'स्मार्ट कॉन्ट्रैक्ट पतों पर स्वैप न करें',
+  'swap.mode.title': 'स्वैप मोड',
   'swap.mode.rapid': 'रैपिड',
+  'swap.mode.rapid.info': 'Streaming जितनी ही कोट राशि. हिस्से जल्दी पूरे होते हैं.',
   'swap.mode.streaming': 'स्ट्रीमिंग',
+  'swap.mode.streaming.info': 'हर अंतराल पर एक हिस्सा.',
   'swap.mode.instant': 'तुरंत',
+  'swap.mode.instant.info': 'एक ही बार में पूरा. स्वैप बड़ा होने पर कोट राशि घटती है.',
   'swap.settings.subSwaps.auto': 'ऑटो स्वैप संख्या',
   'swap.destination.title': 'आउटपुट गंतव्य',
   'swap.destination.info': 'स्वैप आउटपुट इस पते पर भेजा जाएगा। हस्ताक्षर करने से पहले इसे सत्यापित करें।',
-  'swap.destination.mismatch': 'यह आपके द्वारा दर्ज किए गए प्राप्तकर्ता ({recipient}) से भिन्न है। केवल तभी जारी रखें जब आप इस गंतव्य को पहचानते हों।'
+  'swap.destination.mismatch':
+    'यह आपके द्वारा दर्ज किए गए प्राप्तकर्ता ({recipient}) से भिन्न है। केवल तभी जारी रखें जब आप इस गंतव्य को पहचानते हों।'
 }
 export default swap

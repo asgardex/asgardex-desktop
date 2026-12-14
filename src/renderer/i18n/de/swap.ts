@@ -39,13 +39,18 @@ const swap: SwapMessages = {
     'Dein Swap ist mit diesem Mindestwert basierend auf der ausgewählten {tolerance}% Slippage-Toleranz abgesichert. Falls eine Preisänderung vor der Transaktions-Bestätigung mehr als {tolerance}% zu Deinem Nachteil beträgt, wird Deine Swap-Transaktion zurücküberwiesen.',
   'swap.min.result.protected': 'Gesichertes Swap-Ergebnis',
   'swap.address.evm.warning': 'NICHT zu Smart Contract Adressen tauschen',
+  'swap.mode.title': 'Swap-Modus',
   'swap.mode.rapid': 'Rapid',
+  'swap.mode.rapid.info': 'Gleicher Kurs wie Streaming. Die Teilswaps enden schneller.',
   'swap.mode.streaming': 'Streaming',
+  'swap.mode.streaming.info': 'Ein Teilswap pro Intervall.',
   'swap.mode.instant': 'Sofort',
+  'swap.mode.instant.info': 'Ein einzelner Tausch. Der Kurs sinkt, sobald der Tausch groß genug zum Aufteilen ist.',
   'swap.settings.subSwaps.auto': 'Auto Swap-Anzahl',
   'swap.destination.title': 'Ausgabeziel',
   'swap.destination.info': 'Die Swap-Ausgabe wird an diese Adresse gesendet. Überprüfe sie vor dem Signieren.',
-  'swap.destination.mismatch': 'Dies unterscheidet sich vom Empfänger, den du eingegeben hast ({recipient}). Fahre nur fort, wenn du dieses Ziel erkennst.'
+  'swap.destination.mismatch':
+    'Dies unterscheidet sich vom Empfänger, den du eingegeben hast ({recipient}). Fahre nur fort, wenn du dieses Ziel erkennst.'
 }
 
 export default swap

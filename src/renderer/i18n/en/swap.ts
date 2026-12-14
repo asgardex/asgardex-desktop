@@ -38,13 +38,18 @@ const swap: SwapMessages = {
     'Your swap is protected by this minimum value based on selected {tolerance}% slippage tolerance. In case the price changes unfavourable more than {tolerance}% your swap transaction will be reverted before confirmation.',
   'swap.min.result.protected': 'Protected swap result',
   'swap.address.evm.warning': 'Do NOT swap to Smart Contract addresses',
+  'swap.mode.title': 'Swap mode',
   'swap.mode.rapid': 'Rapid',
+  'swap.mode.rapid.info': 'Same quoted amount as Streaming. Chunks finish faster.',
   'swap.mode.streaming': 'Streaming',
+  'swap.mode.streaming.info': 'One chunk each interval.',
   'swap.mode.instant': 'Instant',
+  'swap.mode.instant.info': 'One fill. The quoted amount drops once this swap is large enough to split.',
   'swap.settings.subSwaps.auto': 'Auto swap count',
   'swap.destination.title': 'Output destination',
   'swap.destination.info': 'The swap output will be sent to this address. Verify it before signing.',
-  'swap.destination.mismatch': 'This differs from the recipient you entered ({recipient}). Only continue if you recognize this destination.'
+  'swap.destination.mismatch':
+    'This differs from the recipient you entered ({recipient}). Only continue if you recognize this destination.'
 }
 
 export default swap

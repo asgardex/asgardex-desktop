@@ -40,13 +40,18 @@ const swap: SwapMessages = {
     'Su swap está protegido por este valor mínimo basado en el {tolerance}% de tolerancia de deslizamiento seleccionado. En caso de que el precio cambie desfavorablemente más del {tolerance}%, su operación de swap se revertirá antes de la confirmación.',
   'swap.min.result.protected': 'Resultado del swap protegido',
   'swap.address.evm.warning': 'NO intercambiar a direcciones de Smart Contract',
+  'swap.mode.title': 'Modo de swap',
   'swap.mode.rapid': 'Rapid',
+  'swap.mode.rapid.info': 'Mismo importe cotizado que Streaming. Los tramos terminan antes.',
   'swap.mode.streaming': 'Streaming',
+  'swap.mode.streaming.info': 'Un tramo por intervalo.',
   'swap.mode.instant': 'Instantáneo',
+  'swap.mode.instant.info': 'Un solo cambio. El importe baja cuando el swap es bastante grande para dividirse.',
   'swap.settings.subSwaps.auto': 'Cantidad auto de swaps',
   'swap.destination.title': 'Destino de salida',
   'swap.destination.info': 'La salida del swap se enviará a esta dirección. Verifica antes de firmar.',
-  'swap.destination.mismatch': 'Esto difiere del destinatario que ingresaste ({recipient}). Solo continúa si reconoces este destino.'
+  'swap.destination.mismatch':
+    'Esto difiere del destinatario que ingresaste ({recipient}). Solo continúa si reconoces este destino.'
 }
 
 export default swap
