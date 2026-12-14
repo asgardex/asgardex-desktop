@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as RD from '@devexperts/remote-data-ts'
-import { ArrowPathIcon } from '@heroicons/react/24/outline'
+import { ArrowPathIcon, ChartBarIcon, PencilSquareIcon, QrCodeIcon } from '@heroicons/react/24/outline'
 import { Balance, Network } from '@xchainjs/xchain-client'
 
 import { PoolDetails as PoolDetailsMaya } from '@xchainjs/xchain-mayamidgard'
@@ -17,7 +17,9 @@ import {
   Chain,
   formatAssetAmountCurrency
 } from '@xchainjs/xchain-util'
+import clsx from 'clsx'
 import { function as FP, option as O } from 'fp-ts'
+import { useObservableState } from 'observable-hooks'
 import { useIntl } from 'react-intl'
 import { useNavigate } from 'react-router-dom'
 import * as Rx from 'rxjs'
@@ -32,6 +34,7 @@ import { useChainContext } from '../../../contexts/ChainContext'
 import { useWalletContext } from '../../../contexts/WalletContext'
 import { truncateAddress } from '../../../helpers/addressHelper'
 import { isCacaoAsset, isRuneNativeAsset, isUSDAsset } from '../../../helpers/assetHelper'
+import { getChainAsset } from '../../../helpers/chainHelper'
 import { logger } from '../../../helpers/logger'
 import { Action, getTradeMemo } from '../../../helpers/memoHelper'
 import { getDeepestPool, getPoolPriceValue } from '../../../helpers/poolHelper'
@@ -47,19 +50,22 @@ import { INITIAL_WITHDRAW_STATE } from '../../../services/chain/const'
 import { TradeWithdrawParams, WithdrawState } from '../../../services/chain/types'
 import { PoolsDataMap, PricePool } from '../../../services/midgard/midgardTypes'
 import { MimirHaltRD, TradeAccount } from '../../../services/thorchain/types'
-import { ChainBalances, SelectedWalletAsset } from '../../../services/wallet/types'
+import { ChainBalances, isKeystoreMode, SelectedWalletAsset } from '../../../services/wallet/types'
 import { walletTypeToI18n } from '../../../services/wallet/util'
 import { useApp } from '../../../store/app/hooks'
 import { ConfirmationModal, LedgerConfirmationModal, WalletPasswordConfirmationModal } from '../../modal/confirmation'
 import { UnifiedTxModal, getDepositTimerValue } from '../../modal/tx'
+import { KeystoreHDSettingsPanel } from '../../settings/KeystoreHDSettingsPanel'
 import { AppColumnDef, Table } from '../../table'
 import { AssetIcon } from '../../uielements/assets/assetIcon'
 import { AssetLabel } from '../../uielements/assets/assetLabel'
+import { ChainIcon } from '../../uielements/assets/chainIcon/ChainIcon'
 import { Action as ActionButtonAction, ActionButton } from '../../uielements/button/ActionButton'
 import { IconButton } from '../../uielements/button/IconButton'
 import { Collapse } from '../../uielements/collapse'
 import { WalletTypeLabel } from '../../uielements/common'
 import { CopyLabel, Label } from '../../uielements/label'
+import { QRCodeModal } from '../../uielements/qrCodeModal/QRCodeModal'
 
 export type TradeWalletBalance = Balance & {
   walletAddress: Address
@@ -91,6 +97,12 @@ type Props = {
   hidePrivateData: boolean
   refreshHandler: (protocol?: Chain) => void
   isRefreshing: boolean
+  /** Addresses to show for wallets that have no trade-account rows. */
+  walletAddresses?: Array<{
+    protocol: Chain
+    walletType: WalletType
+    address: Address
+  }>
 }
 
 type AssetAddressMap = Record<string, O.Option<string>>
@@ -108,7 +120,8 @@ export const TradeAssetsTableCollapsable = ({
   network,
   hidePrivateData,
   refreshHandler,
-  isRefreshing
+  isRefreshing,
+  walletAddresses = []
 }: Props) => {
   const intl = useIntl()
   const navigate = useNavigate()
@@ -116,8 +129,13 @@ export const TradeAssetsTableCollapsable = ({
 
   const { tradeWithdraw$ } = useChainContext()
   const {
+    appWalletService,
     keystoreService: { validatePassword$ }
   } = useWalletContext()
+  const appWalletState = useObservableState(appWalletService.appWalletState$)
+  const canEditKeystoreHd = !!appWalletState && isKeystoreMode(appWalletState)
+  const [editingRowKey, setEditingRowKey] = useState<string | null>(null)
+  const [showQRModal, setShowQRModal] = useState<O.Option<{ asset: AnyAsset; address: Address }>>(O.none)
 
   const [assetToAddress, setAssetToAddress] = useState<AssetAddressMap>({})
 
@@ -653,40 +671,22 @@ export const TradeAssetsTableCollapsable = ({
     [renderAssetsTable, isRefreshing]
   )
 
-  const renderContent = useCallback(() => {
-    if (!tradeAccountBalances || tradeAccountBalances.length === 0) {
-      return null
-    }
+  const renderGroupHeader = useCallback(
+    (protocol: string, walletType: string, fullWalletAddress: string, assetCount: number) => {
+      const chain = protocol === MAYAChain ? MAYAChain : THORChain
+      const rowKey = `${protocol}.${walletType}`
+      const showHdEdit = canEditKeystoreHd && isKeystoreWallet(walletType as WalletType)
+      const truncatedWalletAddress = fullWalletAddress ? truncateAddress(fullWalletAddress, chain, network) : ''
+      const assetLabel = intl.formatMessage({ id: assetCount === 1 ? 'common.asset' : 'common.assets' })
+      const editLabel = intl.formatMessage({ id: 'wallet.assets.editChain' }, { chain })
+      const chainAsset = getChainAsset(chain)
 
-    const balancesByChainAndWalletType: Record<string, TradeAccount[]> = tradeAccountBalances.reduce(
-      (acc, account) => {
-        const key = `${account.protocol}.${account.walletType}`
-        acc[key] = [...(acc[key] || []), account]
-        return acc
-      },
-      {} as Record<string, TradeAccount[]>
-    )
-
-    return Object.entries(balancesByChainAndWalletType).map(([key, balances]) => {
-      const [protocol, walletType] = key.split('.')
-      const chain = protocol === 'Thorchain' ? THORChain : MAYAChain
-      const firstAccount = balances[0]
-      const fullWalletAddress = FP.pipe(
-        O.fromNullable(firstAccount),
-        O.map((account) => account.owner),
-        O.getOrElse(() => '')
-      )
-      const truncatedWalletAddress = FP.pipe(
-        O.fromNullable(firstAccount),
-        O.map((account) => truncateAddress(account.owner, chain, network)),
-        O.getOrElse(() => '')
-      )
-
-      const renderHeader = () => (
-        <div className="flex w-full justify-between space-x-4">
-          <div className="flex flex-row items-center space-x-2">
+      return {
+        identity: (
+          <div className="flex min-w-0 flex-row items-center space-x-2 bg-bg0 py-1 dark:bg-bg0d">
+            <ChainIcon chain={chain} />
             <Label className="!w-auto" textTransform="uppercase">
-              {protocol}
+              {chainToString(chain)}
             </Label>
             {!isKeystoreWallet(walletType as WalletType) && (
               <WalletTypeLabel className="border border-solid border-gray0 bg-bg2 dark:border-gray0d dark:bg-bg2d">
@@ -694,14 +694,33 @@ export const TradeAssetsTableCollapsable = ({
               </WalletTypeLabel>
             )}
             <Label className="!w-auto" color="gray" textTransform="uppercase">
-              {`(${balances.length} Assets)`}
+              {`(${assetCount} ${assetLabel})`}
             </Label>
           </div>
-          <div className="flex items-center justify-end space-x-2">
+        ),
+        controls: showHdEdit ? (
+          <div className="flex shrink-0 items-center gap-2 bg-bg0 py-1 dark:bg-bg0d">
+            <button
+              type="button"
+              title={editLabel}
+              aria-label={editLabel}
+              className={clsx(
+                'flex cursor-pointer items-center rounded-lg border border-solid p-1',
+                'text-text2 hover:bg-bg2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise',
+                'dark:text-text2d dark:hover:bg-bg2d',
+                editingRowKey === rowKey ? 'border-turquoise' : 'border-gray1 dark:border-gray1d'
+              )}
+              onClick={() => setEditingRowKey((current) => (current === rowKey ? null : rowKey))}>
+              <PencilSquareIcon className="h-5 w-5 text-text0 dark:text-text0d" />
+            </button>
+          </div>
+        ) : undefined,
+        trailing: (
+          <div className="flex items-center justify-end space-x-2 bg-bg0 py-1 pr-2 dark:bg-bg0d">
             <Label className="flex items-center text-text0 dark:text-text0d" color="gray" textTransform="none">
               {hidePrivateData ? hiddenString : truncatedWalletAddress}
             </Label>
-            <div className="flex items-center justify-end space-x-2 pr-4">
+            <div className="flex items-center justify-end space-x-2">
               <IconButton
                 onClick={(e) => {
                   e.stopPropagation()
@@ -716,18 +735,87 @@ export const TradeAssetsTableCollapsable = ({
                 }}>
                 <ArrowPathIcon className="ease h-5 w-5 text-text0 group-hover:rotate-180 dark:text-text0d" />
               </IconButton>
+              <IconButton
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowQRModal(O.some({ asset: chainAsset, address: fullWalletAddress }))
+                }}>
+                <QrCodeIcon className="ease h-5 w-5 text-text0 group-hover:rotate-180 dark:text-text0d" />
+              </IconButton>
+              <IconButton
+                onClick={(e) => {
+                  e.stopPropagation()
+                  navigate(poolsRoutes.detail.path({ asset: assetToString(chainAsset) }))
+                }}>
+                <ChartBarIcon className="ease h-5 w-5 text-text0 dark:text-text0d" />
+              </IconButton>
             </div>
           </div>
-        </div>
-      )
+        ),
+        extra:
+          showHdEdit && editingRowKey === rowKey ? (
+            <div className="border-t border-gray0/70 px-4 py-2 dark:border-gray0d">
+              <KeystoreHDSettingsPanel key={chain} chain={chain} network={network} />
+            </div>
+          ) : undefined
+      }
+    },
+    [canEditKeystoreHd, disableRefresh, editingRowKey, hidePrivateData, intl, navigate, network, refreshHandler]
+  )
 
+  const renderContent = useCallback(() => {
+    const balancesByChainAndWalletType: Record<string, TradeAccount[]> = (tradeAccountBalances ?? []).reduce(
+      (acc, account) => {
+        const key = `${account.protocol}.${account.walletType}`
+        acc[key] = [...(acc[key] || []), account]
+        return acc
+      },
+      {} as Record<string, TradeAccount[]>
+    )
+
+    const balanceCards = Object.entries(balancesByChainAndWalletType).map(([key, balances]) => {
+      const [protocol, walletType] = key.split('.')
+      const fullWalletAddress = balances[0]?.owner ?? ''
+
+      const header = renderGroupHeader(protocol, walletType, fullWalletAddress, balances.length)
       return (
-        <Collapse className="bg-bg0 dark:bg-bg0d" isOpen header={renderHeader()} key={key}>
+        <Collapse
+          className="bg-bg0 dark:bg-bg0d"
+          isOpen
+          header={header.identity}
+          controls={header.controls}
+          trailing={header.trailing}
+          extra={header.extra}
+          key={key}>
           {renderGroupedBalances({ balances })}
         </Collapse>
       )
     })
-  }, [tradeAccountBalances, renderGroupedBalances, intl, hidePrivateData, disableRefresh, network, refreshHandler])
+
+    const addressCards = walletAddresses
+      .filter((row) => !balancesByChainAndWalletType[`${row.protocol}.${row.walletType}`])
+      .map((row) => {
+        const header = renderGroupHeader(row.protocol, row.walletType, row.address, 0)
+        return (
+          <Collapse
+            className="bg-bg0 dark:bg-bg0d"
+            header={header.identity}
+            controls={header.controls}
+            trailing={header.trailing}
+            extra={header.extra}
+            key={`address-${row.protocol}.${row.walletType}`}>
+            {null}
+          </Collapse>
+        )
+      })
+
+    return (
+      <>
+        {balanceCards}
+        {addressCards}
+      </>
+    )
+  }, [renderGroupedBalances, renderGroupHeader, tradeAccountBalances, walletAddresses])
 
   return (
     <div className="mt-2 space-y-2">
@@ -736,6 +824,22 @@ export const TradeAssetsTableCollapsable = ({
       {renderPasswordConfirmationModal}
       {renderWithdrawTxModal}
       {renderLedgerConfirmationModal}
+      {FP.pipe(
+        showQRModal,
+        O.fold(
+          () => null,
+          ({ asset, address }) => (
+            <QRCodeModal
+              asset={asset}
+              address={address}
+              network={network}
+              visible
+              onCancel={() => setShowQRModal(O.none)}
+              onOk={() => setShowQRModal(O.none)}
+            />
+          )
+        )
+      )}
     </div>
   )
 }

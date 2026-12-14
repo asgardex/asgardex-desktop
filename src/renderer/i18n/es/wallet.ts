@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.create': 'Cree',
   'wallet.action.deposit': 'Depósito',
   'wallet.action.saveBalancesJson': 'Guardar saldos JSON',
+  'wallet.assets.disableChain': 'Desactivar {chain}',
+  'wallet.assets.enableChain': 'Activar {chain}',
+  'wallet.assets.editChain': 'Editar {chain}',
   'wallet.balance.total.poolAssets': 'Saldo total de los activos de la billetera',
   'wallet.balance.total.portfolio': 'Saldo Total del Portafolio',
   'wallet.balance.total.poolAssets.info':
@@ -56,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Saldo total de activos comerciales',
   'wallet.balance.total.tradeAssets.info':
     'Saldo total de activos comerciales utilizando datos de los pools de Thorchain. Los pools son la fuente de verdad para determinar precios en THORChain',
+  'wallet.balance.tradeAssets.empty': 'Sin saldo',
   'wallet.shares.total': 'Valor total',
   'wallet.connect.instruction': 'Conecte su monedero',
   'wallet.lock.label': 'Cartera de cerraduras',

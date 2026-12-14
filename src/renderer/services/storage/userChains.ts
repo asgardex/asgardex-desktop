@@ -18,12 +18,15 @@ const {
 /** False until `apiChainStorage.get()` resolves or fails. The first `userChains$` value is `[]` either way. */
 const { get$: userChainsLoaded$, set: setUserChainsLoaded } = observableState(false)
 
-const modifyStorage = (oPartialData: StoragePartialState<UserChainStorage>) => {
+/** Resolves once the new chains are saved and published; rejects if saving fails. */
+const modifyStorage = (oPartialData: StoragePartialState<UserChainStorage>): Promise<void> =>
   FP.pipe(
     oPartialData,
-    O.map((partialData) => window.apiChainStorage.save(partialData).then((newData) => setStorageState(O.some(newData))))
+    O.fold(
+      () => Promise.resolve(),
+      (partialData) => window.apiChainStorage.save(partialData).then((newData) => setStorageState(O.some(newData)))
+    )
   )
-}
 
 /** Chain ids this build still understands. Disk can contain retired ones such as XRD. */
 const supportedChains = (chains: readonly string[]): EnabledChain[] => chains.filter(isSupportedChain)
@@ -74,34 +77,32 @@ const savedChainStorage = (): UserChainStorage =>
     O.getOrElse(() => CHAINS_STORAGE_DEFAULT)
   )
 
-const addChain = (chain: string) => {
-  if (!isSupportedChain(chain)) return
+const addChain = (chain: string): Promise<void> => {
+  if (!isSupportedChain(chain)) return Promise.resolve()
 
   const savedChains = savedChainStorage()
 
-  FP.pipe(savedChains.chains, A.elem(eqString)(chain), (isChainExistsInSavedArray) => {
-    if (!isChainExistsInSavedArray) {
-      modifyStorage(O.some({ chains: [...savedChains.chains, chain] }))
-    }
-  })
+  return FP.pipe(savedChains.chains, A.elem(eqString)(chain), (isChainExistsInSavedArray) =>
+    isChainExistsInSavedArray ? Promise.resolve() : modifyStorage(O.some({ chains: [...savedChains.chains, chain] }))
+  )
 }
 
-const removeChain = (chain: string) => {
+const removeChain = (chain: string): Promise<void> => {
   const savedChains = savedChainStorage()
 
-  FP.pipe(savedChains.chains, A.elem(eqString)(chain), (isChainExistsInSavedArray) => {
+  return FP.pipe(savedChains.chains, A.elem(eqString)(chain), (isChainExistsInSavedArray) =>
     // to avoid re-writing and re-firing to the initial stream
-    if (isChainExistsInSavedArray) {
-      modifyStorage(
-        O.some({
-          chains: FP.pipe(
-            savedChains.chains,
-            A.filter((savedChain) => savedChain !== chain)
-          )
-        })
-      )
-    }
-  })
+    isChainExistsInSavedArray
+      ? modifyStorage(
+          O.some({
+            chains: FP.pipe(
+              savedChains.chains,
+              A.filter((savedChain) => savedChain !== chain)
+            )
+          })
+        )
+      : Promise.resolve()
+  )
 }
 
 export { userChains$, userChainsLoaded$, addChain, removeChain }

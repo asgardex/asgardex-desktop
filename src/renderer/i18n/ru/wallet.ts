@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.connect': 'Подключить',
   'wallet.action.deposit': 'Вложить',
   'wallet.action.saveBalancesJson': 'Сохранить баланс в JSON',
+  'wallet.assets.disableChain': 'Отключить {chain}',
+  'wallet.assets.enableChain': 'Включить {chain}',
+  'wallet.assets.editChain': 'Изменить {chain}',
   'wallet.balance.total.poolAssets': 'Общий баланс активов кошелька',
   'wallet.balance.total.portfolio': 'Общий Баланс Портфеля',
   'wallet.balance.total.poolAssets.info':
@@ -56,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Общая сумма торговых активов',
   'wallet.balance.total.tradeAssets.info':
     'Общая сумма торговых активов с использованием данных пулов Thorchain. Пулы являются источником для определения цен на THORChain',
+  'wallet.balance.tradeAssets.empty': 'Нет баланса',
   'wallet.shares.total': 'Итоговая стоимость',
   'wallet.connect.instruction': 'Пожалуйста подключите ваш кошелёк',
   'wallet.lock.label': 'Заблокировать кошелёк',

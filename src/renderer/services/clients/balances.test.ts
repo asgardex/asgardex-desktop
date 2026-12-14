@@ -125,3 +125,37 @@ describe('services/clients/balances balancesByAddress$', () => {
     sub.unsubscribe()
   })
 })
+
+describe('services/clients/balances balancesByAddress$ user assets', () => {
+  const BNB = { chain: 'BSC', symbol: 'BNB', ticker: 'BNB', type: 0 }
+  const TWT = { chain: 'BSC', symbol: 'TWT-0x4B0F1812e5Df2A09796481Ff14017e6005508003', ticker: 'TWT', type: 1 }
+  // a secured-type entry stored under the AVAX chain has no contract either
+  const AVAX_SECURED = { chain: 'BSC', symbol: 'AVAX', ticker: 'AVAX', type: 4 }
+
+  const clientOf = (gasAsset: typeof RUNE) => {
+    const c = fakeClient('c')
+    c.getAssetInfo = () => ({ asset: gasAsset })
+    return c
+  }
+
+  it('passes only token assets to an EVM client: the provider reads the native balance itself and fails on an asset without a contract', async () => {
+    const c = clientOf(BNB)
+    const { sub } = setup(c)
+    userAssets.subject.next([BNB, TWT, AVAX_SECURED])
+    await vi.advanceTimersByTimeAsync(300)
+    const calls = c.getBalance.mock.calls as unknown as Array<[string, unknown[] | undefined]>
+    expect(calls[calls.length - 1][1]).toEqual([TWT])
+    sub.unsubscribe()
+  })
+
+  it('leaves the user assets of a non-EVM chain unchanged', async () => {
+    const TCY = { chain: 'THOR', symbol: 'TCY', ticker: 'TCY', type: 0 }
+    const c = clientOf(RUNE)
+    const { sub } = setup(c)
+    userAssets.subject.next([TCY])
+    await vi.advanceTimersByTimeAsync(300)
+    const calls = c.getBalance.mock.calls as unknown as Array<[string, unknown[] | undefined]>
+    expect(calls[calls.length - 1][1]).toEqual([TCY])
+    sub.unsubscribe()
+  })
+})

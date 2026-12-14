@@ -87,10 +87,9 @@ export const AssetsView = (): JSX.Element => {
     setDisabledChains(disabled)
   }, [enabledChains])
 
-  const [{ chainBalances, balancesByChain, errorsByChain }] = useObservableState(() => combinedBalances$, {
+  const [{ chainBalances, balancesByChain }] = useObservableState(() => combinedBalances$, {
     chainBalances: [],
-    balancesByChain: {},
-    errorsByChain: {}
+    balancesByChain: {}
   })
 
   const sortedBalances = useMemo(() => {
@@ -379,7 +378,6 @@ export const AssetsView = (): JSX.Element => {
       <AssetsNav />
       <TotalAssetValue
         balancesByChain={balancesByChain}
-        errorsByChain={errorsByChain}
         title={intl.formatMessage({ id: 'wallet.balance.total.poolAssets' })}
         info={intl.formatMessage({ id: 'wallet.balance.total.poolAssets.info' })}
         hidePrivateData={isPrivate}
