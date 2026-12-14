@@ -1327,6 +1327,6 @@
     "sendMax: true only for UTXO chains",
     "IPC handlers register only via createAppIpcMain (src/main/api/url.ts), which rejects any sender but the app page; a raw ipcMain import is blocked by ESLint",
     "Renderer CSP lives in electron.vite.config.mjs — a new remote script, eval, worker, frame, font or style source must be added there (dev only reports it, production silently blocks it). Network access (connect-src) is already open to any http(s)/ws(s) host so users can point at their own nodes, and images to any https host",
-    "Memoless registrar is untrusted: check the quote memo pays the entered recipient before registering, then verify the registered memo, reference, price limit (> 0) and amount → reference on THORNode before showing a deposit address"
+    "Memoless registrar is untrusted: check the quote memo pays the entered recipient before registering, then verify the registered memo, reference, price limit (> 0), amount → reference and that the quoted vault is an active asgard vault on THORNode before showing a deposit address; hide the address when the quote expires"
   ]
 }

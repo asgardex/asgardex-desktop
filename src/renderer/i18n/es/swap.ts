@@ -80,7 +80,7 @@ const swap: SwapMessages = {
     'Esta dirección de depósito ha expirado. No envíes fondos a ella. Un depósito tardío puede reembolsarse a la dirección de envío.',
   'swap.memoless.newDeposit': 'Nuevo depósito',
   'swap.memoless.cancelInfo':
-    'Cancela solo si aún no has enviado nada. Un depósito ya enviado se intercambia igualmente, pero esta pantalla deja de seguirlo.',
+    'Cancela solo si aún no has enviado nada. Cancelar no detiene un depósito ya enviado, y esta pantalla deja de seguirlo.',
   'swap.memoless.error.amount': 'El monto es demasiado pequeño para un depósito sin billetera.',
   'swap.memoless.error.expired': 'La referencia del depósito expiró o ya fue usada. Inténtalo de nuevo.',
   'swap.memoless.error.verify': 'No se pudo verificar el depósito en THORChain. No envíes fondos. Inténtalo de nuevo.',

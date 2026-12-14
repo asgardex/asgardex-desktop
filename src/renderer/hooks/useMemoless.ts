@@ -125,12 +125,14 @@ const withRetry = async <A>(request: () => Promise<A>, isReady: (value: A) => bo
  * or the reference's own expiry if that comes first. The price limit and the vault come from the quote,
  * so a short window keeps both current: a vault rotation cannot retire the vault while it is shown.
  * The reference itself stays live on THORChain until its expiry height, and the watcher follows it until then.
+ * Only a quote without a usable expiry falls back to the reference expiry. An elapsed quote keeps its
+ * (past) expiry, and the caller rejects it.
  */
 const depositExpiresAt = (quoteExpiry: Date | undefined, blocksRemaining: number): Date => {
   const referenceExpiry = Date.now() + blocksRemaining * THORCHAIN_BLOCK_TIME_SECONDS * 1000
   const quoteExpiryMs = quoteExpiry?.getTime()
   return new Date(
-    quoteExpiryMs !== undefined && Number.isFinite(quoteExpiryMs) && quoteExpiryMs > Date.now()
+    quoteExpiryMs !== undefined && Number.isFinite(quoteExpiryMs) && quoteExpiryMs > 0
       ? Math.min(quoteExpiryMs, referenceExpiry)
       : referenceExpiry
   )
@@ -353,12 +355,15 @@ export const useMemoless = ({
           logger.warn('registration rejected', { reason: 'vault_mismatch', quoteVault: inboundAddress, activeVaults })
           return fail({ kind: 'verify', reason: 'vault_mismatch' })
         }
+        const expiresAt = depositExpiresAt(quote.expiry, deposit.blocksRemaining)
+        // The quote ran out while registering: its price and vault are no longer current
+        if (expiresAt.getTime() <= Date.now()) return fail({ kind: 'verify', reason: 'expired' })
         setDepositRD(
           RD.success({
             ...deposit,
             inboundAddress,
             expectedOutput: quote.txEstimate.netOutput,
-            expiresAt: depositExpiresAt(quote.expiry, deposit.blocksRemaining)
+            expiresAt
           })
         )
       } catch (e) {

@@ -72,7 +72,7 @@ const swap: SwapMessages = {
   'swap.memoless.expired': '이 입금 주소는 만료되었습니다. 보내지 마세요. 늦은 입금은 보낸 주소로 환불될 수 있습니다.',
   'swap.memoless.newDeposit': '새 입금',
   'swap.memoless.cancelInfo':
-    '아직 아무것도 보내지 않은 경우에만 취소하세요. 이미 보낸 입금은 그대로 스왑되지만, 이 화면에서는 더 이상 추적하지 않습니다.',
+    '아직 아무것도 보내지 않은 경우에만 취소하세요. 취소해도 이미 보낸 입금은 멈추지 않으며, 이 화면에서는 더 이상 추적하지 않습니다.',
   'swap.memoless.error.amount': '지갑 없이 입금하기에는 금액이 너무 작습니다.',
   'swap.memoless.error.expired': '입금 참조가 만료되었거나 이미 사용되었습니다. 다시 시도하세요.',
   'swap.memoless.error.verify': 'THORChain에서 입금을 확인할 수 없습니다. 자금을 보내지 마세요. 다시 시도하세요.',

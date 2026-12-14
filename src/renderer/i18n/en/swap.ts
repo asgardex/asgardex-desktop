@@ -75,7 +75,7 @@ const swap: SwapMessages = {
     'This deposit address has expired. Do not send to it. A late deposit may be refunded to the sending address.',
   'swap.memoless.newDeposit': 'New deposit',
   'swap.memoless.cancelInfo':
-    'Cancel only if you have not sent anything. A deposit already sent still swaps, but this screen stops tracking it.',
+    'Cancel only if you have not sent anything. Cancelling does not stop a deposit you already sent, and this screen stops tracking it.',
   'swap.memoless.error.amount': 'The amount is too small for a deposit without a wallet.',
   'swap.memoless.error.expired': 'The deposit reference expired or was already used. Please try again.',
   'swap.memoless.error.verify': 'The deposit could not be verified on THORChain. Do not send funds. Please try again.',

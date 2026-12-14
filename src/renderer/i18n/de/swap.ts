@@ -77,7 +77,7 @@ const swap: SwapMessages = {
     'Diese Einzahlungsadresse ist abgelaufen. Sende nicht mehr dorthin. Eine verspätete Einzahlung kann an die Absenderadresse zurückerstattet werden.',
   'swap.memoless.newDeposit': 'Neue Einzahlung',
   'swap.memoless.cancelInfo':
-    'Brich nur ab, wenn du noch nichts gesendet hast. Eine bereits gesendete Einzahlung wird trotzdem getauscht, aber hier nicht mehr verfolgt.',
+    'Brich nur ab, wenn du noch nichts gesendet hast. Ein Abbruch stoppt keine bereits gesendete Einzahlung, und diese Ansicht verfolgt sie dann nicht mehr.',
   'swap.memoless.error.amount': 'Der Betrag ist zu klein für eine Einzahlung ohne Wallet.',
   'swap.memoless.error.expired':
     'Die Einzahlungsreferenz ist abgelaufen oder wurde bereits verwendet. Bitte versuche es erneut.',

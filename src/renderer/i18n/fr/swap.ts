@@ -79,7 +79,7 @@ const swap: SwapMessages = {
     "Cette adresse de dépôt a expiré. N'y envoyez rien. Un dépôt tardif peut être remboursé à l'adresse d'envoi.",
   'swap.memoless.newDeposit': 'Nouveau dépôt',
   'swap.memoless.cancelInfo':
-    "N'annulez que si vous n'avez encore rien envoyé. Un dépôt déjà envoyé est quand même échangé, mais cet écran ne le suit plus.",
+    "N'annulez que si vous n'avez encore rien envoyé. L'annulation n'arrête pas un dépôt déjà envoyé, et cet écran cesse de le suivre.",
   'swap.memoless.error.amount': 'Le montant est trop faible pour un dépôt sans portefeuille.',
   'swap.memoless.error.expired': 'La référence du dépôt a expiré ou a déjà été utilisée. Veuillez réessayer.',
   'swap.memoless.error.verify':
