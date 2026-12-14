@@ -1,17 +1,20 @@
 import { BTCChain } from '@xchainjs/xchain-bitcoin'
 import { BCHChain } from '@xchainjs/xchain-bitcoincash'
 import { BSCChain } from '@xchainjs/xchain-bsc'
+import { ADAChain } from '@xchainjs/xchain-cardano'
 import { Network } from '@xchainjs/xchain-client'
 
 import { DOGEChain } from '@xchainjs/xchain-doge'
 import { LTCChain } from '@xchainjs/xchain-litecoin'
+import { NEARChain } from '@xchainjs/xchain-near'
+import { SUIChain } from '@xchainjs/xchain-sui'
 
 import { assetToBase, assetAmount } from '@xchainjs/xchain-util'
 import { function as FP, nonEmptyArray as NEA, option as O } from 'fp-ts'
 
 import { ASSETS_MAINNET } from '../../shared/mock/assets'
 import { AssetBSC, AssetLTC, AssetRuneNative } from '../../shared/utils/asset'
-import { THORChain, GAIAChain } from '../../shared/utils/chainIds'
+import { THORChain, GAIAChain, ZECChain } from '../../shared/utils/chainIds'
 import { WalletType } from '../../shared/wallet/types'
 import { AssetUSDCBSC } from '../const'
 import { NonEmptyWalletBalances, WalletBalance, WalletBalances } from '../services/wallet/types'
@@ -239,6 +242,15 @@ describe('walletHelper', () => {
   })
 
   describe('isEnabledLedger', () => {
+    // main (`src/main/api/ledger/address.ts`) has no Ledger handler for these chains —
+    // offering the "add Ledger" form there only shows a meaningless path and fails.
+    it('SUI / NEAR / ZEC / ADA -> false on every network', () => {
+      for (const chain of [SUIChain, NEARChain, ZECChain, ADAChain]) {
+        for (const network of [Network.Mainnet, Network.Testnet, Network.Stagenet]) {
+          expect(isEnabledLedger(chain, network)).toBeFalsy()
+        }
+      }
+    })
     it('THOR ledger mainnet/testnet/stagenet -> true', () => {
       expect(isEnabledLedger(THORChain, Network.Mainnet)).toBeTruthy()
       expect(isEnabledLedger(THORChain, Network.Testnet)).toBeTruthy()

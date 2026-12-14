@@ -339,7 +339,16 @@ export const LedgerChainSelectView: React.FC = () => {
                 {!chainSupportsMultipleDerivationPaths(selectedChain) && !isEvmChain(selectedChain) && (
                   <div className="min-w-[280px] text-center">
                     <Label className="text-12 inline-block rounded-lg border border-solid border-bg2 px-3 py-2 dark:border-bg2d">
-                      {getChainDerivationPath(selectedChain, walletAccount, walletIndex, network).description}
+                      {
+                        getChainDerivationPath(
+                          selectedChain,
+                          walletAccount,
+                          walletIndex,
+                          network,
+                          undefined,
+                          WalletType.Ledger
+                        ).description
+                      }
                     </Label>
                   </div>
                 )}

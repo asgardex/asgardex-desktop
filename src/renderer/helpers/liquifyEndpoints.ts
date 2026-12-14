@@ -15,9 +15,8 @@ import { THORNODE_API_BASE_URLS } from '../../shared/thorchain/const'
 export const LIQUIFY_THORNODE_URLS = THORNODE_API_BASE_URLS
 
 const LIQUIFY_MIDGARD_URLS = ['https://gateway.liquify.com/chain/thorchain_midgard']
-// Public Maya hosts first. The Liquify Maya hosts currently accept the connection and
-// never answer, and these clients try the first URL with no timeout before the next.
-// A hung Maya pools call holds every aggregator quote, including pairs Maya cannot route.
+// MAYA: public nodes first, Liquify as fallback. Liquify's MAYA hosts hung without answering (2026-12-11), and the
+// MAYA clients set no request timeout, so as primary they stalled every MAYA quote and left the pool list empty.
 const LIQUIFY_MAYANODE_URLS = ['https://mayanode.mayachain.info', 'https://api-maya.liquify.com']
 const LIQUIFY_MAYA_MIDGARD_URLS = ['https://midgard.mayachain.info', 'https://midgard-maya.liquify.com']
 

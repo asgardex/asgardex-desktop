@@ -126,19 +126,25 @@ export const useSwapQuote = ({
 
   const mayaBlockedByTaproot = isBtcTaprootAddress(sourceWalletAddress) || isBtcTaprootAddress(destinationAddress)
 
-  const quotableProtocols: Protocol[] = useMemo(() => {
-    const halted = dropMayachainForUnsupportedAssets(
-      dropMayachainForBtcTaproot(
-        filterQuotableProtocols(protocols, sourceAsset, targetAsset, haltState),
-        sourceWalletAddress,
-        destinationAddress
+  // What the user (or the caller's protocolFilter) enabled, before halts and the Taproot rule.
+  const enabledProtocols: Protocol[] = useMemo(
+    () => (protocolFilter?.length ? protocols.filter((protocol) => protocolFilter.includes(protocol)) : protocols),
+    [protocols, protocolFilter]
+  )
+
+  const quotableProtocols: Protocol[] = useMemo(
+    () =>
+      dropMayachainForUnsupportedAssets(
+        dropMayachainForBtcTaproot(
+          filterQuotableProtocols(enabledProtocols, sourceAsset, targetAsset, haltState),
+          sourceWalletAddress,
+          destinationAddress
+        ),
+        sourceAsset,
+        targetAsset
       ),
-      sourceAsset,
-      targetAsset
-    )
-    if (!protocolFilter?.length) return halted
-    return halted.filter((protocol) => protocolFilter.includes(protocol))
-  }, [protocols, sourceAsset, targetAsset, haltState, sourceWalletAddress, destinationAddress, protocolFilter])
+    [enabledProtocols, sourceAsset, targetAsset, haltState, sourceWalletAddress, destinationAddress]
+  )
 
   // Read at response time so an in-flight quote cannot put Maya back after the address changed.
   const taprootAddressRef = useRef({ source: sourceWalletAddress, destination: destinationAddress })
@@ -188,8 +194,8 @@ export const useSwapQuote = ({
         O.getOrElse(() => false)
       )
 
-      // Validate against halt-filtered protocols so a halted THOR/MAYA route is not
-      // treated as a usable enabled protocol for this pair.
+      // Validate against halt / Taproot-filtered protocols, so a halted THOR/MAYA route is not
+      // treated as usable for this pair.
       const protocolValidation = validateProtocolsForAssets(
         sourceAsset,
         targetAsset,
@@ -198,13 +204,29 @@ export const useSwapQuote = ({
         isOneClickSupportedAsset
       )
       if (!protocolValidation.isValid) {
-        const errorMessage = createProtocolErrorMessage(
-          sourceAsset,
-          targetAsset,
-          protocolValidation.missingProtocols,
-          isChainflipSupportedAssetSync,
-          isOneClickSupportedAsset
+        // Suggest enabling only protocols the user has switched off (and the caller allows) that could
+        // quote the pair right now. An enabled protocol dropped for a halt has no route: it is not disabled.
+        const enableable = dropMayachainForBtcTaproot(
+          filterQuotableProtocols(
+            protocolValidation.requiredProtocols.filter(
+              (protocol) =>
+                !enabledProtocols.includes(protocol) && (!protocolFilter?.length || protocolFilter.includes(protocol))
+            ),
+            sourceAsset,
+            targetAsset,
+            haltState
+          ),
+          sourceWalletAddress,
+          destinationAddress
         )
+        const errorMessage =
+          createProtocolErrorMessage(
+            sourceAsset,
+            targetAsset,
+            enableable,
+            isChainflipSupportedAssetSync,
+            isOneClickSupportedAsset
+          ) || `No swap route found for ${sourceAsset.symbol} to ${targetAsset.symbol}`
         setQuoteError(O.some(new Error(errorMessage)))
         preferredProtocolRef.current = null
         setSelectedQuote(O.none)
@@ -368,6 +390,9 @@ export const useSwapQuote = ({
       sourceAsset,
       sourceAssetDecimal,
       targetAsset,
+      enabledProtocols,
+      protocolFilter,
+      haltState,
       quotableProtocols,
       estimateSwap,
       sourceWalletAddress,
