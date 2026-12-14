@@ -116,7 +116,6 @@ import { RecipientAddressSection } from './components/RecipientAddressSection'
 import { useSwapConfirmationModals } from './components/SwapConfirmationModals'
 import { SwapDestinationConfirmation } from './components/SwapDestinationConfirmation'
 import { SwapDetailsPanel } from './components/SwapDetailsPanel'
-import { SwapSettings } from './components/SwapSettings'
 import { SwapSubmitSection } from './components/SwapSubmitSection'
 import { ModalState, RateDirection, SwapProps } from './Swap.types'
 import * as Utils from './Swap.utils'
@@ -249,15 +248,7 @@ export const Swap = ({
     getOneClickUsdPrice
   } = useOneClickContext()
 
-  const {
-    streamingInterval,
-    streamingQuantity,
-    isStreaming,
-    activeMode,
-    setMode,
-    setInterval: setStreamingInterval,
-    setQuantity
-  } = useStreamingParams()
+  const { streamingInterval, streamingQuantity, isStreaming, activeMode, setMode } = useStreamingParams()
 
   const { balances: oWalletBalances, loading: walletBalancesLoading } = walletBalances
 
@@ -1478,8 +1469,8 @@ export const Swap = ({
     amountToSwap,
     applyBpsValue,
     pauseQuoteRefresh,
-    streamingInterval,
-    streamingQuantity,
+    // Rapid and Streaming quote the same output. The card switches the memo
+    // locally; a refetch here only brings the loading spinners back.
     slipTolerance,
     quoteOnly,
     sourceWalletAddress,
@@ -1509,20 +1500,6 @@ export const Swap = ({
     setAmountToSwap(initialAmountToSwap)
     resetQuote()
   }
-
-  const swapSettingsSection = useMemo(
-    () => (
-      <SwapSettings
-        activeMode={activeMode}
-        streamingInterval={streamingInterval}
-        streamingQuantity={streamingQuantity}
-        onModeChange={setMode}
-        onIntervalChange={setStreamingInterval}
-        onQuantityChange={setQuantity}
-      />
-    ),
-    [activeMode, streamingInterval, streamingQuantity, setMode, setStreamingInterval, setQuantity]
-  )
 
   const swapTxSource = useMemo(() => ({ asset: sourceAsset, amount: amountToSwap }), [sourceAsset, amountToSwap])
   const swapTxTarget = useMemo(
@@ -2230,15 +2207,9 @@ export const Swap = ({
               quotes={oQuoteProcotols}
               onSelectQuote={handleSelectQuote}
               quoteOnly={quoteOnly}
+              activeMode={activeMode}
+              onSelectMode={setMode}
             />
-          )}
-          {FP.pipe(
-            oQuoteProtocol,
-            O.fold(
-              () => swapSettingsSection,
-              (quoteSwap) =>
-                quoteSwap.protocol === 'Chainflip' || quoteSwap.protocol === 'OneClick' ? <></> : swapSettingsSection
-            )
           )}
           <SwapDetailsPanel
             lockedWallet={lockedWallet}

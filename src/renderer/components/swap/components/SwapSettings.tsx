@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { KeyboardEvent, useCallback, useMemo, useRef } from 'react'
 
 import clsx from 'clsx'
 
@@ -62,6 +62,38 @@ export const SwapSettings = ({
 
   const shownMode = availableModes[activeIndex]
   const title = intl.formatMessage({ id: 'swap.mode.title' })
+  const modeButtonRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  // ARIA radio: one tab stop, arrows move the selection.
+  const selectMode = (index: number) => {
+    onModeChange(availableModes[index])
+    modeButtonRefs.current[index]?.focus()
+  }
+
+  const onModeKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = availableModes.length - 1
+    let next: number | undefined
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        next = index === last ? 0 : index + 1
+        break
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        next = index === 0 ? last : index - 1
+        break
+      case 'Home':
+        next = 0
+        break
+      case 'End':
+        next = last
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    selectMode(next)
+  }
 
   const intervalOptions = useMemo(
     () =>
@@ -101,15 +133,20 @@ export const SwapSettings = ({
         role="radiogroup"
         aria-label={title}
         className="mt-3 flex gap-x-[2px] rounded-lg border border-solid border-gray1 bg-bg0 p-[1px] dark:border-gray0d dark:bg-bg0d">
-        {availableModes.map((mode) => {
+        {availableModes.map((mode, index) => {
           const selected = mode === shownMode
           return (
             <button
               key={mode}
+              ref={(el) => {
+                modeButtonRefs.current[index] = el
+              }}
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={selected ? 0 : -1}
               onClick={() => onModeChange(mode)}
+              onKeyDown={(event) => onModeKeyDown(event, index)}
               className={clsx(
                 'flex flex-1 cursor-pointer items-center justify-center rounded-lg p-2 font-main text-[12px]',
                 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise',

@@ -10,6 +10,7 @@ import {
 import { DEFAULT_MIMIR_HALT, UNKNOWN_MIMIR_HALT } from '../services/thorchain/const'
 import {
   dropMayachainForBtcTaproot,
+  dropMayachainForUnsupportedAssets,
   filterQuotableProtocols,
   isBtcTaprootAddress,
   isProtocolTradingHaltedForAssets,
@@ -161,6 +162,33 @@ describe('dropMayachainForBtcTaproot', () => {
     expect(
       filterQuotableProtocols(['Thorchain', 'Mayachain', 'Chainflip', 'OneClick'], ethUsdc, solNative, haltState)
     ).toEqual(['Chainflip', 'OneClick'])
+  })
+
+  describe('dropMayachainForUnsupportedAssets', () => {
+    const protocols = ['Thorchain', 'Mayachain', 'Chainflip', 'OneClick'] as const
+
+    it('drops Maya when either asset is outside Maya chains', () => {
+      const baseEth = assetFromStringEx('BASE.ETH')
+      expect(dropMayachainForUnsupportedAssets([...protocols], solNative, baseEth)).toEqual([
+        'Thorchain',
+        'Chainflip',
+        'OneClick'
+      ])
+      expect(dropMayachainForUnsupportedAssets([...protocols], assetFromStringEx('ETH.ETH'), solNative)).toEqual([
+        'Thorchain',
+        'Chainflip',
+        'OneClick'
+      ])
+    })
+
+    it('keeps Maya for a pair on Maya chains, including CACAO', () => {
+      expect(
+        dropMayachainForUnsupportedAssets([...protocols], assetFromStringEx('BTC.BTC'), assetFromStringEx('ETH.ETH'))
+      ).toEqual([...protocols])
+      expect(
+        dropMayachainForUnsupportedAssets([...protocols], assetFromStringEx('MAYA.CACAO'), assetFromStringEx('BTC.BTC'))
+      ).toEqual([...protocols])
+    })
   })
 
   describe('isSwapDisabledForChains', () => {
