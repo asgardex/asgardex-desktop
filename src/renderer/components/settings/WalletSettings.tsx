@@ -507,7 +507,16 @@ export const WalletSettings = (props: Props): JSX.Element => {
                 {/* Show derivation path for chains with single path */}
                 {!chainSupportsMultipleDerivationPaths(chain) && !isEvmChain(chain) && (
                   <div className="ml-2 text-[12px] text-text2 dark:text-text2d">
-                    {getChainDerivationPath(chain, selectedAccountIndex, selectedWalletIndex, network).description}
+                    {
+                      getChainDerivationPath(
+                        chain,
+                        selectedAccountIndex,
+                        selectedWalletIndex,
+                        network,
+                        undefined,
+                        WalletType.Ledger
+                      ).description
+                    }
                   </div>
                 )}
               </div>
@@ -636,7 +645,14 @@ export const WalletSettings = (props: Props): JSX.Element => {
                   ? `${getEvmDerivationPath(walletAddress.walletAccount, walletAddress.hdMode as EvmHDMode)}${
                       walletAddress.walletIndex
                     }`
-                  : getChainDerivationPath(chain, walletAccount, walletIndex, network, walletAddress.hdMode).path}
+                  : getChainDerivationPath(
+                      chain,
+                      walletAccount,
+                      walletIndex,
+                      network,
+                      walletAddress.hdMode,
+                      WalletType.Ledger
+                    ).path}
               </div>
             </div>
           </>
@@ -974,7 +990,13 @@ export const WalletSettings = (props: Props): JSX.Element => {
   // Unified chain row renderer — shared by keystore and vultisig modes.
   // Each row: ChainIcon + name → address with label → optional ledger → toggle → trusted addresses
   const renderChainRow = useCallback(
-    (chain: Chain, address: string, type: WalletType, oLedger?: O.Option<WalletAddress>) => (
+    (
+      chain: Chain,
+      address: string,
+      type: WalletType,
+      oLedger?: O.Option<WalletAddress>,
+      keystoreAddress?: WalletAddress
+    ) => (
       // BTC renders two rows (Native SegWit + Taproot keystore addresses), so the
       // key and the per-row ledger form state must be unique per address, not per chain.
       <div
@@ -988,20 +1010,55 @@ export const WalletSettings = (props: Props): JSX.Element => {
           {renderWalletAddress(chain, address, type)}
           {/* Keystore HD derivation — EVM + THOR + UTXO (BTC / LTC / BCH / DOGE / DASH / ZEC). */}
           {!isVultisig &&
+          type === WalletType.Keystore &&
+          (chain === ETHChain ||
+            chain === BSCChain ||
+            chain === AVAXChain ||
+            chain === ARBChain ||
+            chain === BASEChain ||
+            chain === THORChain ||
+            chain === MAYAChain ||
+            chain === BTCChain ||
+            chain === LTCChain ||
+            chain === BCHChain ||
+            chain === DOGEChain ||
+            chain === DASHChain ||
+            chain === ZECChain) ? (
+            <KeystoreHDSettingsPanel chain={chain} network={network} />
+          ) : (
+            !isVultisig &&
             type === WalletType.Keystore &&
-            (chain === ETHChain ||
-              chain === BSCChain ||
-              chain === AVAXChain ||
-              chain === ARBChain ||
-              chain === BASEChain ||
-              chain === THORChain ||
-              chain === MAYAChain ||
-              chain === BTCChain ||
-              chain === LTCChain ||
-              chain === BCHChain ||
-              chain === DOGEChain ||
-              chain === DASHChain ||
-              chain === ZECChain) && <KeystoreHDSettingsPanel chain={chain} network={network} />}
+            keystoreAddress && (
+              // Same layout as `KeystoreHDSettingsPanel`, read-only (no HD settings for this chain)
+              <div className="mt-2 flex flex-col gap-1.5 px-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="flex items-center gap-1.5 font-main text-[11px] tracking-wider text-gray2 uppercase dark:text-gray2d">
+                    {intl.formatMessage({ id: 'settings.wallet.account' })}
+                    <span className="px-1 font-mono text-[12px] text-text0 tabular-nums dark:text-text0d">
+                      {keystoreAddress.walletAccount}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1.5 font-main text-[11px] tracking-wider text-gray2 uppercase dark:text-gray2d">
+                    {intl.formatMessage({ id: 'settings.wallet.index' })}
+                    <span className="px-1 font-mono text-[12px] text-text0 tabular-nums dark:text-text0d">
+                      {keystoreAddress.walletIndex}
+                    </span>
+                  </span>
+                </div>
+                <Label size="small" color="gray" className="!w-auto !p-0 font-mono opacity-70">
+                  {
+                    getChainDerivationPath(
+                      chain,
+                      keystoreAddress.walletAccount,
+                      keystoreAddress.walletIndex,
+                      network,
+                      keystoreAddress.hdMode
+                    ).path
+                  }
+                </Label>
+              </div>
+            )
+          )}
           {!isVultisig && oLedger && isEnabledLedger(chain, network) && isSupportedChain(chain)
             ? renderLedgerAddress(chain, oLedger, `${chain}-${type}-${address}`)
             : !isVultisig && renderLedgerNotSupported}
@@ -1088,7 +1145,7 @@ export const WalletSettings = (props: Props): JSX.Element => {
       O.map((walletAccounts) => (
         <div className="flex flex-col gap-3" key="wallet-accounts">
           {walletAccounts.map(({ chain, accounts: { keystore, ledger: oLedger } }) =>
-            renderChainRow(chain, keystore.address, WalletType.Keystore, oLedger)
+            renderChainRow(chain, keystore.address, WalletType.Keystore, oLedger, keystore)
           )}
         </div>
       )),
