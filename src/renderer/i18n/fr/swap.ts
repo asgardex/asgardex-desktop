@@ -39,6 +39,8 @@ const swap: SwapMessages = {
     "Votre échange est protégé par cette valeur minimale basée sur la tolérance de slippage de {tolerance} % sélectionnée. Dans le cas où le prix change défavorablement de plus de {tolerance} %, votre transaction d'échange sera annulée avant la confirmation.",
   'swap.min.result.protected': 'Résultat du swap protégé',
   'swap.address.evm.warning': 'NE PAS échanger vers des adresses de Smart Contract',
+  'swap.quote.expiresIn': 'Le devis expire dans {time}',
+  'swap.quote.expired': 'Devis expiré',
   'swap.mode.title': 'Mode de swap',
   'swap.mode.rapid': 'Rapid',
   'swap.mode.rapid.info': 'Plusieurs parts par bloc, elles finissent plus vite.',

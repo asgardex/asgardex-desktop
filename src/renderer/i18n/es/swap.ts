@@ -40,6 +40,8 @@ const swap: SwapMessages = {
     'Su swap está protegido por este valor mínimo basado en el {tolerance}% de tolerancia de deslizamiento seleccionado. En caso de que el precio cambie desfavorablemente más del {tolerance}%, su operación de swap se revertirá antes de la confirmación.',
   'swap.min.result.protected': 'Resultado del swap protegido',
   'swap.address.evm.warning': 'NO intercambiar a direcciones de Smart Contract',
+  'swap.quote.expiresIn': 'La cotización caduca en {time}',
+  'swap.quote.expired': 'Cotización caducada',
   'swap.mode.title': 'Modo de swap',
   'swap.mode.rapid': 'Rapid',
   'swap.mode.rapid.info': 'Varios tramos por bloque, así terminan antes.',

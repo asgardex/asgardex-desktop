@@ -39,6 +39,8 @@ const swap: SwapMessages = {
     'Dein Swap ist mit diesem Mindestwert basierend auf der ausgewählten {tolerance}% Slippage-Toleranz abgesichert. Falls eine Preisänderung vor der Transaktions-Bestätigung mehr als {tolerance}% zu Deinem Nachteil beträgt, wird Deine Swap-Transaktion zurücküberwiesen.',
   'swap.min.result.protected': 'Gesichertes Swap-Ergebnis',
   'swap.address.evm.warning': 'NICHT zu Smart Contract Adressen tauschen',
+  'swap.quote.expiresIn': 'Angebot läuft ab in {time}',
+  'swap.quote.expired': 'Angebot abgelaufen',
   'swap.mode.title': 'Swap-Modus',
   'swap.mode.rapid': 'Rapid',
   'swap.mode.rapid.info': 'Mehrere Teilswaps pro Block, dadurch enden sie schneller.',

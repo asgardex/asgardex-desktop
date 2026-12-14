@@ -119,7 +119,6 @@ import { SwapDetailsPanel } from './components/SwapDetailsPanel'
 import { SwapSubmitSection } from './components/SwapSubmitSection'
 import { ModalState, RateDirection, SwapProps } from './Swap.types'
 import * as Utils from './Swap.utils'
-import SwapExpiryProgressBar from './SwapExpiryProgressBar'
 import { SwapRoute } from './SwapRoute'
 import { SwapTxModal } from './SwapTxModal'
 
@@ -2219,6 +2218,7 @@ export const Swap = ({
               quoteOnly={quoteOnly}
               activeMode={activeMode}
               onSelectMode={setMode}
+              expiry={lockedWallet ? undefined : swapExpiry}
             />
           )}
           <SwapDetailsPanel
@@ -2283,9 +2283,6 @@ export const Swap = ({
               addressValidator={addressValidator}
               hidePrivateData={hidePrivateData}
             />
-          )}
-          {!lockedWallet && O.isSome(oQuoteProtocol) && (
-            <div>{<SwapExpiryProgressBar oQuoteProtocol={oQuoteProtocol} swapExpiry={swapExpiry} />}</div>
           )}
         </div>
       </div>

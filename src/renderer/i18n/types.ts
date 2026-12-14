@@ -1474,6 +1474,8 @@ type SwapMessageKey =
   | 'swap.min.result.info'
   | 'swap.min.result.protected'
   | 'swap.address.evm.warning'
+  | 'swap.quote.expiresIn'
+  | 'swap.quote.expired'
   | 'swap.mode.title'
   | 'swap.mode.rapid'
   | 'swap.mode.rapid.info'

@@ -38,6 +38,8 @@ const swap: SwapMessages = {
     '선택한 {tolerance}% 슬리피지 허용 범위를 기반으로 스왑이 보호됩니다. 가격이 {tolerance}% 이상 불리하게 변할 경우 스왑 트랜잭션은 확인 전에 되돌려집니다.',
   'swap.min.result.protected': '보호된 스왑 결과',
   'swap.address.evm.warning': '스마트 컨트랙트 주소로 스왑하지 마세요',
+  'swap.quote.expiresIn': '{time} 후 견적 만료',
+  'swap.quote.expired': '견적 만료됨',
   'swap.mode.title': '스왑 방식',
   'swap.mode.rapid': '래피드',
   'swap.mode.rapid.info': '블록마다 여러 조각이라 더 빨리 끝납니다.',

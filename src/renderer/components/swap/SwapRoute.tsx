@@ -16,6 +16,7 @@ import { SwitchButton } from '../uielements/button/SwitchButton'
 import { Collapse } from '../uielements/collapse'
 import { Tooltip } from '../uielements/tooltip'
 import { ProviderIcon } from './ProviderIcon'
+import { SwapExpiryChip } from './SwapExpiryChip'
 import { swapFillTiming, type SwapFillTiming } from './swapFillChoice'
 
 // Extended QuoteSwap type to include boost information
@@ -33,6 +34,8 @@ type Props = {
   /** Streaming is 1, Rapid is 0. Shown as a speed toggle on a THORChain quote. */
   activeMode?: StreamingMode
   onSelectMode?: (mode: 0 | 1) => void
+  /** Expiry of the selected quote. Shown as a countdown in its header; omit to hide it. */
+  expiry?: Date
 }
 
 // Rapid (interval 0) is THORChain only. On Maya, `/0/0` does not mean Rapid.
@@ -192,6 +195,7 @@ type RouteProps = {
   fillTiming?: SwapFillTiming | null
   activeMode?: StreamingMode
   onSelectMode?: (mode: 0 | 1) => void
+  expiry?: Date
 }
 
 const Route = memo(function Route({
@@ -207,7 +211,8 @@ const Route = memo(function Route({
   section = 'all',
   fillTiming,
   activeMode = 1,
-  onSelectMode
+  onSelectMode,
+  expiry
 }: RouteProps) {
   const isChainflip = quote.protocol === 'Chainflip'
   const decentralization = decentralizationByProtocol[quote.protocol]
@@ -228,8 +233,8 @@ const Route = memo(function Route({
   const showFills = Boolean(fillTiming && onSelectMode)
 
   const summary = (
-    <div className="flex w-full items-center justify-between">
-      <div className="flex items-center gap-2">
+    <div className="flex w-full items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <ProviderIcon protocol={quote.protocol} />
         <span className="font-main text-[14px] text-text0 dark:text-gray2d">
           {protocolMapping?.[quote.protocol as keyof typeof protocolMapping] ?? quote.protocol}
@@ -237,19 +242,22 @@ const Route = memo(function Route({
         {isBestRate && <span className="rounded bg-warning0 px-1 text-11 dark:bg-warning0d">BEST RATE</span>}
         {isFastest && <span className="rounded bg-turquoise px-1 text-11 text-white">FASTEST</span>}
       </div>
-      {isBoostable && isChainflip && onToggleBoost && isBoostEnabled !== undefined && (
-        <div
-          className="flex items-center space-x-2"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-          role="group">
-          <div className="flex items-center">
-            <img src={BoostIcon} alt="Boost" className="h-5 w-5" />
-            <span className="text-11 text-boost">Boost</span>
+      <div className="flex shrink-0 items-center gap-3">
+        {isBoostable && isChainflip && onToggleBoost && isBoostEnabled !== undefined && (
+          <div
+            className="flex items-center space-x-2"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            role="group">
+            <div className="flex items-center">
+              <img src={BoostIcon} alt="Boost" className="h-5 w-5" />
+              <span className="text-11 text-boost">Boost</span>
+            </div>
+            <SwitchButton active={isBoostEnabled} onChange={onToggleBoost} />
           </div>
-          <SwitchButton active={isBoostEnabled} onChange={onToggleBoost} />
-        </div>
-      )}
+        )}
+        {expiry && <SwapExpiryChip expiry={expiry} />}
+      </div>
     </div>
   )
 
@@ -330,7 +338,8 @@ export const SwapRoute = memo(function SwapRoute({
   onSelectQuote,
   quoteOnly,
   activeMode = 1,
-  onSelectMode
+  onSelectMode,
+  expiry
 }: Props) {
   const { isBoostEnabled, setBoostEnabled } = useAggregator()
 
@@ -418,7 +427,8 @@ export const SwapRoute = memo(function SwapRoute({
     quoteOnly,
     fillTiming,
     activeMode,
-    onSelectMode
+    onSelectMode,
+    expiry
   }
 
   if (alternativeQuotes.length === 0) {

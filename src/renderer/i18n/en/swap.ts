@@ -38,6 +38,8 @@ const swap: SwapMessages = {
     'Your swap is protected by this minimum value based on selected {tolerance}% slippage tolerance. In case the price changes unfavourable more than {tolerance}% your swap transaction will be reverted before confirmation.',
   'swap.min.result.protected': 'Protected swap result',
   'swap.address.evm.warning': 'Do NOT swap to Smart Contract addresses',
+  'swap.quote.expiresIn': 'Quote expires in {time}',
+  'swap.quote.expired': 'Quote expired',
   'swap.mode.title': 'Swap mode',
   'swap.mode.rapid': 'Rapid',
   'swap.mode.rapid.info': 'Several chunks in each block, so they finish faster.',
