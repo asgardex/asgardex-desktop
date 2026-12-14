@@ -30,7 +30,7 @@ type Props = {
   quotes: O.Option<ExtendedQuoteSwap[]>
   onSelectQuote: (selectedQuote: ExtendedQuoteSwap) => void // Callback for quote selection
   quoteOnly?: boolean // Preview mode flag
-  /** Streaming is 1, Rapid is 0. Shown as two lines on a THORChain quote. */
+  /** Streaming is 1, Rapid is 0. Shown as a speed toggle on a THORChain quote. */
   activeMode?: StreamingMode
   onSelectMode?: (mode: 0 | 1) => void
 }
@@ -38,6 +38,8 @@ type Props = {
 // Rapid (interval 0) is THORChain only. On Maya, `/0/0` does not mean Rapid.
 const showsFillChoice = (protocol: string) => protocol === 'Thorchain'
 
+// Rapid and Streaming quote the same amount, so it is shown once and the
+// toggle only chooses the speed. A one-chunk swap fills the same either way.
 const FillRows = ({
   timing,
   amountLabel,
@@ -51,50 +53,33 @@ const FillRows = ({
 }) => {
   const intl = useIntl()
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const streamingSub =
-    timing.chunks === 1
-      ? intl.formatMessage({ id: 'swap.fill.oneChunk' })
-      : intl.formatMessage({ id: 'swap.fill.streamingChunks' }, { count: timing.chunks })
-  const rapidSub = timing.sameFill
-    ? intl.formatMessage({ id: 'swap.fill.rapidSame' })
-    : intl.formatMessage({ id: 'swap.fill.rapidSplit' })
   const rows = [
-    {
-      mode: 1 as const,
-      name: intl.formatMessage({ id: 'swap.mode.streaming' }),
-      sub: streamingSub,
-      seconds: timing.streamingSeconds
-    },
-    {
-      mode: 0 as const,
-      name: intl.formatMessage({ id: 'swap.mode.rapid' }),
-      sub: rapidSub,
-      seconds: timing.rapidSeconds
-    }
+    { mode: 1 as const, name: intl.formatMessage({ id: 'swap.mode.streaming' }), seconds: timing.streamingSeconds },
+    { mode: 0 as const, name: intl.formatMessage({ id: 'swap.mode.rapid' }), seconds: timing.rapidSeconds }
   ]
+  const rapidSelected = activeMode === 0
 
   const select = (index: number) => {
     onSelectMode(rows[index].mode)
     buttonRefs.current[index]?.focus()
   }
 
+  // ARIA radio: one tab stop, arrows move the selection.
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = rows.length - 1
-    let next: number | undefined
+    let next: number
     switch (event.key) {
-      case 'ArrowDown':
       case 'ArrowRight':
-        next = index === last ? 0 : index + 1
-        break
-      case 'ArrowUp':
+      case 'ArrowDown':
       case 'ArrowLeft':
-        next = index === 0 ? last : index - 1
+      case 'ArrowUp':
+        // Two options: every arrow moves to the other one.
+        next = index === 0 ? 1 : 0
         break
       case 'Home':
         next = 0
         break
       case 'End':
-        next = last
+        next = rows.length - 1
         break
       default:
         return
@@ -103,55 +88,57 @@ const FillRows = ({
     select(next)
   }
 
+  const description = timing.sameFill
+    ? intl.formatMessage({ id: 'swap.fill.oneChunk' })
+    : rapidSelected
+      ? intl.formatMessage({ id: 'swap.fill.rapidSplit' })
+      : intl.formatMessage({ id: 'swap.fill.streamingChunks' }, { count: timing.chunks })
+
   return (
-    <div>
-      <div role="radiogroup" aria-label={intl.formatMessage({ id: 'swap.mode.title' })} className="flex flex-col gap-1">
-        {rows.map((row, index) => {
-          const selected = activeMode === 0 ? row.mode === 0 : row.mode === 1
-          return (
-            <button
-              key={row.mode}
-              ref={(el) => {
-                buttonRefs.current[index] = el
-              }}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => onSelectMode(row.mode)}
-              onKeyDown={(event) => onKeyDown(event, index)}
-              className={clsx(
-                'grid cursor-pointer grid-cols-[14px_1fr_auto] items-center gap-2 rounded-lg border border-solid px-2 py-1.5 text-left',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise',
-                selected
-                  ? 'border-turquoise/40 bg-turquoise/10'
-                  : 'border-gray1 hover:bg-bg0 dark:border-gray0d dark:hover:bg-bg0d'
-              )}>
-              <span
-                className={clsx(
-                  'h-3.5 w-3.5 rounded-full border border-solid bg-bg0 dark:bg-bg0d',
-                  selected ? 'border-4 border-turquoise' : 'border-gray1 dark:border-gray0d'
-                )}
-              />
-              <span>
-                <b className="block text-[13px] font-medium text-text0 dark:text-gray2d">{row.name}</b>
-                <span className="block text-[11px] text-text2 dark:text-text2d">{row.sub}</span>
-              </span>
-              <span className="text-right">
-                <b className="block text-[12px] text-text0 dark:text-gray2d">{amountLabel}</b>
-                <span className="block text-[11px] text-text2 tabular-nums dark:text-text2d">
-                  {formatTime(row.seconds)}
-                </span>
-              </span>
-            </button>
-          )
-        })}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col">
+        <span className="text-[11px] text-text2 dark:text-text2d">Est. Amount</span>
+        <b className="font-main-semi-bold text-[20px] text-text0 dark:text-gray2d">{amountLabel}</b>
       </div>
-      <p className="m-0 mt-2 text-[11px] leading-snug text-text2 dark:text-text2d">
-        {timing.sameFill
-          ? intl.formatMessage({ id: 'swap.fill.instantSame' })
-          : intl.formatMessage({ id: 'swap.mode.instant.info' })}
-      </p>
+      <div className="flex flex-col gap-1.5">
+        {!timing.sameFill && (
+          <div
+            role="radiogroup"
+            aria-label={intl.formatMessage({ id: 'swap.mode.title' })}
+            className="grid grid-cols-2 gap-[2px] rounded-lg border border-solid border-gray1 p-[2px] dark:border-gray0d">
+            {rows.map((row, index) => {
+              const selected = rapidSelected ? row.mode === 0 : row.mode === 1
+              return (
+                <button
+                  key={row.mode}
+                  ref={(el) => {
+                    buttonRefs.current[index] = el
+                  }}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => onSelectMode(row.mode)}
+                  onKeyDown={(event) => onKeyDown(event, index)}
+                  className={clsx(
+                    'flex min-h-[44px] cursor-pointer flex-col items-center justify-center rounded-md border-none font-main',
+                    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise',
+                    selected
+                      ? 'bg-turquoise text-white'
+                      : 'bg-bg0 text-text0 hover:bg-turquoise/20 hover:text-turquoise dark:bg-bg0d dark:text-gray2d'
+                  )}>
+                  <span className="text-[13px]">{row.name}</span>
+                  <span className="text-[12px] tabular-nums">~{formatTime(row.seconds)}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <p className="m-0 text-[12px] leading-snug text-text2 dark:text-text2d">
+          {description}
+          {timing.sameFill && <> ~{formatTime(timing.streamingSeconds)}</>}
+        </p>
+      </div>
     </div>
   )
 }
