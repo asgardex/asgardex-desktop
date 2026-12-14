@@ -530,6 +530,16 @@ export const Swap = ({
     affiliateBps: oApplyBps
   })
 
+  // Rapid (interval 0) is THORChain only. A mode picked on a THOR quote must not
+  // carry over to a Maya memo as `/0/0`.
+  const selectedQuoteIsThor = FP.pipe(
+    oQuoteProtocol,
+    O.exists((quote) => quote.protocol === 'Thorchain')
+  )
+  useEffect(() => {
+    if (activeMode === 0 && O.isSome(oQuoteProtocol) && !selectedQuoteIsThor) setMode(1)
+  }, [activeMode, oQuoteProtocol, selectedQuoteIsThor, setMode])
+
   // ─── Quote-dependent fee values ─────────────────────────────────────────────
   // These depend on selectedQuote from useSwapQuote, so they live here (not in useSwapFees)
   // to avoid a circular dependency: useSwapFees→affiliateBps→useSwapQuote→selectedQuote→useSwapFees.

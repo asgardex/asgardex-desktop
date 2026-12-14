@@ -30,12 +30,13 @@ type Props = {
   quotes: O.Option<ExtendedQuoteSwap[]>
   onSelectQuote: (selectedQuote: ExtendedQuoteSwap) => void // Callback for quote selection
   quoteOnly?: boolean // Preview mode flag
-  /** Streaming is 1, Rapid is 0. Shown as two lines on a THOR or Maya quote. */
+  /** Streaming is 1, Rapid is 0. Shown as two lines on a THORChain quote. */
   activeMode?: StreamingMode
   onSelectMode?: (mode: 0 | 1) => void
 }
 
-const showsFillChoice = (protocol: string) => protocol === 'Thorchain' || protocol === 'Mayachain'
+// Rapid (interval 0) is THORChain only. On Maya, `/0/0` does not mean Rapid.
+const showsFillChoice = (protocol: string) => protocol === 'Thorchain'
 
 const FillRows = ({
   timing,
