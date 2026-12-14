@@ -40,6 +40,8 @@ const swap: SwapMessages = {
   'swap.address.evm.warning': 'स्मार्ट कॉन्ट्रैक्ट पतों पर स्वैप न करें',
   'swap.quote.expiresIn': 'कोट {time} में समाप्त होगा',
   'swap.quote.expired': 'कोट समाप्त हो गया',
+  'swap.streaming.better': 'इस कोट पर Streaming एक बार के स्वैप से {percent}% बेहतर भरता है।',
+  'swap.streaming.same': 'इस कोट पर Streaming और एक बार का स्वैप लगभग बराबर भरते हैं।',
   'swap.mode.title': 'स्वैप मोड',
   'swap.mode.rapid': 'रैपिड',
   'swap.mode.rapid.info': 'हर ब्लॉक में कई हिस्से, इसलिए वे जल्दी पूरे होते हैं।',

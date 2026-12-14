@@ -41,6 +41,8 @@ const swap: SwapMessages = {
   'swap.address.evm.warning': 'НЕ обменивайте на адреса Смарт-контрактов',
   'swap.quote.expiresIn': 'Котировка истекает через {time}',
   'swap.quote.expired': 'Котировка истекла',
+  'swap.streaming.better': 'Streaming по этой котировке даёт на {percent}% больше, чем одиночный своп.',
+  'swap.streaming.same': 'Streaming и одиночный своп по этой котировке дают почти одинаково.',
   'swap.mode.title': 'Режим свопа',
   'swap.mode.rapid': 'Rapid',
   'swap.mode.rapid.info': 'Несколько частей в каждом блоке, поэтому они завершаются быстрее.',

@@ -1476,6 +1476,8 @@ type SwapMessageKey =
   | 'swap.address.evm.warning'
   | 'swap.quote.expiresIn'
   | 'swap.quote.expired'
+  | 'swap.streaming.better'
+  | 'swap.streaming.same'
   | 'swap.mode.title'
   | 'swap.mode.rapid'
   | 'swap.mode.rapid.info'

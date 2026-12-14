@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { useIntl } from 'react-intl'
 
 import type { StreamingMode } from '../../../hooks/useStreamingParams'
+import { Collapse } from '../../uielements/collapse'
 import { RadioGroup } from '../../uielements/radioGroup/RadioGroup'
 import { Slider } from '../../uielements/slider'
 
@@ -17,6 +18,8 @@ type Props = {
   onQuantityChange: (value: number) => void
   maxStreamingQuantity?: number
   supportRapid?: boolean
+  /** One line under the controls, e.g. how much streaming improves this quote. */
+  note?: React.ReactNode
   className?: string
   headerClassName?: string
 }
@@ -48,6 +51,7 @@ export const SwapSettings = ({
   onQuantityChange,
   maxStreamingQuantity,
   supportRapid = true,
+  note,
   className,
   headerClassName
 }: Props) => {
@@ -126,58 +130,70 @@ export const SwapSettings = ({
       : [intl.formatMessage({ id: 'swap.streaming.quantity' }), `${streamingQuantity}`]
   }, [streamingQuantity, intl])
 
+  // Collapsed by default; the header still names the active mode.
   return (
-    <div className={clsx('rounded-lg border border-solid border-gray0 px-4 py-3 dark:border-gray0d', className)}>
-      <span className={clsx('m-0 font-main text-[14px] text-text2 dark:text-text2d', headerClassName)}>{title}</span>
-      <div
-        role="radiogroup"
-        aria-label={title}
-        className="mt-3 flex gap-x-[2px] rounded-lg border border-solid border-gray1 bg-bg0 p-[1px] dark:border-gray0d dark:bg-bg0d">
-        {availableModes.map((mode, index) => {
-          const selected = mode === shownMode
-          return (
-            <button
-              key={mode}
-              ref={(el) => {
-                modeButtonRefs.current[index] = el
-              }}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => onModeChange(mode)}
-              onKeyDown={(event) => onModeKeyDown(event, index)}
-              className={clsx(
-                'flex flex-1 cursor-pointer items-center justify-center rounded-lg p-2 font-main text-[12px]',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise',
-                selected
-                  ? 'bg-turquoise text-white'
-                  : 'bg-bg0 text-text2 hover:bg-turquoise/20 hover:text-turquoise dark:bg-bg0d dark:text-text2d'
-              )}>
-              {intl.formatMessage({ id: MODE_LABEL_KEYS[mode] })}
-            </button>
-          )
-        })}
-      </div>
-      <p className="m-0 mt-2 font-main text-[12px] leading-snug text-text2 dark:text-text2d">
-        {intl.formatMessage({ id: MODE_INFO_KEYS[shownMode] })}
-      </p>
-      {shownMode === 1 && (
-        <div className="mt-4 flex flex-col space-y-4">
-          <div className="flex flex-col space-y-1">
-            <span className="text-[12px] text-text2 dark:text-text2d">
-              {intl.formatMessage({ id: 'swap.streaming.interval' })}
-            </span>
-            <RadioGroup options={intervalOptions} activeIndex={activeIntervalIndex} onChange={handleIntervalChange} />
-          </div>
-          <Slider
-            value={streamingQuantity}
-            onChange={onQuantityChange}
-            max={maxStreamingQuantity}
-            labels={quantityLabel}
-          />
+    <Collapse
+      className={className}
+      header={
+        <span className={clsx('m-0 font-main text-[14px] text-text2 dark:text-text2d', headerClassName)}>{title}</span>
+      }
+      trailing={
+        <span className="mr-2 font-main text-[14px] text-text0 dark:text-text0d">
+          {intl.formatMessage({ id: MODE_LABEL_KEYS[shownMode] })}
+        </span>
+      }>
+      <div className="px-4 pb-4">
+        <div
+          role="radiogroup"
+          aria-label={title}
+          className="flex gap-x-[2px] rounded-lg border border-solid border-gray1 bg-bg0 p-[1px] dark:border-gray0d dark:bg-bg0d">
+          {availableModes.map((mode, index) => {
+            const selected = mode === shownMode
+            return (
+              <button
+                key={mode}
+                ref={(el) => {
+                  modeButtonRefs.current[index] = el
+                }}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => onModeChange(mode)}
+                onKeyDown={(event) => onModeKeyDown(event, index)}
+                className={clsx(
+                  'flex flex-1 cursor-pointer items-center justify-center rounded-lg p-2 font-main text-[12px]',
+                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise',
+                  selected
+                    ? 'bg-turquoise text-white'
+                    : 'bg-bg0 text-text2 hover:bg-turquoise/20 hover:text-turquoise dark:bg-bg0d dark:text-text2d'
+                )}>
+                {intl.formatMessage({ id: MODE_LABEL_KEYS[mode] })}
+              </button>
+            )
+          })}
         </div>
-      )}
-    </div>
+        <p className="m-0 mt-2 font-main text-[12px] leading-snug text-text2 dark:text-text2d">
+          {intl.formatMessage({ id: MODE_INFO_KEYS[shownMode] })}
+        </p>
+        {shownMode === 1 && (
+          <div className="mt-4 flex flex-col space-y-4">
+            <div className="flex flex-col space-y-1">
+              <span className="text-[12px] text-text2 dark:text-text2d">
+                {intl.formatMessage({ id: 'swap.streaming.interval' })}
+              </span>
+              <RadioGroup options={intervalOptions} activeIndex={activeIntervalIndex} onChange={handleIntervalChange} />
+            </div>
+            <Slider
+              value={streamingQuantity}
+              onChange={onQuantityChange}
+              max={maxStreamingQuantity}
+              labels={quantityLabel}
+            />
+          </div>
+        )}
+        {note && <p className="m-0 mt-3 font-main text-[12px] leading-snug text-text2 dark:text-text2d">{note}</p>}
+      </div>
+    </Collapse>
   )
 }

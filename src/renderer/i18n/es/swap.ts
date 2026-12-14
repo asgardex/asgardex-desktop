@@ -42,6 +42,8 @@ const swap: SwapMessages = {
   'swap.address.evm.warning': 'NO intercambiar a direcciones de Smart Contract',
   'swap.quote.expiresIn': 'La cotización caduca en {time}',
   'swap.quote.expired': 'Cotización caducada',
+  'swap.streaming.better': 'Streaming rinde un {percent}% más que un swap único en esta cotización.',
+  'swap.streaming.same': 'Streaming y un swap único rinden casi lo mismo en esta cotización.',
   'swap.mode.title': 'Modo de swap',
   'swap.mode.rapid': 'Rapid',
   'swap.mode.rapid.info': 'Varios tramos por bloque, así terminan antes.',

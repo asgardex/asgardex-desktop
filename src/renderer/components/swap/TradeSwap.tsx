@@ -107,7 +107,6 @@ import { BaseButton, FlatButton } from '../uielements/button'
 import { Collapse } from '../uielements/collapse'
 import { InfoIcon } from '../uielements/info'
 import { CopyLabel } from '../uielements/label'
-import { ProgressBar } from '../uielements/progressBar'
 import { Tooltip } from '../uielements/tooltip'
 import { RecipientAddressSection } from './components/RecipientAddressSection'
 import { useSwapConfirmationModals } from './components/SwapConfirmationModals'
@@ -116,7 +115,7 @@ import { SwapSubmitSection } from './components/SwapSubmitSection'
 import { SelectableSlipTolerance } from './SelectableSlipTolerance'
 import { SwapAsset } from './Swap.types'
 import * as Utils from './Swap.utils'
-import SwapExpiryProgressBar from './SwapExpiryProgressBar'
+import { SwapExpiryChip } from './SwapExpiryChip'
 
 const ErrorLabel = ({ children, className }: { children: ReactNode; className?: string }): JSX.Element => (
   <div
@@ -1352,33 +1351,19 @@ export const TradeSwap = ({
     return () => window.clearTimeout(timer)
   }, [swapExpiry])
 
-  // Progress bar for swap return comparison
-  const renderStreamerReturns = useMemo(() => {
-    // Initialize percentageDifference
-    let percentageDifference = 0
+  // getQuoteData falls back to placeholder values (a fresh 15 minute expiry, zero slippage)
+  // when there is no quote, so the expiry chip and the streaming note wait for a real one.
+  const hasQuote = (protocol === THORChain && O.isSome(oQuote)) || (protocol === MAYAChain && O.isSome(oQuoteMaya))
 
-    // Check if swapSlippage is not zero to avoid division by zero
-    if (swapSlippage !== 0) {
-      percentageDifference = ((swapSlippage - swapStreamingSlippage) / swapSlippage) * 100
-    }
-
-    // Check if percentageDifference is a number
-    const isPercentageValid = !isNaN(percentageDifference) && isFinite(percentageDifference)
-    const streamerComparison = isPercentageValid
-      ? percentageDifference <= 1
-        ? `Instant Streaming swap `
-        : `${percentageDifference.toFixed(2)}% Better swap execution via streaming`
-      : 'Invalid or zero slippage' // Default message for invalid or zero slippage
-
-    return (
-      <ProgressBar
-        key="Streamer Interval progress bar"
-        percent={percentageDifference}
-        withLabel
-        labels={[`${streamerComparison}`, ``]}
-      />
-    )
-  }, [swapSlippage, swapStreamingSlippage])
+  // How much streaming improves on a single swap for this quote.
+  const streamingNote = useMemo(() => {
+    if (!hasQuote || swapSlippage <= 0) return undefined
+    const improvement = ((swapSlippage - swapStreamingSlippage) / swapSlippage) * 100
+    if (!Number.isFinite(improvement)) return undefined
+    return improvement > 1
+      ? intl.formatMessage({ id: 'swap.streaming.better' }, { percent: improvement.toFixed(2) })
+      : intl.formatMessage({ id: 'swap.streaming.same' })
+  }, [hasQuote, swapSlippage, swapStreamingSlippage, intl])
 
   const swapTxSource = useMemo(
     () => ({ asset: sourceAsset, amount: amountToSwapMax1e8 }),
@@ -1861,8 +1846,8 @@ export const TradeSwap = ({
             onQuantityChange={setQuantity}
             maxStreamingQuantity={maxStreamingQuantity}
             supportRapid={supportRapid}
+            note={streamingNote}
           />
-          {renderStreamerReturns}
           <Collapse
             header={
               <div className="flex flex-row items-center justify-between">
@@ -1870,6 +1855,14 @@ export const TradeSwap = ({
                   {intl.formatMessage({ id: 'common.swap' })} {intl.formatMessage({ id: 'common.details' })}
                 </span>
               </div>
+            }
+            trailing={
+              !isLocked(keystore) &&
+              hasQuote && (
+                <span className="mr-2 inline-flex">
+                  <SwapExpiryChip expiry={swapExpiry} />
+                </span>
+              )
             }>
             {!isLocked(keystore) ? (
               <div className="w-full px-4 pb-4 font-main text-[12px] uppercase dark:border-gray1d">
@@ -2226,11 +2219,6 @@ export const TradeSwap = ({
               addressValidator={addressValidator}
               hidePrivateData={hidePrivateData}
             />
-          )}
-          {!isLocked(keystore) && (
-            <div className="w-full">
-              <SwapExpiryProgressBar swapExpiry={swapExpiry} />
-            </div>
           )}
         </div>
       </div>

@@ -40,6 +40,8 @@ const swap: SwapMessages = {
   'swap.address.evm.warning': 'Do NOT swap to Smart Contract addresses',
   'swap.quote.expiresIn': 'Quote expires in {time}',
   'swap.quote.expired': 'Quote expired',
+  'swap.streaming.better': 'Streaming fills {percent}% better than a single swap on this quote.',
+  'swap.streaming.same': 'Streaming and a single swap fill about the same on this quote.',
   'swap.mode.title': 'Swap mode',
   'swap.mode.rapid': 'Rapid',
   'swap.mode.rapid.info': 'Several chunks in each block, so they finish faster.',

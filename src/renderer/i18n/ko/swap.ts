@@ -40,6 +40,8 @@ const swap: SwapMessages = {
   'swap.address.evm.warning': '스마트 컨트랙트 주소로 스왑하지 마세요',
   'swap.quote.expiresIn': '{time} 후 견적 만료',
   'swap.quote.expired': '견적 만료됨',
+  'swap.streaming.better': '이 견적에서 스트리밍이 단일 스왑보다 {percent}% 더 유리합니다.',
+  'swap.streaming.same': '이 견적에서는 스트리밍과 단일 스왑의 결과가 거의 같습니다.',
   'swap.mode.title': '스왑 방식',
   'swap.mode.rapid': '래피드',
   'swap.mode.rapid.info': '블록마다 여러 조각이라 더 빨리 끝납니다.',
