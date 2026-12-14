@@ -68,6 +68,7 @@ const swap: SwapMessages = {
   'swap.memoless.warning.noMemo': '메모 칸은 비워 두세요. 메모가 있으면 참조 번호를 대체하여 스왑이 환불됩니다.',
   'swap.memoless.waiting': '입금을 기다리는 중입니다. 자동으로 업데이트됩니다.',
   'swap.memoless.received': '입금이 확인되었습니다. 스왑이 진행 중입니다.',
+  'swap.memoless.completed': '스왑이 완료되었습니다.',
   'swap.memoless.expired': '이 입금 주소는 만료되었습니다. 보내지 마세요. 늦은 입금은 보낸 주소로 환불될 수 있습니다.',
   'swap.memoless.newDeposit': '새 입금',
   'swap.memoless.cancelInfo':

@@ -32,6 +32,8 @@ type Props = {
   onRequest: () => void
   depositRD: RD.RemoteData<MemolessDepositError, MemolessDepositDetails>
   depositStatus: MemolessDepositStatus
+  /** The received deposit's swap has completed (from the THORChain transaction tracker) */
+  swapCompleted: boolean
   onReset: () => void
   openExplorerTxUrl: (txHash: string) => void
 }
@@ -81,6 +83,7 @@ export const MemolessDepositSection: React.FC<Props> = ({
   onRequest,
   depositRD,
   depositStatus,
+  swapCompleted,
   onReset,
   openExplorerTxUrl
 }) => {
@@ -137,7 +140,7 @@ export const MemolessDepositSection: React.FC<Props> = ({
         {depositStatus.status === 'received' ? (
           <div className="space-y-2 text-center">
             <div className="font-main text-[16px] text-turquoise uppercase">
-              {intl.formatMessage({ id: 'swap.memoless.received' })}
+              {intl.formatMessage({ id: swapCompleted ? 'swap.memoless.completed' : 'swap.memoless.received' })}
             </div>
             <BaseButton
               className="mx-auto !p-0 text-turquoise underline"

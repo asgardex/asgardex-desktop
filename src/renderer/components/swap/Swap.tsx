@@ -1633,6 +1633,19 @@ export const Swap = ({
     [network]
   )
 
+  // The tracker (fed below) knows when a received memoless swap has completed. Remembered per tx hash,
+  // so the panel does not fall back to "on its way" once the tracker drops the finished entry.
+  const thorTrackedTxsRD = useObservableState(transactionTrackingService.getTransactions$, RD.initial)
+  const [memolessCompletedTx, setMemolessCompletedTx] = useState<string | undefined>(undefined)
+  const memolessReceivedTx = memolessDepositStatus.status === 'received' ? memolessDepositStatus.txHash : undefined
+  useEffect(() => {
+    if (!memolessReceivedTx || !RD.isSuccess(thorTrackedTxsRD)) return
+    if (thorTrackedTxsRD.value.some((tx) => tx.txHash === memolessReceivedTx && tx.isComplete)) {
+      setMemolessCompletedTx(memolessReceivedTx)
+    }
+  }, [memolessReceivedTx, thorTrackedTxsRD])
+  const memolessSwapCompleted = !!memolessReceivedTx && memolessCompletedTx === memolessReceivedTx
+
   // Hand a received memoless deposit to the THORChain transaction tracker (sidebar / History)
   const lastTrackedMemolessTxRef = useRef<string | undefined>(undefined)
   useEffect(() => {
@@ -2521,6 +2534,7 @@ export const Swap = ({
           onRequest={onRequestMemolessDeposit}
           depositRD={memolessDepositRD}
           depositStatus={memolessDepositStatus}
+          swapCompleted={memolessSwapCompleted}
           onReset={resetMemolessDeposit}
           openExplorerTxUrl={openMemolessTx}
         />

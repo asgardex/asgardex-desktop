@@ -75,6 +75,7 @@ const swap: SwapMessages = {
     'Deja vacío el campo de memo. Un memo reemplaza la referencia y el swap se reembolsa.',
   'swap.memoless.waiting': 'Esperando tu depósito. Se actualiza automáticamente.',
   'swap.memoless.received': 'Depósito recibido. Tu swap está en camino.',
+  'swap.memoless.completed': 'Intercambio completado.',
   'swap.memoless.expired':
     'Esta dirección de depósito ha expirado. No envíes fondos a ella. Un depósito tardío puede reembolsarse a la dirección de envío.',
   'swap.memoless.newDeposit': 'Nuevo depósito',

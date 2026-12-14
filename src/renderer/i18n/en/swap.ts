@@ -70,6 +70,7 @@ const swap: SwapMessages = {
   'swap.memoless.warning.noMemo': 'Leave the memo field empty. A memo replaces the reference and the swap is refunded.',
   'swap.memoless.waiting': 'Waiting for your deposit. This updates automatically.',
   'swap.memoless.received': 'Deposit received. Your swap is on its way.',
+  'swap.memoless.completed': 'Swap complete.',
   'swap.memoless.expired':
     'This deposit address has expired. Do not send to it. A late deposit may be refunded to the sending address.',
   'swap.memoless.newDeposit': 'New deposit',

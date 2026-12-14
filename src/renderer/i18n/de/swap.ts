@@ -72,6 +72,7 @@ const swap: SwapMessages = {
   'swap.memoless.warning.noMemo': 'Lass das Memo-Feld leer. Ein Memo ersetzt die Referenz und der Swap wird erstattet.',
   'swap.memoless.waiting': 'Warte auf deine Einzahlung. Dies aktualisiert sich automatisch.',
   'swap.memoless.received': 'Einzahlung erhalten. Dein Swap ist unterwegs.',
+  'swap.memoless.completed': 'Swap abgeschlossen.',
   'swap.memoless.expired':
     'Diese Einzahlungsadresse ist abgelaufen. Sende nicht mehr dorthin. Eine verspätete Einzahlung kann an die Absenderadresse zurückerstattet werden.',
   'swap.memoless.newDeposit': 'Neue Einzahlung',

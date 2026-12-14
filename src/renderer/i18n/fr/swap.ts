@@ -74,6 +74,7 @@ const swap: SwapMessages = {
   'swap.memoless.warning.noMemo': 'Laissez le champ mémo vide. Un mémo remplace la référence et le swap est remboursé.',
   'swap.memoless.waiting': 'En attente de votre dépôt. Mise à jour automatique.',
   'swap.memoless.received': 'Dépôt reçu. Votre swap est en cours.',
+  'swap.memoless.completed': 'Échange terminé.',
   'swap.memoless.expired':
     "Cette adresse de dépôt a expiré. N'y envoyez rien. Un dépôt tardif peut être remboursé à l'adresse d'envoi.",
   'swap.memoless.newDeposit': 'Nouveau dépôt',

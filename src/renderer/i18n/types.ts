@@ -1501,6 +1501,7 @@ type SwapMessageKey =
   | 'swap.memoless.warning.noMemo'
   | 'swap.memoless.waiting'
   | 'swap.memoless.received'
+  | 'swap.memoless.completed'
   | 'swap.memoless.expired'
   | 'swap.memoless.newDeposit'
   | 'swap.memoless.cancelInfo'

@@ -70,6 +70,7 @@ const swap: SwapMessages = {
   'swap.memoless.warning.noMemo': 'Оставьте поле memo пустым. Memo заменяет референс, и своп будет возвращён.',
   'swap.memoless.waiting': 'Ожидание депозита. Обновляется автоматически.',
   'swap.memoless.received': 'Депозит получен. Ваш своп выполняется.',
+  'swap.memoless.completed': 'Обмен завершён.',
   'swap.memoless.expired':
     'Срок действия этого адреса истёк. Не отправляйте на него. Поздний депозит может быть возвращён на адрес отправителя.',
   'swap.memoless.newDeposit': 'Новый депозит',
