@@ -1,10 +1,13 @@
 export const IDLE_PRIVATE_MINUTES = 10
 export const IDLE_PRIVATE_MS = IDLE_PRIVATE_MINUTES * 60 * 1000
-export const IDLE_PRIVATE_STORAGE_KEY = 'asgdx-idle-private'
+export const IDLE_PRIVATE_STORAGE_KEY = 'asgdx-keystore-idle-lock'
+// #1335 wrote asgdx-idle-private. Read it only when the original key is absent.
+const IDLE_PRIVATE_RENAMED_KEY = 'asgdx-idle-private'
 
 export const readIdlePrivateEnabled = (): boolean => {
   try {
-    return localStorage.getItem(IDLE_PRIVATE_STORAGE_KEY) !== 'false'
+    const saved = localStorage.getItem(IDLE_PRIVATE_STORAGE_KEY) ?? localStorage.getItem(IDLE_PRIVATE_RENAMED_KEY)
+    return saved !== 'false'
   } catch {
     return true
   }

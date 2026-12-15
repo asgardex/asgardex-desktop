@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createIdlePrivateController, readIdlePrivateEnabled, writeIdlePrivateEnabled } from './idlePrivate'
+import {
+  IDLE_PRIVATE_STORAGE_KEY,
+  createIdlePrivateController,
+  readIdlePrivateEnabled,
+  writeIdlePrivateEnabled
+} from './idlePrivate'
 
 const fakeClock = () => {
   let queued: { fn: () => void; at: number } | undefined
@@ -30,13 +35,25 @@ const fakeClock = () => {
 
 describe('idlePrivate', () => {
   it('is on unless the stored value is false', () => {
+    localStorage.removeItem('asgdx-keystore-idle-lock')
     localStorage.removeItem('asgdx-idle-private')
+    expect(IDLE_PRIVATE_STORAGE_KEY).toBe('asgdx-keystore-idle-lock')
     expect(readIdlePrivateEnabled()).toBe(true)
 
     writeIdlePrivateEnabled(false)
+    expect(localStorage.getItem('asgdx-keystore-idle-lock')).toBe('false')
     expect(readIdlePrivateEnabled()).toBe(false)
 
     writeIdlePrivateEnabled(true)
+    expect(readIdlePrivateEnabled()).toBe(true)
+  })
+
+  it('keeps an off choice saved under the renamed key when the original key is absent', () => {
+    localStorage.removeItem('asgdx-keystore-idle-lock')
+    localStorage.setItem('asgdx-idle-private', 'false')
+    expect(readIdlePrivateEnabled()).toBe(false)
+
+    localStorage.setItem('asgdx-keystore-idle-lock', 'true')
     expect(readIdlePrivateEnabled()).toBe(true)
   })
 
