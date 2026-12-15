@@ -76,19 +76,26 @@ const swap: SwapMessages = {
   'swap.memoless.expectedOutput': 'Esperado:',
   'swap.memoless.expiresIn': 'Expira en {time}',
   'swap.memoless.warning.exact':
-    'Envía exactamente {amount}. Un monto distinto no coincide con tu swap y se reembolsa a la dirección de envío.',
+    'Envía exactamente {amount}. Sus últimos dígitos identifican tu swap: un monto distinto puede reembolsarse o coincidir con otro swap y perderse.',
   'swap.memoless.warning.oneTx':
     'Envíalo en una sola transacción y asegúrate de que las comisiones no se descuenten del monto.',
   'swap.memoless.warning.expiry':
-    'Envía antes de que termine el temporizador. Después, el precio ya no está garantizado y un depósito tardío puede reembolsarse a la dirección de envío, que un exchange podría no acreditarte.',
+    'Envía antes de que termine el temporizador, no después. Un depósito tardío puede reembolsarse o, cuando la referencia se asigne a otra persona, ejecutar su swap. Puede no ser recuperable.',
   'swap.memoless.warning.chain': 'Envía solo {asset} en {chain}.',
   'swap.memoless.warning.noMemo':
     'Deja vacío el campo de memo. Un memo reemplaza la referencia y el swap se reembolsa.',
   'swap.memoless.waiting': 'Esperando tu depósito. Se actualiza automáticamente.',
   'swap.memoless.received': 'Depósito recibido. Tu swap está en camino.',
   'swap.memoless.completed': 'Intercambio completado.',
+  'swap.memoless.closed':
+    'El tiempo para enviar ha terminado. No envíes ahora. Si ya enviaste, se sigue vigilando tu depósito.',
+  'swap.memoless.halted':
+    'Los swaps sin memo están pausados en THORChain. No envíes ahora. Si ya enviaste, se sigue vigilando tu depósito.',
+  'swap.memoless.mismatch':
+    'Un depósito de otro monto usó esta referencia. Si fue tuyo, se intercambia como se muestra. Si no, no envíes {amount}: solicita un nuevo depósito.',
+  'swap.memoless.refunded': 'Swap reembolsado. THORChain devolvió todo o parte del depósito a la dirección de envío.',
   'swap.memoless.expired':
-    'Esta dirección de depósito ha expirado. No envíes fondos a ella. Un depósito tardío puede reembolsarse a la dirección de envío.',
+    'Esta referencia de depósito ha expirado. No envíes fondos a ella: puede asignarse a otra persona, y un depósito enviado ahora puede ejecutar su swap y no ser recuperable. Si enviaste a tiempo, se sigue vigilando.',
   'swap.memoless.newDeposit': 'Nuevo depósito',
   'swap.memoless.cancelInfo':
     'Cancela solo si aún no has enviado nada. Cancelar no detiene un depósito ya enviado, y esta pantalla deja de seguirlo.',

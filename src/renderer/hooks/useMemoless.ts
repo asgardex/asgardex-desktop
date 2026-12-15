@@ -26,15 +26,19 @@ import { isRuneSendDisabled } from '../helpers/haltedChains'
 import { createScopedLogger } from '../helpers/logger'
 import {
   MemolessDeposit,
+  MemolessSwapOutcome,
   MemolessVerifyError,
   THORCHAIN_BLOCK_TIME_SECONDS,
   THORCHAIN_MODULE_ADDRESS,
   assetAmountToThorBase,
+  getMemolessReferenceLength,
+  getMemolessSwapOutcome,
   isBankSendDisabled,
   isMemolessEligible,
   isMemoForDestination,
   isActiveVaultAddress,
   isMemolessHalted,
+  isShownDeposit,
   verifyMemolessRegistration
 } from '../helpers/memolessHelper'
 import { LiveData } from '../helpers/rx/liveData'
@@ -43,8 +47,6 @@ import { useThorchainMimirHalt } from './useMimirHalt'
 
 const logger = createScopedLogger('useMemoless')
 
-/** Digits of the amount that carry the reference (`MemolessTxnRefCount` 99999 → 5). */
-export const MEMOLESS_REFERENCE_LENGTH = 5
 /** How often an open deposit is checked for an incoming transaction */
 const DEPOSIT_POLL_MS = 30_000
 const THORNODE_RETRIES = 6
@@ -64,9 +66,21 @@ export type MemolessDepositDetails = MemolessDeposit & {
   expiresAt: Date
 }
 
-/** Live state of a shown deposit. `received` carries the inbound tx hash THORNode recorded. */
+/**
+ * Live state of a shown deposit. The reference is watched in every state but `received`.
+ * - `waiting`: send now
+ * - `closed`: the send window (quote expiry) is over, but the reference is still live on THORChain:
+ *   don't send now, a deposit already sent can still arrive
+ * - `expired`: THORChain expired the reference; it can be registered again by anyone
+ * - `mismatch`: the reference was used by deposits of another amount (`txHashes`)
+ * - `received`: THORNode recorded the deposit (`txHash`) with exactly the shown amount; `outcome` follows its outbound
+ */
 export type MemolessDepositStatus =
-  { status: 'waiting' } | { status: 'received'; txHash: string } | { status: 'expired' }
+  | { status: 'waiting' }
+  | { status: 'closed' }
+  | { status: 'expired' }
+  | { status: 'mismatch'; txHashes: string[] }
+  | { status: 'received'; txHash: string; outcome: MemolessSwapOutcome }
 
 export type MemolessDepositRequest = {
   amount: BaseAmount
@@ -160,7 +174,8 @@ export const useMemoless = ({
     inboundAddressesShared$,
     getReferenceMemo$,
     checkReferenceMemo$,
-    getActiveVaultAddresses$
+    getActiveVaultAddresses$,
+    getTxStatusOnce$
   } = useThorchainContext()
   const { thorchainQuery } = useThorchainQueryContext()
 
@@ -204,10 +219,16 @@ export const useMemoless = ({
   const lastHeightRef = useRef(lastHeight)
   lastHeightRef.current = lastHeight
 
-  // Fails closed: unknown mimir counts as halted
+  /** Digits of the amount that carry the reference (from `MemolessTxnRefCount`). Unknown while mimir is. */
+  const referenceLength = useMemo(
+    () => (RD.isSuccess(mimirRD) ? getMemolessReferenceLength(mimirRD.value) : undefined),
+    [mimirRD]
+  )
+
+  // Fails closed: unknown mimir, or a reference length that can't be read, counts as halted
   const memolessHalted = useMemo(
-    () => !RD.isSuccess(mimirRD) || isMemolessHalted(mimirRD.value, lastHeight),
-    [mimirRD, lastHeight]
+    () => !RD.isSuccess(mimirRD) || referenceLength === undefined || isMemolessHalted(mimirRD.value),
+    [mimirRD, referenceLength]
   )
 
   const memolessAssets = useMemo(
@@ -236,8 +257,11 @@ export const useMemoless = ({
 
   /** Decimals the user's part of the amount keeps; the rest carries the reference. */
   const amountPrecision = useMemo(
-    () => (memolessAsset ? Math.max(0, memolessAsset.decimals - MEMOLESS_REFERENCE_LENGTH) : undefined),
-    [memolessAsset]
+    () =>
+      memolessAsset && referenceLength !== undefined
+        ? Math.max(0, memolessAsset.decimals - referenceLength)
+        : undefined,
+    [memolessAsset, referenceLength]
   )
 
   const [depositRD, setDepositRD] = useState<RD.RemoteData<MemolessDepositError, MemolessDepositDetails>>(RD.initial)
@@ -263,7 +287,9 @@ export const useMemoless = ({
       setDepositRD(RD.pending)
       setDepositStatus({ status: 'waiting' })
 
-      if (amountPrecision === undefined) return fail({ kind: 'register', message: 'Asset not supported' })
+      if (amountPrecision === undefined || referenceLength === undefined) {
+        return fail({ kind: 'register', message: 'Asset not supported' })
+      }
       const asset = assetToString(sourceAsset).toUpperCase()
 
       // The reference is added on top, so the amount sent is never below the quoted amount and the
@@ -334,7 +360,8 @@ export const useMemoless = ({
           registration,
           stored,
           check,
-          lastHeight: height
+          lastHeight: height,
+          referenceLength
         })
         if (E.isLeft(verified)) {
           logger.warn('registration rejected', { reason: verified.left, reference: registration.reference })
@@ -372,6 +399,7 @@ export const useMemoless = ({
     },
     [
       amountPrecision,
+      referenceLength,
       sourceAsset,
       sourceAssetDecimal,
       targetAsset,
@@ -383,33 +411,75 @@ export const useMemoless = ({
     ]
   )
 
-  // Watch an open deposit: THORNode lists the inbound tx under `used_by_txs` once it is observed.
+  // Watch an open deposit: THORNode lists the inbound tx under `used_by_txs` once it is observed. Then follow
+  // that tx until THORNode lists its outbound, to tell a swap from a refund.
   const deposit = RD.isSuccess(depositRD) ? depositRD.value : undefined
   useEffect(() => {
     if (!deposit) return
     let stopped = false
+    // Per tx hash: is it the shown deposit? Read once, the observed coins don't change.
+    const isShown = new Map<string, boolean>()
+    let receivedTx: string | undefined
+
+    const findShownDeposit = async (txHashes: string[]): Promise<string | 'mismatch' | undefined> => {
+      let unknown = false
+      for (const txHash of txHashes) {
+        if (!isShown.has(txHash)) {
+          try {
+            const status = await settled(getTxStatusOnce$(txHash))
+            isShown.set(txHash, isShownDeposit(status, deposit.asset, deposit.amountThorBase))
+          } catch (e) {
+            logger.debug('deposit tx lookup failed', errorText(e))
+            unknown = true
+            continue
+          }
+        }
+        if (isShown.get(txHash)) return txHash
+      }
+      // Only a full set of lookups can say none of them is ours
+      return unknown ? undefined : 'mismatch'
+    }
+
     const poll = async (): Promise<boolean> => {
       try {
-        const stored = await settled(getReferenceMemo$(deposit.asset, deposit.reference))
-        if (stopped) return true
-        const txHash = stored.used_by_txs?.[0]
-        if (txHash) {
-          setDepositStatus({ status: 'received', txHash })
+        if (!receivedTx) {
+          const stored = await settled(getReferenceMemo$(deposit.asset, deposit.reference))
+          if (stopped) return true
+          const txHashes = stored.used_by_txs ?? []
+          if (txHashes.length > 0) {
+            const found = await findShownDeposit(txHashes)
+            if (stopped) return true
+            if (found === 'mismatch') {
+              setDepositStatus({ status: 'mismatch', txHashes })
+              // Keep watching: the shown deposit may still use it (max use > 1)
+              return false
+            }
+            if (found) {
+              receivedTx = found
+              setDepositStatus({ status: 'received', txHash: found, outcome: 'pending' })
+            }
+          }
+        }
+        if (receivedTx) {
+          const outcome = getMemolessSwapOutcome(await settled(getTxStatusOnce$(receivedTx)))
+          if (stopped) return true
+          if (outcome === 'pending') return false
+          setDepositStatus({ status: 'received', txHash: receivedTx, outcome })
           return true
         }
       } catch (e) {
-        // A reset or replaced deposit must not be marked expired by a read that was still in flight
+        // A reset or replaced deposit must not be changed by a read that was still in flight
         if (stopped) return true
         // A missing reference after expiry is expected; anything else is retried on the next tick
         logger.debug('deposit poll failed', errorText(e))
       }
-      // The display expiry (see `depositExpiresAt`) is handled by the timer below. THORChain expires the
-      // reference by block height, usually long after: keep watching for a late inbound tx until then.
+      // THORChain expires the reference by block height, usually long after the send window closes. Keep
+      // watching after that too: a deposit sent in time can still be recorded.
       const height = lastHeightRef.current
-      if (height > 0 && height >= deposit.expiresAtHeight) {
-        // Faster blocks than assumed: the chain expired it before the countdown ran out
-        setDepositStatus((current) => (current.status === 'expired' ? current : { status: 'expired' }))
-        return true
+      if (!receivedTx && height > 0 && height >= deposit.expiresAtHeight) {
+        setDepositStatus((current) =>
+          current.status === 'waiting' || current.status === 'closed' ? { status: 'expired' } : current
+        )
       }
       return false
     }
@@ -419,17 +489,17 @@ export const useMemoless = ({
         RxOp.takeWhile((done) => !done)
       )
       .subscribe()
-    // Hide the send instructions as soon as the countdown ends, not at the next poll
-    const expireTimer = setTimeout(
-      () => setDepositStatus((current) => (current.status === 'waiting' ? { status: 'expired' } : current)),
+    // Hide the send instructions as soon as the send window ends, not at the next poll
+    const closeTimer = setTimeout(
+      () => setDepositStatus((current) => (current.status === 'waiting' ? { status: 'closed' } : current)),
       Math.max(0, deposit.expiresAt.getTime() - Date.now())
     )
     return () => {
       stopped = true
       subscription.unsubscribe()
-      clearTimeout(expireTimer)
+      clearTimeout(closeTimer)
     }
-  }, [deposit, getReferenceMemo$])
+  }, [deposit, getReferenceMemo$, getTxStatusOnce$])
 
   return {
     memolessAssetsRD,

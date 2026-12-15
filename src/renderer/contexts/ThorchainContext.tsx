@@ -45,6 +45,7 @@ import {
   getReferenceMemo$,
   checkReferenceMemo$,
   getActiveVaultAddresses$,
+  getTxStatusOnce$,
   getTcyStaker$,
   reloadTcyStaker,
   transactionTrackingService
@@ -96,6 +97,7 @@ type ThorchainContextValue = {
   getReferenceMemo$: typeof getReferenceMemo$
   checkReferenceMemo$: typeof checkReferenceMemo$
   getActiveVaultAddresses$: typeof getActiveVaultAddresses$
+  getTxStatusOnce$: typeof getTxStatusOnce$
   reloadTcyStaker: typeof reloadTcyStaker
   transactionTrackingService: typeof transactionTrackingService
 }
@@ -145,6 +147,7 @@ const initialContext: ThorchainContextValue = {
   getReferenceMemo$,
   checkReferenceMemo$,
   getActiveVaultAddresses$,
+  getTxStatusOnce$,
   getTcyStaker$,
   reloadTcyStaker,
   transactionTrackingService

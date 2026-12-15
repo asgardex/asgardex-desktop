@@ -76,18 +76,25 @@ const swap: SwapMessages = {
   'swap.memoless.expectedOutput': 'Attendu :',
   'swap.memoless.expiresIn': 'Expire dans {time}',
   'swap.memoless.warning.exact':
-    "Envoyez exactement {amount}. Un autre montant ne correspond pas à votre swap et est remboursé à l'adresse d'envoi.",
+    'Envoyez exactement {amount}. Ses derniers chiffres identifient votre swap : un autre montant peut être remboursé, ou correspondre à un autre swap et être perdu.',
   'swap.memoless.warning.oneTx':
     'Envoyez-le en une seule transaction et assurez-vous que les frais ne sont pas déduits du montant.',
   'swap.memoless.warning.expiry':
-    "Envoyez avant la fin du minuteur. Ensuite, le prix n'est plus garanti et un dépôt tardif peut être remboursé à l'adresse d'envoi, qu'un exchange pourrait ne pas vous recréditer.",
+    "Envoyez avant la fin du minuteur, pas après. Un dépôt tardif peut être remboursé ou, une fois la référence attribuée à quelqu'un d'autre, exécuter son swap. Il peut être irrécupérable.",
   'swap.memoless.warning.chain': "N'envoyez que du {asset} sur {chain}.",
   'swap.memoless.warning.noMemo': 'Laissez le champ mémo vide. Un mémo remplace la référence et le swap est remboursé.',
   'swap.memoless.waiting': 'En attente de votre dépôt. Mise à jour automatique.',
   'swap.memoless.received': 'Dépôt reçu. Votre swap est en cours.',
   'swap.memoless.completed': 'Échange terminé.',
+  'swap.memoless.closed':
+    "Le délai d'envoi est terminé. N'envoyez rien maintenant. Si vous avez déjà envoyé, votre dépôt reste surveillé.",
+  'swap.memoless.halted':
+    "Les swaps sans mémo sont suspendus sur THORChain. N'envoyez rien maintenant. Si vous avez déjà envoyé, votre dépôt reste surveillé.",
+  'swap.memoless.mismatch':
+    "Un dépôt d'un autre montant a utilisé cette référence. S'il était le vôtre, il est échangé comme indiqué. Sinon, n'envoyez pas {amount} : demandez un nouveau dépôt.",
+  'swap.memoless.refunded': "Swap remboursé. THORChain a renvoyé tout ou partie du dépôt à l'adresse d'envoi.",
   'swap.memoless.expired':
-    "Cette adresse de dépôt a expiré. N'y envoyez rien. Un dépôt tardif peut être remboursé à l'adresse d'envoi.",
+    "Cette référence de dépôt a expiré. N'y envoyez rien : elle peut être attribuée à quelqu'un d'autre, et un dépôt envoyé maintenant peut exécuter son swap et être irrécupérable. Si vous avez envoyé à temps, la surveillance continue.",
   'swap.memoless.newDeposit': 'Nouveau dépôt',
   'swap.memoless.cancelInfo':
     "N'annulez que si vous n'avez encore rien envoyé. L'annulation n'arrête pas un dépôt déjà envoyé, et cet écran cesse de le suivre.",

@@ -71,16 +71,24 @@ const swap: SwapMessages = {
   'swap.memoless.expectedOutput': '예상:',
   'swap.memoless.expiresIn': '{time} 후 만료',
   'swap.memoless.warning.exact':
-    '정확히 {amount}를 보내세요. 다른 금액은 스왑과 일치하지 않으며 보낸 주소로 환불됩니다.',
+    '정확히 {amount}를 보내세요. 마지막 자릿수가 스왑을 식별합니다: 다른 금액은 환불되거나 다른 스왑과 일치하여 손실될 수 있습니다.',
   'swap.memoless.warning.oneTx': '한 번의 거래로 보내고, 수수료가 금액에서 차감되지 않도록 하세요.',
   'swap.memoless.warning.expiry':
-    '타이머가 끝나기 전에 보내세요. 그 이후에는 가격이 보장되지 않으며, 늦은 입금은 보낸 주소로 환불될 수 있고 거래소는 이를 다시 입금해 주지 않을 수 있습니다.',
+    '타이머가 끝나기 전에 보내고, 끝난 후에는 보내지 마세요. 늦은 입금은 환불되거나, 참조가 다른 사람에게 할당된 후에는 그 사람의 스왑을 실행할 수 있습니다. 복구하지 못할 수 있습니다.',
   'swap.memoless.warning.chain': '{chain}의 {asset}만 보내세요.',
   'swap.memoless.warning.noMemo': '메모 칸은 비워 두세요. 메모가 있으면 참조 번호를 대체하여 스왑이 환불됩니다.',
   'swap.memoless.waiting': '입금을 기다리는 중입니다. 자동으로 업데이트됩니다.',
   'swap.memoless.received': '입금이 확인되었습니다. 스왑이 진행 중입니다.',
   'swap.memoless.completed': '스왑이 완료되었습니다.',
-  'swap.memoless.expired': '이 입금 주소는 만료되었습니다. 보내지 마세요. 늦은 입금은 보낸 주소로 환불될 수 있습니다.',
+  'swap.memoless.closed':
+    '보낼 수 있는 시간이 끝났습니다. 지금 보내지 마세요. 이미 보냈다면 입금을 계속 확인하고 있습니다.',
+  'swap.memoless.halted':
+    'THORChain에서 메모 없는 스왑이 일시 중지되었습니다. 지금 보내지 마세요. 이미 보냈다면 입금을 계속 확인하고 있습니다.',
+  'swap.memoless.mismatch':
+    '다른 금액의 입금이 이 참조를 사용했습니다. 본인의 입금이라면 표시된 대로 스왑됩니다. 아니라면 {amount}를 보내지 말고 새 입금을 시작하세요.',
+  'swap.memoless.refunded': '스왑이 환불되었습니다. THORChain이 입금의 전부 또는 일부를 보낸 주소로 돌려보냈습니다.',
+  'swap.memoless.expired':
+    '이 입금 참조는 만료되었습니다. 보내지 마세요: 다른 사람에게 할당될 수 있으며, 지금 보낸 입금은 그 사람의 스왑을 실행하고 복구되지 않을 수 있습니다. 제때 보냈다면 계속 확인하고 있습니다.',
   'swap.memoless.newDeposit': '새 입금',
   'swap.memoless.cancelInfo':
     '아직 아무것도 보내지 않은 경우에만 취소하세요. 취소해도 이미 보낸 입금은 멈추지 않으며, 이 화면에서는 더 이상 추적하지 않습니다.',

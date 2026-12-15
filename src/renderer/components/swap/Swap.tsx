@@ -258,7 +258,10 @@ export const Swap = ({
   // Shared with the header wallet menu; follows the lock state (see Header)
   const { anyWalletMode$, setAnyWalletMode } = useAppContext()
   const anyWalletSelected = useObservableState(anyWalletMode$, false) && network === Network.Mainnet
-  const memolessMode = anyWalletSelected && isMemolessEligible
+  const memolessDepositShown = RD.isSuccess(memolessDepositRD)
+  // A shown deposit keeps the mode on until "Cancel" / "New deposit": funds may already be on the way, so
+  // picking a wallet or a halt must not hide it or unlock the inputs (a halt is shown in the panel instead)
+  const memolessMode = (anyWalletSelected && isMemolessEligible) || memolessDepositShown
   const [memolessRecipient, setMemolessRecipient] = useState<O.Option<Address>>(O.none)
   const memolessRecipientString = FP.pipe(
     memolessRecipient,
@@ -1522,11 +1525,9 @@ export const Swap = ({
     showLedgerModal !== ModalState.None ||
     showVultisigModal !== ModalState.None
   const isSwapTxInFlight = !RD.isInitial(swapState.swapTx)
-  const memolessDepositShown = RD.isSuccess(memolessDepositRD)
   // A shown memoless deposit is bound to the memo registered for it: keep the quote it was made
-  // from on screen instead of re-quoting, until "New deposit". Only while memoless mode is on: unlocking or
-  // picking a wallet turns it off without clearing the deposit, and quotes must refresh again then.
-  const pauseQuoteRefresh = isConfirmModalOpen || isSwapTxInFlight || (memolessMode && memolessDepositShown)
+  // from on screen instead of re-quoting, until "Cancel" / "New deposit"
+  const pauseQuoteRefresh = isConfirmModalOpen || isSwapTxInFlight || memolessDepositShown
 
   // Latest fetchSwap via ref + value-key deps (not fetchSwap identity).
   const fetchSwapRef = useRef(fetchSwap)
@@ -1632,19 +1633,6 @@ export const Swap = ({
     (txHash: string) => openTrackedSwap(O.some('Thorchain'), O.some(txHash), O.none, network),
     [network]
   )
-
-  // The tracker (fed below) knows when a received memoless swap has completed. Remembered per tx hash,
-  // so the panel does not fall back to "on its way" once the tracker drops the finished entry.
-  const thorTrackedTxsRD = useObservableState(transactionTrackingService.getTransactions$, RD.initial)
-  const [memolessCompletedTx, setMemolessCompletedTx] = useState<string | undefined>(undefined)
-  const memolessReceivedTx = memolessDepositStatus.status === 'received' ? memolessDepositStatus.txHash : undefined
-  useEffect(() => {
-    if (!memolessReceivedTx || !RD.isSuccess(thorTrackedTxsRD)) return
-    if (thorTrackedTxsRD.value.some((tx) => tx.txHash === memolessReceivedTx && tx.isComplete)) {
-      setMemolessCompletedTx(memolessReceivedTx)
-    }
-  }, [memolessReceivedTx, thorTrackedTxsRD])
-  const memolessSwapCompleted = !!memolessReceivedTx && memolessCompletedTx === memolessReceivedTx
 
   // Hand a received memoless deposit to the THORChain transaction tracker (sidebar / History)
   const lastTrackedMemolessTxRef = useRef<string | undefined>(undefined)
@@ -2314,7 +2302,7 @@ export const Swap = ({
           walletBalance={memolessMode ? undefined : sourceAssetAmountNative}
           network={network}
           hasAmountShortcut={!memolessMode}
-          disabled={memolessMode && memolessDepositShown}
+          disabled={memolessDepositShown}
           onChangeAsset={setSourceAsset}
           onChange={onInputChange}
           onChangePercent={setAmountToSwapFromPercentValue}
@@ -2338,7 +2326,7 @@ export const Swap = ({
             assets={selectableTargetAssets}
             network={network}
             asLabel
-            disabled={memolessMode && memolessDepositShown}
+            disabled={memolessDepositShown}
             useLedger={useTargetAssetLedger}
             useLedgerHandler={onClickUseTargetAssetLedger}
             hasLedger={hasTargetAssetLedger}
@@ -2353,7 +2341,7 @@ export const Swap = ({
             <div className="w-60px h-60px">
               <BaseButton
                 size="small"
-                disabled={memolessMode && memolessDepositShown}
+                disabled={memolessDepositShown}
                 onClick={onSwitchAssets}
                 className="group rounded-full border border-solid border-turquoise bg-bg0 !p-10px hover:rotate-180 hover:shadow-full dark:bg-bg0d dark:hover:shadow-fulld">
                 <ArrowsUpDownIcon className="ease h-[40px] w-[40px] text-turquoise" />
@@ -2383,7 +2371,7 @@ export const Swap = ({
               expiry={lockedWallet || memolessMode ? undefined : swapExpiry}
             />
           )}
-          {network === Network.Mainnet && (isMemolessEligible || anyWalletSelected) && (
+          {network === Network.Mainnet && (isMemolessEligible || anyWalletSelected || memolessDepositShown) && (
             <div className="flex items-center justify-between rounded-lg border border-gray0 px-4 py-2 dark:border-gray0d">
               <div className="flex flex-col">
                 <span className="font-main text-[14px] text-text0 dark:text-text0d">
@@ -2403,7 +2391,7 @@ export const Swap = ({
                 )}
               </div>
               <SwitchButton
-                active={anyWalletSelected}
+                active={anyWalletSelected || memolessDepositShown}
                 disabled={memolessDepositShown}
                 onChange={(active) => {
                   setAnyWalletMode(active)
@@ -2512,7 +2500,7 @@ export const Swap = ({
           onRequest={onRequestMemolessDeposit}
           depositRD={memolessDepositRD}
           depositStatus={memolessDepositStatus}
-          swapCompleted={memolessSwapCompleted}
+          halted={!isMemolessEligible}
           onReset={resetMemolessDeposit}
           openExplorerTxUrl={openMemolessTx}
         />

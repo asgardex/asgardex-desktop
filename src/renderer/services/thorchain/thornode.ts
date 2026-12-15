@@ -15,6 +15,7 @@ import {
   SaversApi,
   TransactionsApi,
   TxStagesResponse,
+  TxStatusResponse,
   PoolsApi,
   Pool,
   ReferenceMemoPreflightResponse,
@@ -788,6 +789,24 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
     )
 
   /**
+   * Status of an inbound tx: its observed coins and the outbound (or refund) txs. One-shot, like the memo reads above.
+   */
+  const getTxStatusOnce$ = (txHash: string): LiveData<Error, TxStatusResponse> =>
+    requestThornodeApi$((basePath) =>
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new TransactionsApi(getThornodeAPIConfiguration(basePath)).txStatus(normalizeTxHash(txHash), undefined, {
+          timeout: HALT_REQUEST_TIMEOUT_MS
+        }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode txStatus request'
+      ).then((response: AxiosResponse<TxStatusResponse>) => response.data)
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
+
+  /**
    * Addresses of every active asgard vault on `chain`. One-shot, like the memo reads above.
    * A quote may name any active vault, and during a churn the published inbound address moves,
    * so a single cached inbound address is not enough to check a quoted vault against.
@@ -845,6 +864,7 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
     reloadTcyStaker,
     getReferenceMemo$,
     checkReferenceMemo$,
-    getActiveVaultAddresses$
+    getActiveVaultAddresses$,
+    getTxStatusOnce$
   }
 }

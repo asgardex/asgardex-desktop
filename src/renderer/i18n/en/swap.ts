@@ -73,17 +73,24 @@ const swap: SwapMessages = {
   'swap.memoless.expectedOutput': 'Expected:',
   'swap.memoless.expiresIn': 'Expires in {time}',
   'swap.memoless.warning.exact':
-    'Send exactly {amount}. A different amount does not match your swap and is refunded to the sending address.',
+    'Send exactly {amount}. Its last digits identify your swap: a different amount may be refunded, or match another swap and be lost.',
   'swap.memoless.warning.oneTx': 'Send it in one transaction, and make sure fees are not deducted from the amount.',
   'swap.memoless.warning.expiry':
-    'Send before the timer ends. After that the price is no longer guaranteed, and a late deposit may be refunded to the sending address, which an exchange may not credit back to you.',
+    'Send before the timer ends, not after. A late deposit may be refunded or, once the reference is given to someone else, run their swap. It may not be recoverable.',
   'swap.memoless.warning.chain': 'Only send {asset} on {chain}.',
   'swap.memoless.warning.noMemo': 'Leave the memo field empty. A memo replaces the reference and the swap is refunded.',
   'swap.memoless.waiting': 'Waiting for your deposit. This updates automatically.',
   'swap.memoless.received': 'Deposit received. Your swap is on its way.',
   'swap.memoless.completed': 'Swap complete.',
+  'swap.memoless.closed':
+    'The time to send has ended. Do not send now. If you already sent, this keeps watching for your deposit.',
+  'swap.memoless.halted':
+    'Memoless swaps are paused on THORChain. Do not send now. If you already sent, this keeps watching for your deposit.',
+  'swap.memoless.mismatch':
+    'A deposit of a different amount used this reference. If it was yours, it swaps as shown. If not, do not send {amount}: start a new deposit.',
+  'swap.memoless.refunded': 'Swap refunded. THORChain sent all or part of the deposit back to the sending address.',
   'swap.memoless.expired':
-    'This deposit address has expired. Do not send to it. A late deposit may be refunded to the sending address.',
+    'This deposit reference has expired. Do not send to it: it can be given to someone else, and a deposit sent now may run their swap and not be recoverable. If you sent in time, this keeps watching for it.',
   'swap.memoless.newDeposit': 'New deposit',
   'swap.memoless.cancelInfo':
     'Cancel only if you have not sent anything. Cancelling does not stop a deposit you already sent, and this screen stops tracking it.',

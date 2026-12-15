@@ -2,7 +2,7 @@ import { AssetBTC } from '@xchainjs/xchain-bitcoin'
 import { Network } from '@xchainjs/xchain-client'
 import { AssetETH } from '@xchainjs/xchain-ethereum'
 import { AssetTCY } from '@xchainjs/xchain-thorchain'
-import { ReferenceMemoPreflightResponse, ReferenceMemoResponse } from '@xchainjs/xchain-thornode'
+import { ReferenceMemoPreflightResponse, ReferenceMemoResponse, TxStatusResponse } from '@xchainjs/xchain-thornode'
 import { AssetType, TokenAsset } from '@xchainjs/xchain-util'
 import { either as E } from 'fp-ts'
 
@@ -15,7 +15,10 @@ import {
   isMemoForDestination,
   isActiveVaultAddress,
   isMemolessEligible,
+  getMemolessReferenceLength,
+  getMemolessSwapOutcome,
   isMemolessHalted,
+  isShownDeposit,
   isMemolessSourceAsset,
   verifyMemolessRegistration
 } from './memolessHelper'
@@ -77,31 +80,88 @@ const params = {
   registration,
   stored,
   check,
-  lastHeight: 28787700
+  lastHeight: 28787700,
+  referenceLength: 5
 }
 
 describe('helpers/memolessHelper', () => {
   describe('isMemolessHalted', () => {
     it('is not halted when unset or 0', () => {
-      expect(isMemolessHalted({}, 100)).toBe(false)
-      expect(isMemolessHalted({ HALTMEMOLESS: 0 }, 100)).toBe(false)
+      expect(isMemolessHalted({})).toBe(false)
+      expect(isMemolessHalted({ HALTMEMOLESS: 0 })).toBe(false)
     })
-    it('is halted for 1 or a reached height', () => {
-      expect(isMemolessHalted({ HALTMEMOLESS: 1 }, 100)).toBe(true)
-      expect(isMemolessHalted({ HALTMEMOLESS: 90 }, 100)).toBe(true)
+    it('is halted for any value above 0 (a switch, not a block height)', () => {
+      expect(isMemolessHalted({ HALTMEMOLESS: 1 })).toBe(true)
+      expect(isMemolessHalted({ HALTMEMOLESS: 90 })).toBe(true)
+      expect(isMemolessHalted({ HALTMEMOLESS: 99999999 })).toBe(true)
     })
-    it('is not halted for a future height', () => {
-      expect(isMemolessHalted({ HALTMEMOLESS: 200 }, 100)).toBe(false)
-    })
-    it('fails closed on a malformed value or unknown height', () => {
-      expect(isMemolessHalted({ HALTMEMOLESS: Number.NaN }, 100)).toBe(true)
-      expect(isMemolessHalted({ HALTMEMOLESS: 200 }, 0)).toBe(true)
-      expect(isMemolessHalted(parseMimir({ HALTMEMOLESS: 'yes' }), 100)).toBe(true)
+    it('fails closed on a malformed value', () => {
+      expect(isMemolessHalted({ HALTMEMOLESS: Number.NaN })).toBe(true)
+      expect(isMemolessHalted(parseMimir({ HALTMEMOLESS: 'yes' }))).toBe(true)
     })
     it('reads the key in any casing', () => {
-      expect(isMemolessHalted({ HaltMemoless: 1 }, 100)).toBe(true)
-      expect(isMemolessHalted(parseMimir({ HaltMemoless: 'yes' }), 100)).toBe(true)
-      expect(isMemolessHalted({ HaltMemoless: 0 }, 100)).toBe(false)
+      expect(isMemolessHalted({ HaltMemoless: 1 })).toBe(true)
+      expect(isMemolessHalted(parseMimir({ HaltMemoless: 'yes' }))).toBe(true)
+      expect(isMemolessHalted({ HaltMemoless: 0 })).toBe(false)
+    })
+    it('is halted when MEMOLESSTXNTTL is 0 or less, or malformed', () => {
+      expect(isMemolessHalted({ MEMOLESSTXNTTL: 3600 })).toBe(false)
+      expect(isMemolessHalted({ MEMOLESSTXNTTL: 0 })).toBe(true)
+      expect(isMemolessHalted({ MemolessTxnTTL: -1 })).toBe(true)
+      expect(isMemolessHalted(parseMimir({ MEMOLESSTXNTTL: 'x' }))).toBe(true)
+    })
+  })
+
+  describe('getMemolessReferenceLength', () => {
+    it('uses the THORNode default (99999 → 5) while mimir does not set it', () => {
+      expect(getMemolessReferenceLength({})).toBe(5)
+    })
+    it('is the digit count of MEMOLESSTXNREFCOUNT', () => {
+      expect(getMemolessReferenceLength({ MEMOLESSTXNREFCOUNT: 100 })).toBe(3)
+      expect(getMemolessReferenceLength({ MemolessTxnRefCount: 999999 })).toBe(6)
+    })
+    it('is unknown for 0, negative, malformed or conflicting values', () => {
+      expect(getMemolessReferenceLength({ MEMOLESSTXNREFCOUNT: 0 })).toBeUndefined()
+      expect(getMemolessReferenceLength({ MEMOLESSTXNREFCOUNT: -5 })).toBeUndefined()
+      expect(getMemolessReferenceLength(parseMimir({ MEMOLESSTXNREFCOUNT: 'x' }))).toBeUndefined()
+      expect(getMemolessReferenceLength({ MEMOLESSTXNREFCOUNT: 99999, MemolessTxnRefCount: 999 })).toBeUndefined()
+    })
+  })
+
+  describe('isShownDeposit', () => {
+    const status = (asset: string, amount: string): Pick<TxStatusResponse, 'tx'> => ({
+      tx: { coins: [{ asset, amount }], gas: [] }
+    })
+    it('matches the exact asset and amount', () => {
+      expect(isShownDeposit(status('BTC.BTC', '2023906'), 'BTC.BTC', '2023906')).toBe(true)
+      expect(isShownDeposit(status('btc.btc', '2023906'), 'BTC.BTC', '2023906')).toBe(true)
+    })
+    it('rejects another amount with the same reference digits', () => {
+      expect(isShownDeposit(status('BTC.BTC', '12023906'), 'BTC.BTC', '2023906')).toBe(false)
+    })
+    it('rejects another asset or a tx without coins', () => {
+      expect(isShownDeposit(status('LTC.LTC', '2023906'), 'BTC.BTC', '2023906')).toBe(false)
+      expect(isShownDeposit({}, 'BTC.BTC', '2023906')).toBe(false)
+    })
+  })
+
+  describe('getMemolessSwapOutcome', () => {
+    const outTx = (memo: string) => ({ coins: [], gas: [], memo })
+    it('is pending without an outbound', () => {
+      expect(getMemolessSwapOutcome({})).toBe('pending')
+      expect(getMemolessSwapOutcome({ out_txs: [] })).toBe('pending')
+    })
+    it('is swapped for an OUT outbound', () => {
+      expect(getMemolessSwapOutcome({ out_txs: [outTx('OUT:ABC')] })).toBe('swapped')
+    })
+    it('is refunded for a refund outbound, planned or sent, also next to an OUT', () => {
+      expect(getMemolessSwapOutcome({ out_txs: [outTx('REFUND:ABC')] })).toBe('refunded')
+      expect(getMemolessSwapOutcome({ out_txs: [outTx('OUT:ABC'), outTx('refund:ABC')] })).toBe('refunded')
+      expect(
+        getMemolessSwapOutcome({
+          planned_out_txs: [{ chain: 'BTC', to_address: 'bc1q', coin: { asset: 'BTC.BTC', amount: '1' }, refund: true }]
+        })
+      ).toBe('refunded')
     })
   })
 
@@ -338,6 +398,40 @@ describe('helpers/memolessHelper', () => {
     it('treats a malformed usage count or max use as used', () => {
       expect(verifyMemolessRegistration({ ...params, check: { ...check, usage_count: '' } })).toEqual(E.left('used'))
       expect(verifyMemolessRegistration({ ...params, check: { ...check, max_use: 'x' } })).toEqual(E.left('used'))
+    })
+    it('encodes an asset with fewer than 8 decimals (6, e.g. XRP) into THORChain 1e8 units', () => {
+      // 6 decimals - 5 reference digits leave 1 decimal for the requested amount
+      const xrp = {
+        ...params,
+        asset: 'XRP.XRP',
+        requestedAmount: '12.1',
+        registration: {
+          ...registration,
+          asset: 'XRP.XRP',
+          decimals: 6,
+          minimum_amount_to_send: '0.023906',
+          suggested_in_asset_amount: '12.123906'
+        },
+        stored: { ...stored, asset: 'XRP.XRP' }
+      }
+      expect(verifyMemolessRegistration(xrp)).toEqual(
+        E.right(expect.objectContaining({ amount: '12.123906', amountThorBase: '1212390600' }))
+      )
+      // The reference sits in the asset's own last digits, two places above the 1e8 end
+      expect(assetAmountToThorBase('12.123906')?.slice(-7, -2)).toBe('23906')
+      // A suggested amount below the request (reference not added on top) is refused
+      expect(
+        verifyMemolessRegistration({
+          ...xrp,
+          registration: { ...xrp.registration, suggested_in_asset_amount: '12.023906' }
+        })
+      ).toEqual(E.left('amount_below_requested'))
+    })
+    it('rejects a registration whose reference length differs from mimir', () => {
+      expect(verifyMemolessRegistration({ ...params, referenceLength: 6 })).toEqual(E.left('reference_mismatch'))
+      expect(verifyMemolessRegistration({ ...params, registration: { ...registration, reference_length: 4 } })).toEqual(
+        E.left('reference_mismatch')
+      )
     })
     it('rejects an unknown chain height', () => {
       expect(verifyMemolessRegistration({ ...params, lastHeight: 0 })).toEqual(E.left('unknown_height'))

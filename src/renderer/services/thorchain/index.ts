@@ -59,7 +59,8 @@ const {
   reloadTcyStaker,
   getReferenceMemo$,
   checkReferenceMemo$,
-  getActiveVaultAddresses$
+  getActiveVaultAddresses$,
+  getTxStatusOnce$
 } = createThornodeService$(network$, clientUrl$)
 
 const { txs$, tx$, txStatus$, subscribeTx, resetTx, sendTx, txRD$, sendPoolTx$ } = createTransactionService(
@@ -129,6 +130,7 @@ export {
   getReferenceMemo$,
   checkReferenceMemo$,
   getActiveVaultAddresses$,
+  getTxStatusOnce$,
   getTcyStaker$,
   reloadTcyStaker,
   transactionTrackingService

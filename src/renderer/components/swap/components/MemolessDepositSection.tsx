@@ -8,7 +8,7 @@ import { function as FP, option as O } from 'fp-ts'
 import { useIntl } from 'react-intl'
 
 import { chainToString } from '../../../../shared/utils/chain'
-import { MemolessVerifyError } from '../../../helpers/memolessHelper'
+import { MemolessSwapOutcome, MemolessVerifyError } from '../../../helpers/memolessHelper'
 import { MemolessDepositDetails, MemolessDepositError, MemolessDepositStatus } from '../../../hooks/useMemoless'
 import { AddressValidationAsync } from '../../../services/clients'
 import { BaseButton, FlatButton } from '../../uielements/button'
@@ -32,8 +32,8 @@ type Props = {
   onRequest: () => void
   depositRD: RD.RemoteData<MemolessDepositError, MemolessDepositDetails>
   depositStatus: MemolessDepositStatus
-  /** The received deposit's swap has completed (from the THORChain transaction tracker) */
-  swapCompleted: boolean
+  /** Memoless can't be used right now (halt, or the pair is no longer routable): a shown deposit must not be sent */
+  halted: boolean
   onReset: () => void
   openExplorerTxUrl: (txHash: string) => void
 }
@@ -83,7 +83,7 @@ export const MemolessDepositSection: React.FC<Props> = ({
   onRequest,
   depositRD,
   depositStatus,
-  swapCompleted,
+  halted,
   onReset,
   openExplorerTxUrl
 }) => {
@@ -135,22 +135,69 @@ export const MemolessDepositSection: React.FC<Props> = ({
 
   if (deposit) {
     const amountLabel = `${deposit.amount} ${ticker}`
+    const viewTx = (txHash: string) => (
+      <BaseButton className="mx-auto !p-0 text-turquoise underline" onClick={() => openExplorerTxUrl(txHash)}>
+        {intl.formatMessage({ id: 'common.viewTransaction' })}
+      </BaseButton>
+    )
+    const receivedMessageId = (outcome: MemolessSwapOutcome): string => {
+      switch (outcome) {
+        case 'pending':
+          return 'swap.memoless.received'
+        case 'swapped':
+          return 'swap.memoless.completed'
+        case 'refunded':
+          return 'swap.memoless.refunded'
+      }
+    }
+    // Send instructions only while the deposit can be sent; otherwise say why not
+    const showInstructions = depositStatus.status === 'waiting' && !halted
+    const notice = (): React.ReactNode => {
+      switch (depositStatus.status) {
+        case 'received':
+          return (
+            <div className="space-y-2 text-center">
+              <div
+                className={`font-main ${depositStatus.outcome === 'refunded' ? 'text-[14px] text-warning0 dark:text-warning0d' : 'text-[16px] text-turquoise uppercase'}`}>
+                {intl.formatMessage({ id: receivedMessageId(depositStatus.outcome) })}
+              </div>
+              {viewTx(depositStatus.txHash)}
+            </div>
+          )
+        case 'mismatch':
+          return (
+            <div className="space-y-2 text-center">
+              <ErrorLabel className="!text-[14px] !normal-case">
+                {intl.formatMessage({ id: 'swap.memoless.mismatch' }, { amount: amountLabel })}
+              </ErrorLabel>
+              {viewTx(depositStatus.txHashes[0])}
+            </div>
+          )
+        case 'expired':
+          return (
+            <ErrorLabel className="!text-[14px] !normal-case">
+              {intl.formatMessage({ id: 'swap.memoless.expired' })}
+            </ErrorLabel>
+          )
+        case 'closed':
+          return (
+            <ErrorLabel className="!text-[14px] !normal-case">
+              {intl.formatMessage({ id: 'swap.memoless.closed' })}
+            </ErrorLabel>
+          )
+        case 'waiting':
+          return halted ? (
+            <ErrorLabel className="!text-[14px] !normal-case">
+              {intl.formatMessage({ id: 'swap.memoless.halted' })}
+            </ErrorLabel>
+          ) : null
+      }
+    }
+    // A deposit may be on its way until it is received: say that leaving stops tracking it
+    const canCancel = depositStatus.status === 'waiting' || depositStatus.status === 'closed'
     return (
       <div className="mt-4 space-y-4 rounded-lg border border-turquoise p-4">
-        {depositStatus.status === 'received' ? (
-          <div className="space-y-2 text-center">
-            <div className="font-main text-[16px] text-turquoise uppercase">
-              {intl.formatMessage({ id: swapCompleted ? 'swap.memoless.completed' : 'swap.memoless.received' })}
-            </div>
-            <BaseButton
-              className="mx-auto !p-0 text-turquoise underline"
-              onClick={() => openExplorerTxUrl(depositStatus.txHash)}>
-              {intl.formatMessage({ id: 'common.viewTransaction' })}
-            </BaseButton>
-          </div>
-        ) : depositStatus.status === 'expired' ? (
-          <ErrorLabel>{intl.formatMessage({ id: 'swap.memoless.expired' })}</ErrorLabel>
-        ) : (
+        {showInstructions ? (
           <>
             <div className="space-y-1">
               <div className="text-[12px] text-text2 uppercase dark:text-text2d">
@@ -205,24 +252,19 @@ export const MemolessDepositSection: React.FC<Props> = ({
               {intl.formatMessage({ id: 'swap.memoless.waiting' })}
             </div>
           </>
+        ) : (
+          notice()
         )}
-        {depositStatus.status === 'waiting' ? (
-          // Back to the form to change the amount, assets or recipient
-          <div className="flex flex-col items-center gap-2">
-            <FlatButton size="normal" color="primary" onClick={onReset}>
-              {intl.formatMessage({ id: 'common.cancel' })}
-            </FlatButton>
+        <div className="flex flex-col items-center gap-2">
+          <FlatButton size="normal" color="primary" onClick={onReset}>
+            {intl.formatMessage({ id: canCancel ? 'common.cancel' : 'swap.memoless.newDeposit' })}
+          </FlatButton>
+          {canCancel && (
             <div className="text-center text-[12px] text-text2 dark:text-text2d">
               {intl.formatMessage({ id: 'swap.memoless.cancelInfo' })}
             </div>
-          </div>
-        ) : (
-          <div className="flex justify-center">
-            <FlatButton size="normal" color="primary" onClick={onReset}>
-              {intl.formatMessage({ id: 'swap.memoless.newDeposit' })}
-            </FlatButton>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     )
   }

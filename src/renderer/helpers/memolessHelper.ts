@@ -1,11 +1,10 @@
 import { Network } from '@xchainjs/xchain-client'
-import { ReferenceMemoPreflightResponse, ReferenceMemoResponse } from '@xchainjs/xchain-thornode'
+import { ReferenceMemoPreflightResponse, ReferenceMemoResponse, TxStatusResponse } from '@xchainjs/xchain-thornode'
 import { AnyAsset, AssetType, assetToString } from '@xchainjs/xchain-util'
 import BigNumber from 'bignumber.js'
 import { either as E, function as FP, option as O } from 'fp-ts'
 
 import { THORChain } from '../../shared/utils/chainIds'
-import { getMimirStatus } from '../hooks/useMimirHalt'
 import { MemolessAsset, MemolessRegistration } from '../services/thorchain/memoless'
 import { Mimir } from '../services/thorchain/types'
 import { THORCHAIN_DECIMAL, isChainAsset } from './assetHelper'
@@ -18,13 +17,41 @@ export const MEMOLESS_HALT_MIMIR_KEY = 'HALTMEMOLESS'
 /** THORChain block time, used to turn `blocks remaining` into a countdown. */
 export const THORCHAIN_BLOCK_TIME_SECONDS = 6
 
+/** Mimir key for how long a reference stays live, in blocks (`MemolessTxnTTL`). 0 or less disables memoless. */
+export const MEMOLESS_TTL_MIMIR_KEY = 'MEMOLESSTXNTTL'
+
+/** Mimir key for the number of references (`MemolessTxnRefCount`). Its digit count is the reference length. */
+export const MEMOLESS_REF_COUNT_MIMIR_KEY = 'MEMOLESSTXNREFCOUNT'
+
+/** THORNode default of `MemolessTxnRefCount` (constants), used while mimir does not override it. */
+export const DEFAULT_MEMOLESS_TXN_REF_COUNT = 99999
+
 /**
- * Memoless is off when `HALTMEMOLESS` is 1, or a height that has been reached.
+ * Memoless is off when `HALTMEMOLESS` is above 0 (THORNode: `haltMemoless > 0`, `handler_reference_memo.go`;
+ * it is a switch, not a block height), or when `MEMOLESSTXNTTL` is 0 or less.
  * Fails closed: a malformed value (NaN from `parseMimir`) counts as halted.
  */
-export const isMemolessHalted = (mimir: Mimir, lastHeight: number): boolean =>
+export const isMemolessHalted = (mimir: Mimir): boolean => {
   // Case-insensitive like the other halt reads: any spelling of the key that is active (or malformed) halts
-  createMimirLookup(mimir, 'THORNode')(MEMOLESS_HALT_MIMIR_KEY).some((value) => getMimirStatus(value, lastHeight, true))
+  const lookup = createMimirLookup(mimir, 'THORNode')
+  return (
+    lookup(MEMOLESS_HALT_MIMIR_KEY).some((value) => !Number.isFinite(value) || value > 0) ||
+    lookup(MEMOLESS_TTL_MIMIR_KEY).some((value) => !(value > 0))
+  )
+}
+
+/**
+ * Digits of the amount that carry the reference. THORNode zero-pads references to the digit count of
+ * `MemolessTxnRefCount` (`nextReference`, `handler_reference_memo.go`): 99999 gives 5.
+ * `undefined` when the value is malformed, 0 or less (THORNode then registers nothing) or ambiguous.
+ */
+export const getMemolessReferenceLength = (mimir: Mimir): number | undefined => {
+  const values = createMimirLookup(mimir, 'THORNode')(MEMOLESS_REF_COUNT_MIMIR_KEY)
+  if (values.length === 0) return String(DEFAULT_MEMOLESS_TXN_REF_COUNT).length
+  if (values.some((value) => !Number.isSafeInteger(value) || value <= 0)) return undefined
+  const lengths = new Set(values.map((value) => String(value).length))
+  return lengths.size === 1 ? [...lengths][0] : undefined
+}
 
 /**
  * `thorchain` module account. A plain bank send (`MsgSend`) without memo to it is a memoless native
@@ -188,10 +215,12 @@ export type MemolessVerifyParams = {
   /** THORNode `/thorchain/memo/check/{asset}/{amount}` for the suggested amount */
   check: ReferenceMemoPreflightResponse
   lastHeight: number
+  /** Reference length from mimir (see `getMemolessReferenceLength`) */
+  referenceLength: number
 }
 
 /** Exact digit-string comparison; leading zeros are ignored (`'06000'` equals `'6000'`). */
-const sameReference = (a: string, b: string): boolean =>
+const sameDigits = (a: string, b: string): boolean =>
   /^\d+$/.test(a) && /^\d+$/.test(b) && new BigNumber(a).isEqualTo(new BigNumber(b))
 
 /**
@@ -208,19 +237,19 @@ export const verifyMemolessRegistration = ({
   registration,
   stored,
   check,
-  lastHeight
+  lastHeight,
+  referenceLength
 }: MemolessVerifyParams): E.Either<MemolessVerifyError, MemolessDeposit> => {
   const upperAsset = asset.toUpperCase()
   if (registration.asset.toUpperCase() !== upperAsset || stored.asset.toUpperCase() !== upperAsset) {
     return E.left('asset_mismatch')
   }
   if (registration.memo !== memo || stored.memo !== memo || check.memo !== memo) return E.left('memo_mismatch')
-  if (
-    !sameReference(stored.reference, registration.reference) ||
-    !sameReference(check.reference, registration.reference)
-  ) {
+  if (!sameDigits(stored.reference, registration.reference) || !sameDigits(check.reference, registration.reference)) {
     return E.left('reference_mismatch')
   }
+  // The amount precision shown to the user assumed this length; a different one puts the reference elsewhere
+  if (registration.reference_length !== referenceLength) return E.left('reference_mismatch')
 
   const limit = getSwapMemoLimit(memo)
   if (!limit || limit.lte(0)) return E.left('no_price_limit')
@@ -256,4 +285,28 @@ export const verifyMemolessRegistration = ({
     expiresAtHeight,
     blocksRemaining: expiresAtHeight - lastHeight
   })
+}
+
+/**
+ * Whether an inbound tx that used a reference is the deposit that was shown: same asset and exactly the same
+ * amount (1e8 base units). Any amount whose last digits spell the reference resolves to it, so another
+ * deposit (someone else's, or a wrong amount) can use it too.
+ */
+export const isShownDeposit = (status: Pick<TxStatusResponse, 'tx'>, asset: string, amountThorBase: string): boolean =>
+  (status.tx?.coins ?? []).some(
+    (coin) => coin.asset.toUpperCase() === asset.toUpperCase() && sameDigits(coin.amount, amountThorBase)
+  )
+
+/** `pending` until THORNode lists an outbound; `refunded` if any part of it is a refund. */
+export type MemolessSwapOutcome = 'pending' | 'swapped' | 'refunded'
+
+export const getMemolessSwapOutcome = (
+  status: Pick<TxStatusResponse, 'out_txs' | 'planned_out_txs'>
+): MemolessSwapOutcome => {
+  const outTxs = status.out_txs ?? []
+  const refunded =
+    (status.planned_out_txs ?? []).some((tx) => tx.refund) ||
+    outTxs.some((tx) => (tx.memo ?? '').toUpperCase().startsWith('REFUND:'))
+  if (refunded) return 'refunded'
+  return outTxs.length > 0 ? 'swapped' : 'pending'
 }

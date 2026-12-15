@@ -74,18 +74,26 @@ const swap: SwapMessages = {
   'swap.memoless.expectedOutput': 'Erwartet:',
   'swap.memoless.expiresIn': 'Läuft ab in {time}',
   'swap.memoless.warning.exact':
-    'Sende genau {amount}. Ein anderer Betrag passt nicht zu deinem Swap und wird an die Absenderadresse zurückerstattet.',
+    'Sende genau {amount}. Die letzten Ziffern identifizieren deinen Swap: Ein anderer Betrag kann erstattet werden oder zu einem fremden Swap passen und verloren gehen.',
   'swap.memoless.warning.oneTx':
     'Sende in einer einzigen Transaktion und stelle sicher, dass keine Gebühren vom Betrag abgezogen werden.',
   'swap.memoless.warning.expiry':
-    'Sende vor Ablauf des Timers. Danach ist der Preis nicht mehr garantiert, und eine verspätete Einzahlung kann an die Absenderadresse zurückerstattet werden, die eine Börse dir eventuell nicht gutschreibt.',
+    'Sende vor Ablauf des Timers, nicht danach. Eine verspätete Einzahlung kann erstattet werden oder, sobald die Referenz an jemand anderen vergeben ist, dessen Swap ausführen. Sie ist dann eventuell nicht wiederherstellbar.',
   'swap.memoless.warning.chain': 'Sende nur {asset} auf {chain}.',
   'swap.memoless.warning.noMemo': 'Lass das Memo-Feld leer. Ein Memo ersetzt die Referenz und der Swap wird erstattet.',
   'swap.memoless.waiting': 'Warte auf deine Einzahlung. Dies aktualisiert sich automatisch.',
   'swap.memoless.received': 'Einzahlung erhalten. Dein Swap ist unterwegs.',
   'swap.memoless.completed': 'Swap abgeschlossen.',
+  'swap.memoless.closed':
+    'Die Zeit zum Senden ist abgelaufen. Sende jetzt nicht. Wenn du bereits gesendet hast, wird weiter nach deiner Einzahlung gesucht.',
+  'swap.memoless.halted':
+    'Swaps ohne Memo sind auf THORChain pausiert. Sende jetzt nicht. Wenn du bereits gesendet hast, wird weiter nach deiner Einzahlung gesucht.',
+  'swap.memoless.mismatch':
+    'Eine Einzahlung mit einem anderen Betrag hat diese Referenz verwendet. Wenn es deine war, wird sie wie angezeigt getauscht. Wenn nicht, sende {amount} nicht: Fordere eine neue Einzahlung an.',
+  'swap.memoless.refunded':
+    'Swap erstattet. THORChain hat die Einzahlung ganz oder teilweise an die Absenderadresse zurückgesendet.',
   'swap.memoless.expired':
-    'Diese Einzahlungsadresse ist abgelaufen. Sende nicht mehr dorthin. Eine verspätete Einzahlung kann an die Absenderadresse zurückerstattet werden.',
+    'Diese Einzahlungsreferenz ist abgelaufen. Sende nicht mehr dorthin: Sie kann an jemand anderen vergeben werden, und eine jetzt gesendete Einzahlung kann dessen Swap ausführen und verloren gehen. Wenn du rechtzeitig gesendet hast, wird weiter danach gesucht.',
   'swap.memoless.newDeposit': 'Neue Einzahlung',
   'swap.memoless.cancelInfo':
     'Brich nur ab, wenn du noch nichts gesendet hast. Ein Abbruch stoppt keine bereits gesendete Einzahlung, und diese Ansicht verfolgt sie dann nicht mehr.',
