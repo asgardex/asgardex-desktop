@@ -22,6 +22,7 @@ import { resolveSwapHaltState } from '../helpers/haltedChains'
 import { logger } from '../helpers/logger'
 import {
   dropMayachainForBtcTaproot,
+  dropMayachainForUnsupportedAssets,
   filterQuotableProtocols,
   isBtcTaprootAddress
 } from '../helpers/protocolTradingHalt'
@@ -133,10 +134,14 @@ export const useSwapQuote = ({
 
   const quotableProtocols: Protocol[] = useMemo(
     () =>
-      dropMayachainForBtcTaproot(
-        filterQuotableProtocols(enabledProtocols, sourceAsset, targetAsset, haltState),
-        sourceWalletAddress,
-        destinationAddress
+      dropMayachainForUnsupportedAssets(
+        dropMayachainForBtcTaproot(
+          filterQuotableProtocols(enabledProtocols, sourceAsset, targetAsset, haltState),
+          sourceWalletAddress,
+          destinationAddress
+        ),
+        sourceAsset,
+        targetAsset
       ),
     [enabledProtocols, sourceAsset, targetAsset, haltState, sourceWalletAddress, destinationAddress]
   )

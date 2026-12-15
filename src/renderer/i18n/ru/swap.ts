@@ -39,13 +39,25 @@ const swap: SwapMessages = {
     'Ваш обмен защищен этим минимальным значением, основанным на выбранном {tolerance}% допуске на проскальзывание. В случае неблагоприятного изменения цены более чем на {tolerance}% ваша сделка будет отменена до подтверждения.',
   'swap.min.result.protected': 'Результат защищённого обмена',
   'swap.address.evm.warning': 'НЕ обменивайте на адреса Смарт-контрактов',
+  'swap.quote.expiresIn': 'Котировка истекает через {time}',
+  'swap.quote.expired': 'Котировка истекла',
+  'swap.streaming.better': 'Streaming по этой котировке даёт на {percent}% больше, чем одиночный своп.',
+  'swap.streaming.same': 'Streaming и одиночный своп по этой котировке дают почти одинаково.',
+  'swap.mode.title': 'Режим свопа',
   'swap.mode.rapid': 'Rapid',
+  'swap.mode.rapid.info': 'Несколько частей в каждом блоке, поэтому они завершаются быстрее.',
   'swap.mode.streaming': 'Streaming',
+  'swap.mode.streaming.info': 'Одна часть за интервал.',
   'swap.mode.instant': 'Мгновенно',
+  'swap.mode.instant.info': 'Один обмен. Котировка ниже, когда сумма уже делится на части.',
+  'swap.fill.oneChunk': '1 часть. Одна за блок.',
+  'swap.fill.streamingChunks': '{count} частей, по одной за блок.',
+  'swap.fill.rapidSplit': 'Та же сумма. Несколько частей в каждом блоке.',
   'swap.settings.subSwaps.auto': 'Авто количество свопов',
   'swap.destination.title': 'Адрес вывода',
   'swap.destination.info': 'Результат обмена будет отправлен на этот адрес. Проверьте его перед подписанием.',
-  'swap.destination.mismatch': 'Это отличается от получателя, которого вы указали ({recipient}). Продолжайте только если вы узнаете этот адрес.'
+  'swap.destination.mismatch':
+    'Это отличается от получателя, которого вы указали ({recipient}). Продолжайте только если вы узнаете этот адрес.'
 }
 
 export default swap
