@@ -103,6 +103,8 @@ const settings: SettingMessages = {
   'settings.network.subtitle': 'Réseau auquel se connecter. Mainnet est recommandé',
   'settings.language.subtitle': 'Langue préférée',
   'settings.privateData.subtitle': 'Restez caché, restez en sécurité',
+  'settings.idlePrivate.title': 'Mode privé après inactivité',
+  'settings.idlePrivate.subtitle': 'Passe en mode privé après {minutes} minutes sans activité',
   'settings.ledgerMode.title': 'Mode Ledger',
   'settings.ledgerMode.subtitle': 'Utiliser le portefeuille matériel sans configuration de keystore',
   'settings.version.subtitle': 'Version du logiciel Asgardex',

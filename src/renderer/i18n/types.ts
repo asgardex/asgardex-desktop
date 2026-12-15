@@ -1387,6 +1387,8 @@ type SettingMessageKey =
   | 'settings.network.subtitle'
   | 'settings.language.subtitle'
   | 'settings.privateData.subtitle'
+  | 'settings.idlePrivate.title'
+  | 'settings.idlePrivate.subtitle'
   | 'settings.ledgerMode.title'
   | 'settings.ledgerMode.subtitle'
   | 'settings.version.subtitle'
