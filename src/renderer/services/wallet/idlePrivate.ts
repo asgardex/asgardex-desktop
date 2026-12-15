@@ -22,14 +22,18 @@ export type IdlePrivateController = {
 /**
  * Arms a single timer. Activity restarts it. When it fires, the callback runs once
  * until the next activity. `stop` clears the timer.
+ * Timers pause while the system sleeps, so activity first checks the wall clock: if the
+ * timeout passed while the timer was pending, the callback runs before the timer restarts.
  */
 export const createIdlePrivateController = (
   onIdle: () => void,
   timeoutMs = IDLE_PRIVATE_MS,
   schedule: (fn: () => void, ms: number) => number = (fn, ms) => window.setTimeout(fn, ms) as unknown as number,
-  cancel: (id: number) => void = (id) => window.clearTimeout(id)
+  cancel: (id: number) => void = (id) => window.clearTimeout(id),
+  now: () => number = Date.now
 ): IdlePrivateController => {
   let timer: number | undefined
+  let armedAt = 0
   let running = true
 
   const clear = () => {
@@ -40,6 +44,7 @@ export const createIdlePrivateController = (
   const arm = () => {
     clear()
     if (!running) return
+    armedAt = now()
     timer = schedule(() => {
       timer = undefined
       if (running) onIdle()
@@ -50,7 +55,9 @@ export const createIdlePrivateController = (
 
   return {
     notifyActivity: () => {
-      if (running) arm()
+      if (!running) return
+      if (timer !== undefined && now() - armedAt >= timeoutMs) onIdle()
+      arm()
     },
     stop: () => {
       running = false

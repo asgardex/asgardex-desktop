@@ -5,6 +5,11 @@ import { createIdlePrivateController, readIdlePrivateEnabled, writeIdlePrivateEn
 const fakeClock = () => {
   let queued: { fn: () => void; at: number } | undefined
   let now = 0
+  // System sleep: wall-clock time passes but the pending timer does not fire.
+  const sleep = (ms: number) => {
+    now += ms
+  }
+  const getNow = () => now
   const schedule = (fn: () => void, ms: number) => {
     queued = { fn, at: now + ms }
     return 1
@@ -20,7 +25,7 @@ const fakeClock = () => {
       fn()
     }
   }
-  return { schedule, cancel, advance }
+  return { schedule, cancel, advance, sleep, getNow }
 }
 
 describe('idlePrivate', () => {
@@ -66,6 +71,31 @@ describe('idlePrivate', () => {
     controller.stop()
     controller.notifyActivity()
     clock.advance(1000)
+    expect(hide).not.toHaveBeenCalled()
+  })
+
+  it('hides on the first activity after a sleep longer than the timeout', () => {
+    const hide = vi.fn()
+    const clock = fakeClock()
+    const controller = createIdlePrivateController(hide, 1000, clock.schedule, clock.cancel, clock.getNow)
+
+    clock.sleep(5000)
+    expect(hide).not.toHaveBeenCalled()
+
+    controller.notifyActivity()
+    expect(hide).toHaveBeenCalledOnce()
+
+    controller.notifyActivity()
+    expect(hide).toHaveBeenCalledOnce()
+  })
+
+  it('does not hide on activity after a sleep shorter than the timeout', () => {
+    const hide = vi.fn()
+    const clock = fakeClock()
+    const controller = createIdlePrivateController(hide, 1000, clock.schedule, clock.cancel, clock.getNow)
+
+    clock.sleep(999)
+    controller.notifyActivity()
     expect(hide).not.toHaveBeenCalled()
   })
 })
