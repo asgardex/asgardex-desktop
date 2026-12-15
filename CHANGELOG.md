@@ -18,6 +18,7 @@ PRs merged to `develop` since tag `v1.47.2`.
 
 ## Update/Fixes
 
+- fix(wallet): keep an idle-private opt-out saved under `asgdx-keystore-idle-lock`. An off choice written only to `asgdx-idle-private` still applies [#1344](https://github.com/asgardex/asgardex-desktop/pull/1344)
 - chore(electron): upgrade Electron 35.2.1 → 45.6.0 (Node 24.23.0) and electron-builder 24 → 26.18.1, clearing all 46 Electron advisories. Build tooling (vite, rollup, esbuild, lightningcss, typescript) no longer ships inside the app [#1332](https://github.com/asgardex/asgardex-desktop/pull/1332)
 - fix(deps): bump `bigint-buffer` 1.0.1 → 1.1.5, the version `@solana/buffer-layout-utils` requires. 1.0.1 failed to build on Windows (MSVC) and overflowed a stack buffer on 32-byte input [#1332](https://github.com/asgardex/asgardex-desktop/pull/1332)
 - fix(security): harden the main process against untrusted renderer content: every renderer is sandboxed, navigation and new windows are limited to the app page, permission requests are checked against the app origin, and production builds carry a Content Security Policy [#1328](https://github.com/asgardex/asgardex-desktop/pull/1328)
