@@ -17,6 +17,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-22.04]
+    env:
+      # Electron 45's V8 headers put [[deprecated]] before __attribute__ in class heads, which
+      # GCC < 13 (ubuntu-22.04 ships 11) rejects. Undefining the deprecation macro lets the
+      # NAN/V8 addons (tiny-secp256k1, cbor-extract) build while keeping the 22.04 glibc baseline.
+      CXXFLAGS: -UV8_DEPRECATION_WARNINGS
 
     steps:
       - name: Checkout git repo

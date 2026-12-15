@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.create': 'बनाएं',
   'wallet.action.deposit': 'जमा करें',
   'wallet.action.saveBalancesJson': 'JSON बैलेंस सहेजें',
+  'wallet.assets.disableChain': '{chain} अक्षम करें',
+  'wallet.assets.enableChain': '{chain} सक्षम करें',
+  'wallet.assets.editChain': '{chain} संपादित करें',
   'wallet.balance.total.poolAssets': 'वॉलेट संपत्तियों का कुल बैलेंस',
   'wallet.balance.total.portfolio': 'कुल पोर्टफोलियो शेष',
   'wallet.balance.total.poolAssets.info':
@@ -56,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'व्यापार परिसंपत्तियों का कुल शेष',
   'wallet.balance.total.tradeAssets.info':
     'थॉरचेन से पूल डेटा का उपयोग करते हुए व्यापार परिसंपत्तियों का कुल शेष। थॉरचेन पर कीमतें निर्धारित करने के लिए पूल सत्य का स्रोत हैं',
+  'wallet.balance.tradeAssets.empty': 'कोई बैलेंस नहीं',
   'wallet.shares.total': 'कुल मूल्य',
   'wallet.connect.instruction': 'कृपया अपना वॉलेट कनेक्ट करें',
   'wallet.lock.label': 'वॉलेट लॉक करें',
@@ -160,6 +164,8 @@ const wallet: WalletMessages = {
   'wallet.vultisig.export.password.title': 'Export Vault',
   'wallet.vultisig.export.password.description':
     'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description.required':
+    'वॉल्ट पासवर्ड दर्ज करें। बैकअप फ़ाइल इसी से एन्क्रिप्ट होती है।',
   'wallet.vultisig.import.success': 'Vault सफलतापूर्वक आयात किया गया',
   'wallet.vultisig.import.error': 'Vault आयात करने में विफल',
   'wallet.vultisig.import.error.invalidPassword': 'अमान्य पासवर्ड',

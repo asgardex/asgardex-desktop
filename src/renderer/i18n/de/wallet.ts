@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.connect': 'Verbinden',
   'wallet.action.deposit': 'Einzahlung',
   'wallet.action.saveBalancesJson': 'JSON-Guthaben speichern',
+  'wallet.assets.disableChain': '{chain} deaktivieren',
+  'wallet.assets.enableChain': '{chain} aktivieren',
+  'wallet.assets.editChain': '{chain} bearbeiten',
   'wallet.balance.total.poolAssets': 'Gesamtbilanz der Wallet-Assets',
   'wallet.balance.total.portfolio': 'Gesamtportfolio-Bilanz',
   'wallet.balance.total.poolAssets.info':
@@ -56,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Gesamtsaldo der Handelswerte',
   'wallet.balance.total.tradeAssets.info':
     'Gesamtsaldo der Handelswerte unter Verwendung von Pool-Daten von Thorchain. Pools sind die Quelle, um Preise bei THORChain zu bestimmen',
+  'wallet.balance.tradeAssets.empty': 'Kein Guthaben',
   'wallet.shares.total': 'Gesamtwert',
   'wallet.connect.instruction': 'Bitte verbinde Deine Wallet',
   'wallet.lock.label': 'Wallet sperren',
@@ -163,6 +167,8 @@ const wallet: WalletMessages = {
   'wallet.vultisig.export.password.title': 'Export Vault',
   'wallet.vultisig.export.password.description':
     'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description.required':
+    'Gib das Vault-Passwort ein. Die Sicherungsdatei wird damit verschlüsselt.',
   'wallet.vultisig.import.success': 'Vault erfolgreich importiert',
   'wallet.vultisig.import.error': 'Fehler beim Importieren des Vaults',
   'wallet.vultisig.import.error.invalidPassword': 'Ungültiges Passwort',

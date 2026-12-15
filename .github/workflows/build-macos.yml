@@ -16,8 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macOS 14 runners were retired on 2026-11-02. Tahoe waits on an
-          # electron-builder bump: 24.13.3 cannot unlock its signing keychain there.
+          # macOS 14 runners were retired on 2026-11-02. Tahoe (macos-26) is not in the
+          # matrix yet: electron-builder 24.13.3 could not unlock its signing keychain there.
+          # 26.16.1+ fixes the keychain password handling; add Tahoe once a signed build passes.
           - os: macOS-15
             os-name: Sequoia
             os-version: 15
@@ -77,6 +78,21 @@ jobs:
           OS_NAME: ${{ matrix.os-name }}
           OS_VERSION: ${{ matrix.os-version }}
           OS_VERSION_SUFFIX: '${{ matrix.os-version }}-${{ matrix.os-name }}'
+
+      # Electron 45 needs macOS 13+. electron-updater (6.3.4+, in every shipped 1.47.x build)
+      # reports no update when latest-mac.yml has a minimumSystemVersion above os.release(),
+      # which on macOS is the Darwin version: macOS 13 = Darwin 22. So macOS 11/12 installs are not
+      # offered a build they cannot run. electron-builder 26 cannot write this key itself (its
+      # releaseInfo schema rejects it, and the file is written after the afterAllArtifactBuild hook),
+      # so add it here and replace the copy electron-builder uploaded to the draft release.
+      - name: Gate macOS update to macOS 13+
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          f=release/latest-mac.yml
+          grep -q '^minimumSystemVersion:' "$f" || printf 'minimumSystemVersion: 22.0.0\n' >> "$f"
+          cat "$f"
+          gh release upload "v$(node -p "require('./package.json').version")" "$f" --clobber
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

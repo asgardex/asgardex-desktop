@@ -1,7 +1,8 @@
 import fs from 'fs'
 import path, { join } from 'path'
+import { pathToFileURL } from 'url'
 
-import { BrowserWindow, app, ipcMain, nativeImage, session } from 'electron'
+import { BrowserWindow, app, nativeImage, session } from 'electron'
 import electronDebug from 'electron-debug'
 import log from 'electron-log'
 import windowStateKeeper from 'electron-window-state'
@@ -37,20 +38,40 @@ import { installLiquifySafeFetch } from './api/liquifySafeFetch'
 import { registerMpcIpcHandlers } from './api/mpc'
 import { disposeSDK } from './api/mpc/sdk'
 import { migrateHostDataIntoFlatpak } from './api/storageMigration'
-import { openExternal } from './api/url'
+import {
+  createAppIpcMain,
+  createAppOriginMatcher,
+  createAppUrlMatcher,
+  createIsTrustedSender,
+  openExternal,
+  registerPermissionHandlers,
+  registerWebContentsHandlers
+} from './api/url'
 import IPCMessages from './ipc/messages'
 import { setMenu } from './menu'
 import { sanitizePathSegment } from './utils/file'
 
 export const IS_DEV = !app.isPackaged && import.meta.env.VITE_NODE_ENV !== 'production'
-export const PORT = import.meta.env.VITE_PORT || 3000
+// Dev server port. Set VITE_PORT (in .env or the shell) to change it: electron.vite.config.mjs
+// reads the same variable, so the dev server and this window URL always agree.
+export const PORT = Number(import.meta.env.VITE_PORT) || 3000
 
 export const APP_ROOT = join(__dirname, '..', '..')
 
 const BASE_URL_DEV = `http://localhost:${PORT}`
-const BASE_URL_PROD = `file://${join(__dirname, '../renderer/index.html')}`
+// pathToFileURL builds a valid file URL on every OS (drive letters, UNC shares, spaces, `#`).
+const BASE_URL_PROD = pathToFileURL(join(__dirname, '../renderer/index.html')).href
 // use dev server for hot reload or file in production
 export const BASE_URL = IS_DEV ? BASE_URL_DEV : BASE_URL_PROD
+// The only page allowed in an app window and allowed to call the preload bridge.
+const isAppUrl = createAppUrlMatcher(BASE_URL)
+const isAppOrigin = createAppOriginMatcher(BASE_URL)
+// Every IPC handler is registered through this: it rejects calls from any other sender.
+const appIpcMain = createAppIpcMain(createIsTrustedSender(isAppUrl))
+
+// Sandbox every renderer (main window, popups, DevTools), whatever its own options say.
+// Must run before the app is ready.
+app.enableSandbox()
 // Application icon
 const APP_ICON = join(APP_ROOT, 'resources', process.platform.match('win32') ? 'icon.ico' : 'icon.png')
 
@@ -110,9 +131,10 @@ const closeHandler = () => {
 }
 
 const setupDevEnv = async () => {
-  const { default: installExtension, REACT_DEVELOPER_TOOLS } = await import('electron-devtools-installer')
   try {
-    await installExtension(REACT_DEVELOPER_TOOLS)
+    const { installExtension, REACT_DEVELOPER_TOOLS } = await import('electron-devtools-installer')
+    const extension = await installExtension(REACT_DEVELOPER_TOOLS)
+    log.info(`devtools extension loaded: ${extension.name} ${extension.version}`)
   } catch (e) {
     log.warn('unable to install devtools', e)
   }
@@ -139,6 +161,11 @@ const initMainWindow = async () => {
       // ^ https://www.electronjs.org/docs/tutorial/context-isolation
       // From Electron 12, it will be enabled by default.
       contextIsolation: true,
+      // Chromium OS sandbox for the renderer; the preload may only require('electron').
+      // Already the Electron default here; set explicitly so it can't be lost by accident.
+      sandbox: true,
+      // No DevTools in production builds (guards against "paste this into the console" scams).
+      devTools: IS_DEV,
       // preload script
       preload: join(__dirname, IS_DEV ? '../../build/preload/' : '../preload/', 'preload.js'),
       // for develop locally only to avoid CORS issues
@@ -152,6 +179,14 @@ const initMainWindow = async () => {
 
   // Set zoom factor for different OS
   mainWindow.webContents.on('did-finish-load', () => {
+    // If the page that loaded does not pass the app-URL check, every bridge call will be
+    // rejected as an untrusted sender. Say so loudly instead of leaving a dead wallet.
+    const loadedUrl = mainWindow?.webContents.getURL() ?? ''
+    if (!isAppUrl(loadedUrl)) {
+      log.error(
+        `[IPC] Loaded page does not match the app URL; IPC calls will be rejected. loaded=${loadedUrl} expected=${BASE_URL}`
+      )
+    }
     const scaleFactor = getDeviceScaleFactor()
     if (mainWindow && IS_DEV) {
       mainWindow.webContents.setZoomFactor(scaleFactor)
@@ -191,9 +226,9 @@ const langChangeHandler = (locale: Locale) => {
 
 const initIPC = () => {
   // Lang
-  ipcMain.on(IPCMessages.UPDATE_LANG, (_, locale: Locale) => langChangeHandler(locale))
+  appIpcMain.on(IPCMessages.UPDATE_LANG, (_, locale: Locale) => langChangeHandler(locale))
   // Keystore
-  ipcMain.handle(IPCMessages.SAVE_KEYSTORE_WALLETS, async (_, params: unknown) => {
+  appIpcMain.handle(IPCMessages.SAVE_KEYSTORE_WALLETS, async (_, params: unknown) => {
     return FP.pipe(
       // params need to be decoded
       ipcKeystoreWalletsIO.decode(params),
@@ -203,8 +238,8 @@ const initIPC = () => {
       )
     )
   })
-  ipcMain.handle(IPCMessages.EXPORT_KEYSTORE, async (_, params: IPCExportKeystoreParams) => exportKeystore(params))
-  ipcMain.handle(IPCMessages.SAVE_BALANCES_JSON, async (_, params: unknown) =>
+  appIpcMain.handle(IPCMessages.EXPORT_KEYSTORE, async (_, params: IPCExportKeystoreParams) => exportKeystore(params))
+  appIpcMain.handle(IPCMessages.SAVE_BALANCES_JSON, async (_, params: unknown) =>
     FP.pipe(
       ipcSaveBalancesJsonParamsIO.decode(params),
       E.fold(
@@ -213,7 +248,7 @@ const initIPC = () => {
       )
     )
   )
-  ipcMain.handle(IPCMessages.SAVE_CSV, async (_, params: unknown) =>
+  appIpcMain.handle(IPCMessages.SAVE_CSV, async (_, params: unknown) =>
     FP.pipe(
       ipcSaveCsvParamsIO.decode(params),
       E.fold(
@@ -222,30 +257,32 @@ const initIPC = () => {
       )
     )
   )
-  ipcMain.handle(IPCMessages.LOAD_KEYSTORE, async () => loadKeystore())
-  ipcMain.handle(IPCMessages.INIT_KEYSTORE_WALLETS, async () => initKeystoreWallets())
+  appIpcMain.handle(IPCMessages.LOAD_KEYSTORE, async () => loadKeystore())
+  appIpcMain.handle(IPCMessages.INIT_KEYSTORE_WALLETS, async () => initKeystoreWallets())
   // Url
-  ipcMain.handle(IPCMessages.OPEN_EXTERNAL_URL, async (_, url) => openExternal(url))
+  appIpcMain.handle(IPCMessages.OPEN_EXTERNAL_URL, async (_, url) => openExternal(url))
   // Ledger
-  ipcMain.handle(IPCMessages.GET_LEDGER_ADDRESS, async (_, params: IPCLedgerAddressParams) => getLedgerAddress(params))
-  ipcMain.handle(IPCMessages.VERIFY_LEDGER_ADDRESS, async (_, params: IPCLedgerAddressParams) =>
+  appIpcMain.handle(IPCMessages.GET_LEDGER_ADDRESS, async (_, params: IPCLedgerAddressParams) =>
+    getLedgerAddress(params)
+  )
+  appIpcMain.handle(IPCMessages.VERIFY_LEDGER_ADDRESS, async (_, params: IPCLedgerAddressParams) =>
     verifyLedgerAddress(params)
   )
-  ipcMain.handle(IPCMessages.SEND_LEDGER_TX, async (_, params: unknown) => {
+  appIpcMain.handle(IPCMessages.SEND_LEDGER_TX, async (_, params: unknown) => {
     return FP.pipe(
       // params need to be decoded
       ipcLedgerSendTxParamsIO.decode(params),
       E.fold((e) => Promise.reject(e), sendLedgerTx)
     )
   })
-  ipcMain.handle(IPCMessages.DEPOSIT_LEDGER_TX, async (_, params: unknown) => {
+  appIpcMain.handle(IPCMessages.DEPOSIT_LEDGER_TX, async (_, params: unknown) => {
     return FP.pipe(
       // params need to be decoded
       ipcLedgerDepositTxParamsIO.decode(params),
       E.fold((e) => Promise.reject(e), depositLedgerTx)
     )
   })
-  ipcMain.handle(IPCMessages.APPROVE_LEDGER_ERC20_TOKEN, async (_, params: unknown) => {
+  appIpcMain.handle(IPCMessages.APPROVE_LEDGER_ERC20_TOKEN, async (_, params: unknown) => {
     return FP.pipe(
       // params need to be decoded
       ipcLedgerApproveERC20TokenParamsIO.decode(params),
@@ -258,22 +295,37 @@ const initIPC = () => {
       )
     )
   })
-  ipcMain.handle(IPCMessages.SAVE_LEDGER_ADDRESSES, async (_, params: IPCLedgerAddressesIO) =>
+  appIpcMain.handle(IPCMessages.SAVE_LEDGER_ADDRESSES, async (_, params: IPCLedgerAddressesIO) =>
     saveLedgerAddresses(params)()
   )
-  ipcMain.handle(IPCMessages.GET_LEDGER_ADDRESSES, async () => getLedgerAddresses())
+  appIpcMain.handle(IPCMessages.GET_LEDGER_ADDRESSES, async () => getLedgerAddresses())
   // Update
-  registerAppCheckUpdatedHandler(IS_DEV)
+  registerAppCheckUpdatedHandler(appIpcMain, IS_DEV)
   // Register all file-stored data services
   Object.entries(DEFAULT_STORAGES).forEach(([name, defaultValue]) => {
-    getFileStoreService(name as StoreFileName, defaultValue).registerIpcHandlersMain()
+    getFileStoreService(name as StoreFileName, defaultValue).registerIpcHandlersMain(appIpcMain)
   })
   // MPC (Vultisig)
-  registerMpcIpcHandlers(ipcMain)
+  registerMpcIpcHandlers(appIpcMain)
 }
 
 const init = async () => {
+  // Before any window exists: keep app windows on the app URL, route window.open to the
+  // whitelisted openExternal, and never attach a <webview>.
+  registerWebContentsHandlers(isAppUrl)
   await app.whenReady()
+  // Only clipboard write, only for the app page; no camera, mic, notifications or devices.
+  registerPermissionHandlers(session.defaultSession, isAppUrl, isAppOrigin)
+  if (IS_DEV) {
+    // Dev only: report (never block) CSP violations in the DevTools console. Production
+    // enforces the same policy through a <meta> tag added at build time.
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      if (!details.url.startsWith(BASE_URL_DEV)) return callback({ responseHeaders: details.responseHeaders })
+      callback({
+        responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy-Report-Only': [$RENDERER_DEV_CSP] }
+      })
+    })
+  }
   if (IS_DEV) {
     await setupDevEnv()
   }

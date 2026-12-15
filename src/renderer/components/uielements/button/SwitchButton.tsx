@@ -9,10 +9,11 @@ type Props = {
   active?: boolean
   onChange?: (active: boolean) => void
   className?: string
+  label?: string
 }
 
 export const SwitchButton = (props: Props): JSX.Element => {
-  const { disabled, active: initialActive = true, onChange = FP.constVoid, className = '' } = props
+  const { disabled, active: initialActive = true, onChange = FP.constVoid, className = '', label } = props
   const [active, setActive] = useState(initialActive)
 
   const onChangeHandler = useCallback(
@@ -32,6 +33,8 @@ export const SwitchButton = (props: Props): JSX.Element => {
       as="div"
       disabled={disabled}
       checked={active}
+      aria-label={label}
+      title={label}
       onChange={onChangeHandler}
       className={clsx(
         'relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full',

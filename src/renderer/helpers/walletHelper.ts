@@ -12,7 +12,16 @@ import { WalletBalances } from '../services/clients'
 import { TradeAccount } from '../services/thorchain/types'
 import { NonEmptyWalletBalances, WalletBalance } from '../services/wallet/types'
 import { isLtcAsset, isRuneNativeAsset, isMayaAsset } from './assetHelper'
-import { isAdaChain, isBchChain, isDashChain, isDogeChain, isLtcChain } from './chainHelper'
+import {
+  isAdaChain,
+  isBchChain,
+  isDashChain,
+  isDogeChain,
+  isLtcChain,
+  isNearChain,
+  isSuiChain,
+  isZecChain
+} from './chainHelper'
 import { eqAddress, eqAsset, eqChain, eqWalletType } from './fp/eq'
 
 /**
@@ -221,8 +230,9 @@ export const isEnabledLedger = (chain: Chain, network: Network) => {
   if (isDogeChain(chain) && network === Network.Testnet) return false
   // No DASH support on `testnet`
   if (isDashChain(chain) && network === Network.Testnet) return false
-  // Disable for these chains
-  if (isAdaChain(chain)) return false
+  // No Ledger handler in main (`src/main/api/ledger/address.ts`) for these chains.
+  // Keep in sync — enabling one here shows an "add Ledger" form that can only fail.
+  if (isAdaChain(chain) || isZecChain(chain) || isSuiChain(chain) || isNearChain(chain)) return false
   return true
 }
 

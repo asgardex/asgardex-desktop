@@ -257,7 +257,6 @@ export const PoolShareView = (): JSX.Element => {
 
       <TotalAssetValue
         balancesByChain={sharesByChain}
-        errorsByChain={{}}
         title={intl.formatMessage({ id: 'wallet.shares.total' })}
         hidePrivateData={isPrivate}
       />

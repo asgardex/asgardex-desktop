@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import type { IpcMain } from 'electron'
 import * as fs from 'fs-extra'
 
 import { StorageVersion, StoreFileName } from '../../shared/api/types'
@@ -115,7 +115,7 @@ export const getFileStoreService = <T extends StorageVersion>(name: StoreFileNam
 
   const ipcMessages = getStoreFilesIPCMessages(name)
 
-  const registerIpcHandlersMain = () => {
+  const registerIpcHandlersMain = (ipcMain: Pick<IpcMain, 'handle'>) => {
     ipcMain.handle(ipcMessages.SAVE_FILE, (_, data: T) => saveToFile(name, data, defaultValue))
     ipcMain.handle(ipcMessages.REMOVE_FILE, () => removeFile(path))
     ipcMain.handle(ipcMessages.GET_FILE, () => getFileContent(name, defaultValue))

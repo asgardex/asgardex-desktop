@@ -50,6 +50,7 @@ export const HeaderLock = (props: Props): JSX.Element => {
   const hasWallets = allWallets.length > 0
 
   const [selectError, setSelectError] = useState(false)
+  const [walletMenuKey, setWalletMenuKey] = useState(0)
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -71,6 +72,12 @@ export const HeaderLock = (props: Props): JSX.Element => {
     },
     [selectWallet]
   )
+
+  // Remount closes the uncontrolled Listbox. A ListboxOption would call selectWallet.
+  const openAddWallet = useCallback(() => {
+    setWalletMenuKey((key) => key + 1)
+    navigate(walletRoutes.noWallet.path())
+  }, [navigate])
 
   const renderWallets = useMemo(() => {
     if (O.isNone(oSelectedWallet) && !ledgerMode) return <></>
@@ -100,6 +107,7 @@ export const HeaderLock = (props: Props): JSX.Element => {
         )}
         {selectedWallet ? (
           <Listbox
+            key={walletMenuKey}
             by={(a, b) => !!a && !!b && a.type === b.type && a.id === b.id}
             onChange={(wallet) => {
               if (wallet) handleWalletChange(wallet)
@@ -140,7 +148,7 @@ export const HeaderLock = (props: Props): JSX.Element => {
                       <ListboxOption
                         disabled={selected}
                         className={clsx(
-                          'flex items-center justify-between select-none',
+                          'flex items-center select-none',
                           'px-20px py-10px',
                           'font-main text-14 text-text1 dark:text-text1d',
                           selected
@@ -149,17 +157,35 @@ export const HeaderLock = (props: Props): JSX.Element => {
                         )}
                         key={`${wallet.type}-${wallet.id}`}
                         value={wallet}>
-                        <span className="flex items-center">
-                          {truncateMiddle(wallet.name, { start: 9, end: 9, max: 20 })}
+                        <span className="flex min-w-0 flex-1 items-center">
+                          <span className="truncate">{truncateMiddle(wallet.name, { start: 9, end: 9, max: 20 })}</span>
                           {wallet.type === WalletType.Vultisig && (
-                            <span className="text-10 ml-1 text-turquoise">(V)</span>
+                            <span className="ml-auto pl-2">
+                              <VultisigMark className="h-4 w-4 shrink-0" />
+                            </span>
                           )}
                         </span>
-                        {selected && <CheckIcon className="h-20px w-20px text-turquoise" />}
+                        <CheckIcon
+                          className={clsx('ml-2 h-20px w-20px shrink-0 text-turquoise', !selected && 'invisible')}
+                        />
                       </ListboxOption>
                     )
                   })
                 )}
+                <div className="sticky bottom-0 border-t border-solid border-gray0 bg-bg0 dark:border-gray0d dark:bg-bg0d">
+                  <button
+                    type="button"
+                    className={clsx(
+                      'flex w-full cursor-pointer items-center gap-2',
+                      'px-20px py-10px',
+                      'font-main text-14 text-text1 dark:text-text1d',
+                      'hover:bg-gray0 hover:text-gray2 dark:hover:bg-gray0d dark:hover:text-gray2d'
+                    )}
+                    onClick={openAddWallet}>
+                    <PlusCircleIcon className="h-20px w-20px shrink-0" />
+                    {intl.formatMessage({ id: 'wallet.add.label' })}
+                  </button>
+                </div>
               </ListboxOptions>
             </div>
           </Listbox>
@@ -168,7 +194,17 @@ export const HeaderLock = (props: Props): JSX.Element => {
         )}
       </div>
     )
-  }, [allWallets, handleWalletChange, intl, isLocked, ledgerMode, oSelectedWallet, onPress])
+  }, [
+    allWallets,
+    handleWalletChange,
+    intl,
+    isLocked,
+    ledgerMode,
+    openAddWallet,
+    oSelectedWallet,
+    onPress,
+    walletMenuKey
+  ])
 
   const renderAddWallet = useMemo(
     () => (

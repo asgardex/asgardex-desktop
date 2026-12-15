@@ -159,8 +159,7 @@ export const PortfolioView = (): JSX.Element => {
 
   const [{ balancesByChain }] = useObservableState(() => combinedBalances$, {
     chainBalances: [],
-    balancesByChain: {},
-    errorsByChain: {}
+    balancesByChain: {}
   })
 
   const { balances: oWalletBalances } = balancesState

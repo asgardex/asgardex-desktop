@@ -97,7 +97,7 @@ function serializeVault(vault: VaultBase): SerializedVault {
 /**
  * Register all MPC IPC handlers
  */
-export function registerMpcIpcHandlers(ipcMain: IpcMain): void {
+export function registerMpcIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>): void {
   log.info('[MPC IPC] Registering handlers...')
 
   // ============================================

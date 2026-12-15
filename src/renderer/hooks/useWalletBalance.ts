@@ -29,7 +29,7 @@ export const useTotalWalletBalance = () => {
     }
   } = useMidgardMayaContext()
 
-  // Observable to capture both the calculated balances and errors
+  // Priced balances for the wallet total. Failed chains stay out of the sum.
   const combinedBalances$ = Rx.combineLatest([
     chainBalances$,
     poolsState$,
@@ -40,7 +40,6 @@ export const useTotalWalletBalance = () => {
   ]).pipe(
     RxOp.map(([chainBalances, poolsStateRD, chains, selectedPricePool, poolsStateMayaRD, selectedPricePoolMaya]) => {
       const balancesByChain: Record<string, BaseAmount> = {}
-      const errorsByChain: Record<string, string> = {}
 
       chainBalances
         .filter((chainBalance) => chains.includes(chainBalance.chain as EnabledChain))
@@ -51,9 +50,7 @@ export const useTotalWalletBalance = () => {
               RD.fold(
                 () => {}, // Ignore initial/loading states
                 () => {},
-                (error) => {
-                  errorsByChain[chainBalance.chain] = `${error.msg} (errorId: ${error.errorId})`
-                },
+                () => {}, // A failed chain is shown on its row, not in the total
                 (walletBalances) => {
                   const totalForChain = walletBalances.reduce((acc, { asset, amount }) => {
                     if (amount.amount().gt(0)) {
@@ -83,7 +80,7 @@ export const useTotalWalletBalance = () => {
           }
         })
 
-      return { chainBalances, balancesByChain, errorsByChain }
+      return { chainBalances, balancesByChain }
     })
   )
 
