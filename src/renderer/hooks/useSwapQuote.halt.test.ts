@@ -4,7 +4,7 @@
 import { act, createElement } from 'react'
 import * as RD from '@devexperts/remote-data-ts'
 import { assetFromStringEx, baseAmount, Chain } from '@xchainjs/xchain-util'
-import { option as O } from 'fp-ts'
+import { function as FP, option as O } from 'fp-ts'
 import { createRoot } from 'react-dom/client'
 import * as Rx from 'rxjs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,6 +13,7 @@ import { useSwapQuote } from './useSwapQuote'
 
 const mocks = vi.hoisted(() => ({
   estimateSwap: vi.fn(),
+  protocols: ['Thorchain', 'Mayachain', 'Chainflip'] as string[],
   thor: {} as Record<string, unknown>,
   maya: {} as Record<string, unknown>,
   thorInbound$: undefined as unknown,
@@ -22,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../store/aggregator/hooks', () => ({
   useAggregator: () => ({
     estimateSwap: mocks.estimateSwap,
-    protocols: ['Thorchain', 'Mayachain', 'Chainflip'],
+    protocols: mocks.protocols,
     isBoostEnabled: false
   })
 }))
@@ -116,6 +117,7 @@ describe('hooks/useSwapQuote: halt status and the quote request (real halt hooks
     vi.useFakeTimers()
     mocks.estimateSwap.mockReset()
     mocks.estimateSwap.mockResolvedValue([])
+    mocks.protocols = ['Thorchain', 'Mayachain', 'Chainflip']
   })
   afterEach(() => vi.useRealTimers())
 
@@ -173,6 +175,66 @@ describe('hooks/useSwapQuote: halt status and the quote request (real halt hooks
     setStreams({ thorMimir: RD.failure(Error('mimir down')), thorInbound: RD.success(['ETH']) })
     const { get, unmount } = renderQuoteHook()
     expect(await quotedProtocols(get)).toEqual(['Mayachain', 'Chainflip'])
+    unmount()
+  })
+})
+
+describe('hooks/useSwapQuote: error when no protocol can quote the pair', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    mocks.estimateSwap.mockReset()
+    mocks.estimateSwap.mockResolvedValue([])
+    mocks.protocols = ['Thorchain', 'Mayachain', 'Chainflip']
+  })
+  afterEach(() => vi.useRealTimers())
+
+  const quoteErrorMessage = async (get: () => ReturnType<typeof useSwapQuote>) => {
+    await act(async () => {
+      await get().fetchQuote(baseAmount(100000000, 8))
+    })
+    expect(mocks.estimateSwap).not.toHaveBeenCalled()
+    return FP.pipe(
+      get().quoteError,
+      O.map((e) => e.message),
+      O.getOrElse(() => '')
+    )
+  }
+
+  it('THOR and MAYA enabled but both halted for the pair: no route found, not "Enable …"', async () => {
+    setStreams({ thorMimir: RD.success({ HALTETHTRADING: 1 }), mayaMimir: RD.success({ HALTETHTRADING: 1 }) })
+    const { get, unmount } = renderQuoteHook()
+    expect(await quoteErrorMessage(get)).toBe('No swap route found for BTC to ETH')
+    unmount()
+  })
+
+  it('only one of THOR / MAYA halted: the other is still quoted', async () => {
+    setStreams({ thorMimir: RD.success({ HALTETHTRADING: 1 }) })
+    const { get, unmount } = renderQuoteHook()
+    expect(await quotedProtocols(get)).toEqual(['Mayachain', 'Chainflip'])
+    unmount()
+  })
+
+  it('no protocol that handles the pair is enabled: asks to enable one', async () => {
+    mocks.protocols = ['Chainflip']
+    setStreams({})
+    const { get, unmount } = renderQuoteHook()
+    expect(await quoteErrorMessage(get)).toBe('Enable Thorchain or Mayachain protocol to swap BTC to ETH')
+    unmount()
+  })
+
+  it('THOR enabled but halted, MAYA switched off and not halted: asks to enable MAYA', async () => {
+    mocks.protocols = ['Thorchain', 'Chainflip']
+    setStreams({ thorMimir: RD.success({ HALTETHTRADING: 1 }) })
+    const { get, unmount } = renderQuoteHook()
+    expect(await quoteErrorMessage(get)).toBe('Enable Mayachain protocol to swap BTC to ETH')
+    unmount()
+  })
+
+  it('THOR enabled but halted, MAYA switched off and halted too: no route found', async () => {
+    mocks.protocols = ['Thorchain', 'Chainflip']
+    setStreams({ thorMimir: RD.success({ HALTETHTRADING: 1 }), mayaMimir: RD.success({ HALTETHTRADING: 1 }) })
+    const { get, unmount } = renderQuoteHook()
+    expect(await quoteErrorMessage(get)).toBe('No swap route found for BTC to ETH')
     unmount()
   })
 })

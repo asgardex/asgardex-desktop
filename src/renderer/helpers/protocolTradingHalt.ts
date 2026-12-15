@@ -4,6 +4,7 @@ import { AnyAsset, Chain } from '@xchainjs/xchain-util'
 import { THORChain } from '../../shared/utils/chainIds'
 import { MimirHalt as MimirHaltMaya } from '../services/mayachain/types'
 import { MimirHalt } from '../services/thorchain/types'
+import { getRequiredProtocolsForAssets } from './assetProtocolHelper'
 import * as PoolHelpers from './poolHelper'
 import * as PoolHelpersMaya from './poolHelperMaya'
 
@@ -71,6 +72,22 @@ export const filterQuotableProtocols = (
   haltState: ProtocolTradingHaltState
 ): Protocol[] =>
   protocols.filter((protocol) => !isProtocolTradingHaltedForAssets(protocol, sourceAsset, targetAsset, haltState))
+
+/**
+ * Drop MAYAChain when the pair is outside its chains. `estimateSwap` otherwise
+ * calls `isAssetSupported`, which loads every Maya pool before it can say no,
+ * and that call has no timeout.
+ */
+export const dropMayachainForUnsupportedAssets = (
+  protocols: Protocol[],
+  sourceAsset: AnyAsset,
+  targetAsset: AnyAsset
+): Protocol[] => {
+  if (!protocols.includes('Mayachain')) return protocols
+  const mayaCanRoute = getRequiredProtocolsForAssets(sourceAsset, targetAsset).includes('Mayachain')
+  if (mayaCanRoute) return protocols
+  return protocols.filter((protocol) => protocol !== 'Mayachain')
+}
 
 /**
  * BTC Taproot (bech32m). Mainnet is bc1p, testnet tb1p, regtest bcrt1p.

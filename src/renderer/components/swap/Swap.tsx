@@ -124,11 +124,9 @@ import { RecipientAddressSection } from './components/RecipientAddressSection'
 import { useSwapConfirmationModals } from './components/SwapConfirmationModals'
 import { SwapDestinationConfirmation } from './components/SwapDestinationConfirmation'
 import { SwapDetailsPanel } from './components/SwapDetailsPanel'
-import { SwapSettings } from './components/SwapSettings'
 import { SwapSubmitSection } from './components/SwapSubmitSection'
 import { ModalState, RateDirection, SwapProps } from './Swap.types'
 import * as Utils from './Swap.utils'
-import SwapExpiryProgressBar from './SwapExpiryProgressBar'
 import { SwapRoute } from './SwapRoute'
 import { SwapTxModal } from './SwapTxModal'
 
@@ -298,15 +296,7 @@ export const Swap = ({
     getOneClickUsdPrice
   } = useOneClickContext()
 
-  const {
-    streamingInterval,
-    streamingQuantity,
-    isStreaming,
-    activeMode,
-    setMode,
-    setInterval: setStreamingInterval,
-    setQuantity
-  } = useStreamingParams()
+  const { streamingInterval, streamingQuantity, isStreaming, activeMode, setMode } = useStreamingParams()
 
   const { balances: oWalletBalances, loading: walletBalancesLoading } = walletBalances
 
@@ -589,6 +579,16 @@ export const Swap = ({
     protocolFilter: memolessMode ? MEMOLESS_PROTOCOLS : undefined,
     ignoreProviderSettings: memolessMode
   })
+
+  // Rapid (interval 0) is THORChain only. A mode picked on a THOR quote must not
+  // carry over to a Maya memo as `/0/0`.
+  const selectedQuoteIsThor = FP.pipe(
+    oQuoteProtocol,
+    O.exists((quote) => quote.protocol === 'Thorchain')
+  )
+  useEffect(() => {
+    if (activeMode === 0 && O.isSome(oQuoteProtocol) && !selectedQuoteIsThor) setMode(1)
+  }, [activeMode, oQuoteProtocol, selectedQuoteIsThor, setMode])
 
   // ─── Quote-dependent fee values ─────────────────────────────────────────────
   // These depend on selectedQuote from useSwapQuote, so they live here (not in useSwapFees)
@@ -1554,8 +1554,8 @@ export const Swap = ({
     amountToSwap,
     applyBpsValue,
     pauseQuoteRefresh,
-    streamingInterval,
-    streamingQuantity,
+    // Rapid and Streaming quote the same output. The card switches the memo
+    // locally; a refetch here only brings the loading spinners back.
     slipTolerance,
     quoteOnly,
     sourceWalletAddress,
@@ -1659,20 +1659,6 @@ export const Swap = ({
       amount: assetToBase(assetAmount(memolessDepositRD.value.amount, sourceAssetDecimal)).amount().toString()
     })
   }, [memolessDepositStatus, memolessDepositRD, transactionTrackingService, targetAsset, sourceAssetDecimal])
-
-  const swapSettingsSection = useMemo(
-    () => (
-      <SwapSettings
-        activeMode={activeMode}
-        streamingInterval={streamingInterval}
-        streamingQuantity={streamingQuantity}
-        onModeChange={setMode}
-        onIntervalChange={setStreamingInterval}
-        onQuantityChange={setQuantity}
-      />
-    ),
-    [activeMode, streamingInterval, streamingQuantity, setMode, setStreamingInterval, setQuantity]
-  )
 
   const swapTxSource = useMemo(() => ({ asset: sourceAsset, amount: amountToSwap }), [sourceAsset, amountToSwap])
   const swapTxTarget = useMemo(
@@ -2392,15 +2378,10 @@ export const Swap = ({
               quotes={oQuoteProcotols}
               onSelectQuote={handleSelectQuote}
               quoteOnly={quoteOnly}
+              activeMode={activeMode}
+              onSelectMode={setMode}
+              expiry={lockedWallet || memolessMode ? undefined : swapExpiry}
             />
-          )}
-          {FP.pipe(
-            oQuoteProtocol,
-            O.fold(
-              () => swapSettingsSection,
-              (quoteSwap) =>
-                quoteSwap.protocol === 'Chainflip' || quoteSwap.protocol === 'OneClick' ? <></> : swapSettingsSection
-            )
           )}
           {network === Network.Mainnet && (isMemolessEligible || anyWalletSelected) && (
             <div className="flex items-center justify-between rounded-lg border border-gray0 px-4 py-2 dark:border-gray0d">
@@ -2494,9 +2475,6 @@ export const Swap = ({
               addressValidator={addressValidator}
               hidePrivateData={hidePrivateData}
             />
-          )}
-          {!lockedWallet && !memolessMode && O.isSome(oQuoteProtocol) && (
-            <div>{<SwapExpiryProgressBar oQuoteProtocol={oQuoteProtocol} swapExpiry={swapExpiry} />}</div>
           )}
         </div>
       </div>
