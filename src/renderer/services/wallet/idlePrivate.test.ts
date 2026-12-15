@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createIdlePrivateController, readIdlePrivateEnabled, writeIdlePrivateEnabled } from './keystoreIdleLock'
+import { createIdlePrivateController, readIdlePrivateEnabled, writeIdlePrivateEnabled } from './idlePrivate'
 
 const fakeClock = () => {
   let queued: { fn: () => void; at: number } | undefined
@@ -25,7 +25,7 @@ const fakeClock = () => {
 
 describe('idlePrivate', () => {
   it('is on unless the stored value is false', () => {
-    localStorage.removeItem('asgdx-keystore-idle-lock')
+    localStorage.removeItem('asgdx-idle-private')
     expect(readIdlePrivateEnabled()).toBe(true)
 
     writeIdlePrivateEnabled(false)

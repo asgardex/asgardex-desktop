@@ -8,7 +8,7 @@ import {
   createIdlePrivateController,
   readIdlePrivateEnabled,
   writeIdlePrivateEnabled
-} from '../services/wallet/keystoreIdleLock'
+} from '../services/wallet/idlePrivate'
 import { actions } from '../store/app/slice'
 
 const { get$: idlePrivateEnabled$, set: setIdlePrivateEnabledState } = observableState(readIdlePrivateEnabled())
@@ -26,7 +26,7 @@ const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mouse
  * Turns on private mode after a period with no pointer, key, or scroll activity.
  * The setting is on unless the user turns it off. Coming back does not turn private mode off.
  */
-export const useKeystoreIdleLock = () => {
+export const useIdlePrivate = () => {
   const enabled = useObservableState(idlePrivateEnabled$, readIdlePrivateEnabled())
   const dispatch = useDispatch()
 

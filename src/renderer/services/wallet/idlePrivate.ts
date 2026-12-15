@@ -1,7 +1,6 @@
 export const IDLE_PRIVATE_MINUTES = 10
 export const IDLE_PRIVATE_MS = IDLE_PRIVATE_MINUTES * 60 * 1000
-/** Kept so a choice saved by the earlier idle-lock switch still applies. */
-export const IDLE_PRIVATE_STORAGE_KEY = 'asgdx-keystore-idle-lock'
+export const IDLE_PRIVATE_STORAGE_KEY = 'asgdx-idle-private'
 
 export const readIdlePrivateEnabled = (): boolean => {
   try {
