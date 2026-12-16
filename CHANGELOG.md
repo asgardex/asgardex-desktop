@@ -15,6 +15,8 @@ PRs merged to `develop` since tag `v1.47.2`.
 - feat(wallet): enable, disable and edit a chain's keystore derivation (profile, path, account, index, Find my funds) from its row on the assets card; trade wallets show their deposit address even without assets [#1329](https://github.com/asgardex/asgardex-desktop/pull/1329)
 - feat(wallet): switch to private mode after ten idle minutes (on by default, Settings → General). A header eye turns private mode on or off [#1335](https://github.com/asgardex/asgardex-desktop/pull/1335)
 - feat(wallet): name balance JSON exports `<YYYYMMDD>-<HHMMSS>-<wallet>.json` so they sort by date, and open the save dialog in the last export folder [#1319](https://github.com/asgardex/asgardex-desktop/pull/1319)
+- feat(swap): on mainnet, "Send from any wallet" quotes an eligible THORChain swap without a connected wallet. Enter the destination address, then the app shows the deposit amount and expiry and tracks the deposit through received, mismatched, expired, swapped, or refunded [#1326](https://github.com/asgardex/asgardex-desktop/pull/1326)
+- feat(swap): Rapid, Streaming, and Instant stay on the swap card under the quote, each with a one-line description. The interval and the swap count appear only while Streaming is selected [#1339](https://github.com/asgardex/asgardex-desktop/pull/1339)
 
 ## Update/Fixes
 
@@ -34,6 +36,10 @@ PRs merged to `develop` since tag `v1.47.2`.
 - fix(mayachain): try the public MAYANode and Midgard endpoints before Liquify, whose MAYA hosts hung and left pools empty [#1334](https://github.com/asgardex/asgardex-desktop/pull/1334)
 - fix(settings): show the real keystore derivation path for SUI, XRP, TRON, GAIA, SOL, NEAR and ADA, correct the SOL and ADA paths, and show "Not supported" instead of a Ledger form for SUI, NEAR and ZEC [#1338](https://github.com/asgardex/asgardex-desktop/pull/1338)
 - docs(readme): Vultisig is no longer labelled beta [#1332](https://github.com/asgardex/asgardex-desktop/pull/1332)
+- fix(ui): the halt and Midgard alert ticker scrolls through once, then collapses to the warning icon. Clicking the icon plays it again, and a new set of alerts opens it again [#1346](https://github.com/asgardex/asgardex-desktop/pull/1346)
+- fix(icons): trade, synth, and secured asset icons fill the coloured ring, including at fractional zoom [#1342](https://github.com/asgardex/asgardex-desktop/pull/1342)
+- fix(deps): pin `@ledgerhq/hw-app-btc`'s `tiny-secp256k1` 1.1.6 → 1.1.7 and `bitcoinjs-lib` 5.2.0 → 5.2.3, clearing three advisories in the Ledger Bitcoin, Bitcoin Cash, Dash, Dogecoin, and Litecoin clients [#1345](https://github.com/asgardex/asgardex-desktop/pull/1345)
+- fix(swap): UTXO swap inbound fees use the sender's inputs and the same fee rate the send pays, for BTC, LTC, and BCH, including Ledger and Vultisig. A MAX amount updates to the no-change sweep once that fee arrives. Ledger LTC, BCH, and DASH rates above the client ceiling fall back to the provider estimate. Every UTXO fee stays between the relay minimum and a per-chain ceiling, so a bad node `gas_rate` cannot underpay a swap or overpay a send [#1324](https://github.com/asgardex/asgardex-desktop/pull/1324)
 
 ## Chores
 
