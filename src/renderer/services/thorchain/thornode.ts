@@ -15,8 +15,12 @@ import {
   SaversApi,
   TransactionsApi,
   TxStagesResponse,
+  TxStatusResponse,
   PoolsApi,
   Pool,
+  ReferenceMemoPreflightResponse,
+  ReferenceMemoResponse,
+  ReferenceMemosApi,
   RUNEPoolApi,
   RUNEProvider,
   TradeAccountApi,
@@ -24,6 +28,8 @@ import {
   TCYClaimersApi,
   TCYStakersApi,
   TCYStaker,
+  VaultsApi,
+  VaultsResponse,
   VersionResponse
 } from '@xchainjs/xchain-thornode'
 import {
@@ -743,6 +749,87 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
       RxOp.startWith(RD.pending)
     )
 
+  /**
+   * Reference memo (memoless swap) registered for `asset` + `reference`.
+   * One-shot: memoless verification needs a fresh read, not a cached stream.
+   */
+  const getReferenceMemo$ = (asset: string, reference: string): LiveData<Error, ReferenceMemoResponse> =>
+    requestThornodeApi$((basePath) =>
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new ReferenceMemosApi(getThornodeAPIConfiguration(basePath)).referenceMemo(asset, reference, undefined, {
+          timeout: HALT_REQUEST_TIMEOUT_MS
+        }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode referenceMemo request'
+      ).then((response: AxiosResponse<ReferenceMemoResponse>) => response.data)
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
+
+  /**
+   * Which reference `amount` (1e8 base units) resolves to for `asset`, and whether it is registered,
+   * expired or used up. This is THORNode's own amount → reference extraction, so it is the check
+   * that a deposit of `amount` will match the registration.
+   */
+  const checkReferenceMemo$ = (asset: string, amount: string): LiveData<Error, ReferenceMemoPreflightResponse> =>
+    requestThornodeApi$((basePath) =>
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new ReferenceMemosApi(getThornodeAPIConfiguration(basePath)).referenceMemoCheck(asset, amount, undefined, {
+          timeout: HALT_REQUEST_TIMEOUT_MS
+        }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode referenceMemoCheck request'
+      ).then((response: AxiosResponse<ReferenceMemoPreflightResponse>) => response.data)
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
+
+  /**
+   * Status of an inbound tx: its observed coins and the outbound (or refund) txs. One-shot, like the memo reads above.
+   */
+  const getTxStatusOnce$ = (txHash: string): LiveData<Error, TxStatusResponse> =>
+    requestThornodeApi$((basePath) =>
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new TransactionsApi(getThornodeAPIConfiguration(basePath)).txStatus(normalizeTxHash(txHash), undefined, {
+          timeout: HALT_REQUEST_TIMEOUT_MS
+        }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode txStatus request'
+      ).then((response: AxiosResponse<TxStatusResponse>) => response.data)
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
+
+  /**
+   * Addresses of every active asgard vault on `chain`. One-shot, like the memo reads above.
+   * A quote may name any active vault, and during a churn the published inbound address moves,
+   * so a single cached inbound address is not enough to check a quoted vault against.
+   */
+  const getActiveVaultAddresses$ = (chain: string): LiveData<Error, string[]> =>
+    requestThornodeApi$((basePath) =>
+      // Timeout: a node that never answers must fail so the next base is tried
+      withTimeout(
+        new VaultsApi(getThornodeAPIConfiguration(basePath)).asgard(undefined, { timeout: HALT_REQUEST_TIMEOUT_MS }),
+        HALT_REQUEST_TIMEOUT_MS,
+        'THORNode asgard vaults request'
+      ).then((response: AxiosResponse<VaultsResponse>) =>
+        response.data
+          .filter((vault) => vault.status === 'ActiveVault')
+          .flatMap((vault) => vault.addresses)
+          .filter((vaultAddress) => vaultAddress.chain === chain && !!vaultAddress.address)
+          .map((vaultAddress) => vaultAddress.address)
+      )
+    ).pipe(
+      // Stop at the first success/failure. A base-URL change re-emits pending, so take(2) could end early.
+      RxOp.takeWhile((rd) => !RD.isSuccess(rd) && !RD.isFailure(rd), true)
+    )
+
   return {
     thornodeUrl$,
     reloadThornodeUrl,
@@ -774,6 +861,10 @@ export const createThornodeService$ = (network$: Network$, clientUrl$: ClientUrl
     getTcyClaim$,
     reloadTcyClaim,
     getTcyStaker$,
-    reloadTcyStaker
+    reloadTcyStaker,
+    getReferenceMemo$,
+    checkReferenceMemo$,
+    getActiveVaultAddresses$,
+    getTxStatusOnce$
   }
 }

@@ -32,9 +32,9 @@ Or open that file in any modern browser. Use:
 
 ## Graph stats
 
-- **76** nodes across 11 layers  
-- **128** edges  
-- **16** flows (136 steps)  
+- **79** nodes across 11 layers
+- **134** edges
+- **17** flows (146 steps)
 
 ## Layers (top → bottom)
 
@@ -63,6 +63,7 @@ Or open that file in any modern browser. Use:
 | `flow-maya-swap` | MAYAChain Swap | swap | 10 |
 | `flow-chainflip-swap` | Chainflip Swap | swap | 10 |
 | `flow-oneclick-swap` | OneClick Swap | swap | 8 |
+| `flow-memoless-swap` | THORChain Memoless Swap (Send from any wallet) | swap | 10 |
 | `flow-lp-deposit` | Symmetrical Liquidity Deposit | liquidity | 8 |
 | `flow-lp-withdraw` | Liquidity Withdraw | liquidity | 6 |
 | `flow-send-tx` | Send Transaction | transfer | 8 |

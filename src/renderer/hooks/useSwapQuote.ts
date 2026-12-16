@@ -48,6 +48,11 @@ type UseSwapQuoteParams = {
    * so a Maya trade balance is not spent against a THORChain quote. Omitted for L1 swaps.
    */
   protocolFilter?: readonly Protocol[]
+  /**
+   * Quote `protocolFilter` even if the user disabled it in the provider settings. "Send from any
+   * wallet" is THORChain-only, so a disabled THORChain must not leave it without a quote.
+   */
+  ignoreProviderSettings?: boolean
 }
 
 type UseSwapQuoteResult = {
@@ -80,7 +85,8 @@ export const useSwapQuote = ({
   streaming,
   slipTolerance,
   affiliateBps,
-  protocolFilter
+  protocolFilter,
+  ignoreProviderSettings = false
 }: UseSwapQuoteParams): UseSwapQuoteResult => {
   const { estimateSwap, protocols, isBoostEnabled } = useAggregator()
   const network = getCurrentNetworkState()
@@ -127,10 +133,12 @@ export const useSwapQuote = ({
   const mayaBlockedByTaproot = isBtcTaprootAddress(sourceWalletAddress) || isBtcTaprootAddress(destinationAddress)
 
   // What the user (or the caller's protocolFilter) enabled, before halts and the Taproot rule.
-  const enabledProtocols: Protocol[] = useMemo(
-    () => (protocolFilter?.length ? protocols.filter((protocol) => protocolFilter.includes(protocol)) : protocols),
-    [protocols, protocolFilter]
-  )
+  // With ignoreProviderSettings the filter is quoted even if the user turned those providers off.
+  const enabledProtocols: Protocol[] = useMemo(() => {
+    if (!protocolFilter?.length) return protocols
+    if (ignoreProviderSettings) return [...protocolFilter]
+    return protocols.filter((protocol) => protocolFilter.includes(protocol))
+  }, [protocols, protocolFilter, ignoreProviderSettings])
 
   const quotableProtocols: Protocol[] = useMemo(
     () =>

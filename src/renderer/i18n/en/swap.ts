@@ -56,7 +56,48 @@ const swap: SwapMessages = {
   'swap.destination.title': 'Output destination',
   'swap.destination.info': 'The swap output will be sent to this address. Verify it before signing.',
   'swap.destination.mismatch':
-    'This differs from the recipient you entered ({recipient}). Only continue if you recognize this destination.'
+    'This differs from the recipient you entered ({recipient}). Only continue if you recognize this destination.',
+  'swap.memoless.toggle': 'Send from any wallet',
+  'swap.memoless.toggle.info': 'No wallet connection needed. Send from any wallet or exchange.',
+  'swap.memoless.anyWallet': 'Any wallet',
+  'swap.memoless.unavailable':
+    'Not available for {source} → {target}. Pick a gas asset like BTC, ETH or LTC to send from.',
+  'swap.memoless.recipient': 'Receive {asset} at',
+  'swap.memoless.info': 'You will get a deposit address and an exact {asset} amount to send. No memo is needed.',
+  'swap.memoless.precision':
+    'The amount is rounded down to {decimals} decimals: the last digits of the amount identify your swap.',
+  'swap.memoless.getDepositAddress': 'Get deposit address',
+  'swap.memoless.registering': 'Preparing your deposit…',
+  'swap.memoless.sendExactly': 'Send exactly (on {chain})',
+  'swap.memoless.toAddress': 'To this address',
+  'swap.memoless.expectedOutput': 'Expected:',
+  'swap.memoless.expiresIn': 'Expires in {time}',
+  'swap.memoless.warning.exact':
+    'Send exactly {amount}. Its last digits identify your swap: a different amount may be refunded, or match another swap and be lost.',
+  'swap.memoless.warning.oneTx': 'Send it in one transaction, and make sure fees are not deducted from the amount.',
+  'swap.memoless.warning.expiry':
+    'Send before the timer ends, not after. A late deposit may be refunded or, once the reference is given to someone else, run their swap. It may not be recoverable.',
+  'swap.memoless.warning.chain': 'Only send {asset} on {chain}.',
+  'swap.memoless.warning.noMemo': 'Leave the memo field empty. A memo replaces the reference and the swap is refunded.',
+  'swap.memoless.waiting': 'Waiting for your deposit. This updates automatically.',
+  'swap.memoless.received': 'Deposit received. Your swap is on its way.',
+  'swap.memoless.completed': 'Swap complete.',
+  'swap.memoless.closed':
+    'The time to send has ended. Do not send now. If you already sent, this keeps watching for your deposit.',
+  'swap.memoless.halted':
+    'Memoless swaps are paused on THORChain. Do not send now. If you already sent, this keeps watching for your deposit.',
+  'swap.memoless.mismatch':
+    'A deposit of a different amount used this reference. If it was yours, it swaps as shown. If not, do not send {amount}: start a new deposit.',
+  'swap.memoless.refunded': 'Swap refunded. THORChain sent all or part of the deposit back to the sending address.',
+  'swap.memoless.expired':
+    'This deposit reference has expired. Do not send to it: it can be given to someone else, and a deposit sent now may run their swap and not be recoverable. If you sent in time, this keeps watching for it.',
+  'swap.memoless.newDeposit': 'New deposit',
+  'swap.memoless.cancelInfo':
+    'Cancel only if you have not sent anything. Cancelling does not stop a deposit you already sent, and this screen stops tracking it.',
+  'swap.memoless.error.amount': 'The amount is too small for a deposit without a wallet.',
+  'swap.memoless.error.expired': 'The deposit reference expired or was already used. Please try again.',
+  'swap.memoless.error.verify': 'The deposit could not be verified on THORChain. Do not send funds. Please try again.',
+  'swap.memoless.error.register': 'Could not get a deposit address: {error}'
 }
 
 export default swap
