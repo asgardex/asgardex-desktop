@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 
 import * as RD from '@devexperts/remote-data-ts'
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
@@ -92,6 +92,23 @@ export const MemolessDepositSection: React.FC<Props> = ({
   const countdown = useCountdown(deposit?.expiresAt)
   const ticker = sourceAsset.ticker
   const sourceChainLabel = chainToString(sourceAsset.chain)
+  // An unconfirmed edit is not the recipient a request would use. The editor remounts for each recipient
+  // (see its `key`) and reports only entering edit mode, so a new recipient (confirmed or prefilled) resets this.
+  const recipientValue = FP.pipe(
+    recipient,
+    O.getOrElse(() => '')
+  )
+  const [editingRecipient, setEditingRecipient] = useState(!recipientValue)
+  useEffect(() => setEditingRecipient(!recipientValue), [recipientValue])
+  const depositPending = RD.isPending(depositRD)
+  const onChangeEditableMode = useCallback(
+    (active: boolean) => {
+      setEditingRecipient(active)
+      // The pending request is for the recipient being changed
+      if (active && depositPending) onReset()
+    },
+    [depositPending, onReset]
+  )
 
   const errorMessage = (error: MemolessDepositError): string => {
     switch (error.kind) {
@@ -126,7 +143,7 @@ export const MemolessDepositSection: React.FC<Props> = ({
         startInEditMode={O.isNone(recipient)}
         onChangeAddress={(address) => onChangeRecipient(address.trim() ? O.some(address.trim()) : O.none)}
         onChangeEditableAddress={FP.constVoid}
-        onChangeEditableMode={FP.constVoid}
+        onChangeEditableMode={onChangeEditableMode}
         addressValidator={addressValidator}
         hidePrivateData={hidePrivateData}
       />
@@ -282,7 +299,11 @@ export const MemolessDepositSection: React.FC<Props> = ({
         {RD.isPending(depositRD) ? (
           <Spin className="my-30px" tip={intl.formatMessage({ id: 'swap.memoless.registering' })} />
         ) : (
-          <FlatButton className="my-30px min-w-[200px]" size="large" disabled={disableRequest} onClick={onRequest}>
+          <FlatButton
+            className="my-30px min-w-[200px]"
+            size="large"
+            disabled={disableRequest || editingRecipient}
+            onClick={onRequest}>
             {intl.formatMessage({ id: 'swap.memoless.getDepositAddress' })}
           </FlatButton>
         )}

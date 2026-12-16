@@ -41,6 +41,7 @@ import {
   isShownDeposit,
   verifyMemolessRegistration
 } from '../helpers/memolessHelper'
+import { withTimeout } from '../helpers/requestTimeout'
 import { LiveData } from '../helpers/rx/liveData'
 import { MemolessAsset, getMemolessAssets, registerMemoless } from '../services/thorchain/memoless'
 import { useThorchainMimirHalt } from './useMimirHalt'
@@ -51,6 +52,8 @@ const logger = createScopedLogger('useMemoless')
 const DEPOSIT_POLL_MS = 30_000
 const THORNODE_RETRIES = 6
 const THORNODE_RETRY_DELAY_MS = 2_000
+/** The quote request has no timeout of its own: a node that never answers must not leave the request pending */
+const QUOTE_TIMEOUT_MS = 30_000
 
 export type MemolessDepositError =
   | { kind: 'amount_too_small' }
@@ -277,6 +280,14 @@ export const useMemoless = ({
   // A deposit belongs to one source/target pair
   useEffect(() => resetDeposit(), [sourceAsset, targetAsset, resetDeposit])
 
+  // A request still running when the screen closes must not go on to register
+  useEffect(
+    () => () => {
+      requestIdRef.current++
+    },
+    []
+  )
+
   const requestDeposit = useCallback(
     async ({ amount, destinationAddress, slipTolerance, streaming, applyAffiliate }: MemolessDepositRequest) => {
       const requestId = ++requestIdRef.current
@@ -300,17 +311,21 @@ export const useMemoless = ({
 
       let quote: TxDetails
       try {
-        quote = await thorchainQuery.quoteSwap({
-          fromAsset: sourceAsset,
-          destinationAsset: targetAsset,
-          amount: new CryptoAmount(assetToBase(assetAmount(requested, sourceAssetDecimal)), sourceAsset),
-          destinationAddress,
-          streamingInterval: streaming.interval,
-          streamingQuantity: streaming.quantity,
-          liquidityToleranceBps: slipTolerance * 100,
-          affiliateAddress: getAsgardexThorname(network),
-          affiliateBps: applyAffiliate ? ASGARDEX_AFFILIATE_FEE : 0
-        })
+        quote = await withTimeout(
+          thorchainQuery.quoteSwap({
+            fromAsset: sourceAsset,
+            destinationAsset: targetAsset,
+            amount: new CryptoAmount(assetToBase(assetAmount(requested, sourceAssetDecimal)), sourceAsset),
+            destinationAddress,
+            streamingInterval: streaming.interval,
+            streamingQuantity: streaming.quantity,
+            liquidityToleranceBps: slipTolerance * 100,
+            affiliateAddress: getAsgardexThorname(network),
+            affiliateBps: applyAffiliate ? ASGARDEX_AFFILIATE_FEE : 0
+          }),
+          QUOTE_TIMEOUT_MS,
+          'THORChain quote'
+        )
       } catch (e) {
         return fail({ kind: 'quote', message: errorText(e) })
       }
@@ -361,7 +376,9 @@ export const useMemoless = ({
           stored,
           check,
           lastHeight: height,
-          referenceLength
+          referenceLength,
+          amountPrecision,
+          sourceDecimals: sourceAssetDecimal
         })
         if (E.isLeft(verified)) {
           logger.warn('registration rejected', { reason: verified.left, reference: registration.reference })

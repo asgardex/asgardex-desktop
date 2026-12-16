@@ -268,6 +268,14 @@ export const Swap = ({
     O.getOrElse(() => '')
   )
 
+  // A recipient belongs to one target chain: start over (prefilled below) when it changes
+  const memolessRecipientChainRef = useRef(targetAsset.chain)
+  useEffect(() => {
+    if (memolessRecipientChainRef.current === targetAsset.chain) return
+    memolessRecipientChainRef.current = targetAsset.chain
+    setMemolessRecipient(O.none)
+  }, [targetAsset.chain])
+
   // Prefill the recipient from the wallet's own target address
   useEffect(() => {
     if (memolessMode && O.isNone(memolessRecipient) && O.isSome(effectiveRecipientAddress)) {
@@ -2391,6 +2399,7 @@ export const Swap = ({
                 )}
               </div>
               <SwitchButton
+                label={intl.formatMessage({ id: 'swap.memoless.toggle' })}
                 active={anyWalletSelected || memolessDepositShown}
                 disabled={memolessDepositShown}
                 onChange={(active) => {

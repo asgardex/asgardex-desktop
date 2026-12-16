@@ -278,6 +278,35 @@ describe('hooks/useMemoless', () => {
       expect(view.get().depositRD).toEqual(RD.failure({ kind: 'verify', reason: 'reference_mismatch' }))
     })
 
+    it('fails a quote that never answers instead of staying pending', async () => {
+      mocks.quoteSwap.mockImplementation(() => new Promise(() => undefined))
+      view = await renderMemoless()
+      act(() => {
+        void view?.get().requestDeposit(request)
+      })
+      await advance(29_000)
+      expect(RD.isPending(view.get().depositRD)).toBe(true)
+      await advance(2_000)
+      const deposit = view.get().depositRD
+      expect(RD.isFailure(deposit) && deposit.error).toMatchObject({
+        kind: 'quote',
+        message: expect.stringMatching(/timed out/)
+      })
+      expect(mocks.registerMemoless).not.toHaveBeenCalled()
+    })
+
+    it('does not register once the screen has closed', async () => {
+      mocks.quoteSwap.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(quote()), 5_000)))
+      view = await renderMemoless()
+      act(() => {
+        void view?.get().requestDeposit(request)
+      })
+      view.unmount()
+      view = undefined
+      await act(async () => vi.advanceTimersByTimeAsync(10_000))
+      expect(mocks.registerMemoless).not.toHaveBeenCalled()
+    })
+
     it('rejects a memo for another destination before registering it', async () => {
       mocks.quoteSwap.mockImplementation(async () => quote({ memo: MEMO.replace(DESTINATION, 'thor1other') }))
       view = await renderMemoless()

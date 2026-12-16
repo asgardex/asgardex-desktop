@@ -81,7 +81,9 @@ const params = {
   stored,
   check,
   lastHeight: 28787700,
-  referenceLength: 5
+  referenceLength: 5,
+  amountPrecision: 3,
+  sourceDecimals: 8
 }
 
 describe('helpers/memolessHelper', () => {
@@ -154,12 +156,26 @@ describe('helpers/memolessHelper', () => {
     it('is swapped for an OUT outbound', () => {
       expect(getMemolessSwapOutcome({ out_txs: [outTx('OUT:ABC')] })).toBe('swapped')
     })
-    it('is refunded for a refund outbound, planned or sent, also next to an OUT', () => {
+    it('is refunded for a sent refund outbound, also next to an OUT', () => {
       expect(getMemolessSwapOutcome({ out_txs: [outTx('REFUND:ABC')] })).toBe('refunded')
       expect(getMemolessSwapOutcome({ out_txs: [outTx('OUT:ABC'), outTx('refund:ABC')] })).toBe('refunded')
+    })
+    it('stays pending while a planned outbound (refund or not) is not sent yet', () => {
+      const planned = (refund: boolean) => ({
+        chain: 'BTC',
+        to_address: 'bc1q',
+        coin: { asset: 'BTC.BTC', amount: '1' },
+        refund
+      })
+      expect(getMemolessSwapOutcome({ planned_out_txs: [planned(true)] })).toBe('pending')
+      // A streaming swap: the OUT is sent, the planned refund of the rest is not yet
+      expect(
+        getMemolessSwapOutcome({ planned_out_txs: [planned(false), planned(true)], out_txs: [outTx('OUT:ABC')] })
+      ).toBe('pending')
       expect(
         getMemolessSwapOutcome({
-          planned_out_txs: [{ chain: 'BTC', to_address: 'bc1q', coin: { asset: 'BTC.BTC', amount: '1' }, refund: true }]
+          planned_out_txs: [planned(false), planned(true)],
+          out_txs: [outTx('OUT:ABC'), outTx('REFUND:ABC')]
         })
       ).toBe('refunded')
     })
@@ -405,6 +421,8 @@ describe('helpers/memolessHelper', () => {
         ...params,
         asset: 'XRP.XRP',
         requestedAmount: '12.1',
+        amountPrecision: 1,
+        sourceDecimals: 6,
         registration: {
           ...registration,
           asset: 'XRP.XRP',
@@ -426,6 +444,24 @@ describe('helpers/memolessHelper', () => {
           registration: { ...xrp.registration, suggested_in_asset_amount: '12.023906' }
         })
       ).toEqual(E.left('amount_below_requested'))
+    })
+    it('rejects an amount that raises the requested digits, not only adds the reference', () => {
+      // Same reference (23906) as the valid 0.02023906, but 0.01 BTC more than requested
+      expect(
+        verifyMemolessRegistration({
+          ...params,
+          registration: { ...registration, suggested_in_asset_amount: '0.03023906' }
+        })
+      ).toEqual(E.left('amount_above_requested'))
+    })
+    it('rejects an amount the source wallet cannot send exactly', () => {
+      // Truncates to the same 1e8 units as 0.02023906, but BTC has 8 decimals
+      expect(
+        verifyMemolessRegistration({
+          ...params,
+          registration: { ...registration, suggested_in_asset_amount: '0.020239061' }
+        })
+      ).toEqual(E.left('invalid_amount'))
     })
     it('rejects a registration whose reference length differs from mimir', () => {
       expect(verifyMemolessRegistration({ ...params, referenceLength: 6 })).toEqual(E.left('reference_mismatch'))

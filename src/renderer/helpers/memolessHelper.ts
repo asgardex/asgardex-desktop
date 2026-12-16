@@ -180,6 +180,7 @@ export type MemolessVerifyError =
   | 'no_price_limit'
   | 'invalid_amount'
   | 'amount_below_requested'
+  | 'amount_above_requested'
   | 'amount_below_minimum'
   | 'used'
   | 'expired'
@@ -217,6 +218,10 @@ export type MemolessVerifyParams = {
   lastHeight: number
   /** Reference length from mimir (see `getMemolessReferenceLength`) */
   referenceLength: number
+  /** Decimals of the requested amount; the reference sits below them */
+  amountPrecision: number
+  /** Decimals the source wallet can send (the app's own asset decimals, not the registrar's) */
+  sourceDecimals: number
 }
 
 /** Exact digit-string comparison; leading zeros are ignored (`'06000'` equals `'6000'`). */
@@ -238,7 +243,9 @@ export const verifyMemolessRegistration = ({
   stored,
   check,
   lastHeight,
-  referenceLength
+  referenceLength,
+  amountPrecision,
+  sourceDecimals
 }: MemolessVerifyParams): E.Either<MemolessVerifyError, MemolessDeposit> => {
   const upperAsset = asset.toUpperCase()
   if (registration.asset.toUpperCase() !== upperAsset || stored.asset.toUpperCase() !== upperAsset) {
@@ -259,7 +266,13 @@ export const verifyMemolessRegistration = ({
   const requestedThorBase = assetAmountToThorBase(requestedAmount)
   const minimumThorBase = assetAmountToThorBase(registration.minimum_amount_to_send)
   if (!amountThorBase || !requestedThorBase || !minimumThorBase) return E.left('invalid_amount')
-  if (new BigNumber(amountThorBase).lt(requestedThorBase)) return E.left('amount_below_requested')
+  // The amount is shown and copied as is: a wallet must be able to send it exactly
+  const suggested = new BigNumber(amount)
+  if ((suggested.decimalPlaces() ?? Infinity) > sourceDecimals) return E.left('invalid_amount')
+  // Only the reference may be added, below the requested amount's digits: `0.02023906` for `0.020`, not `0.03023906`
+  const suggestedRequestPart = suggested.decimalPlaces(amountPrecision, BigNumber.ROUND_DOWN)
+  if (suggestedRequestPart.lt(requestedAmount)) return E.left('amount_below_requested')
+  if (suggestedRequestPart.gt(requestedAmount)) return E.left('amount_above_requested')
   if (new BigNumber(amountThorBase).lt(minimumThorBase)) return E.left('amount_below_minimum')
 
   // Fails closed: a malformed count must not read as "unused".
@@ -297,16 +310,16 @@ export const isShownDeposit = (status: Pick<TxStatusResponse, 'tx'>, asset: stri
     (coin) => coin.asset.toUpperCase() === asset.toUpperCase() && sameDigits(coin.amount, amountThorBase)
   )
 
-/** `pending` until THORNode lists an outbound; `refunded` if any part of it is a refund. */
+/**
+ * `pending` until THORNode has sent every planned outbound (a planned refund is not a refund yet);
+ * then `refunded` if any sent outbound is a refund.
+ */
 export type MemolessSwapOutcome = 'pending' | 'swapped' | 'refunded'
 
 export const getMemolessSwapOutcome = (
   status: Pick<TxStatusResponse, 'out_txs' | 'planned_out_txs'>
 ): MemolessSwapOutcome => {
   const outTxs = status.out_txs ?? []
-  const refunded =
-    (status.planned_out_txs ?? []).some((tx) => tx.refund) ||
-    outTxs.some((tx) => (tx.memo ?? '').toUpperCase().startsWith('REFUND:'))
-  if (refunded) return 'refunded'
-  return outTxs.length > 0 ? 'swapped' : 'pending'
+  if (outTxs.length === 0 || outTxs.length < (status.planned_out_txs ?? []).length) return 'pending'
+  return outTxs.some((tx) => (tx.memo ?? '').toUpperCase().startsWith('REFUND:')) ? 'refunded' : 'swapped'
 }
