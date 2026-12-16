@@ -22,7 +22,7 @@ import { isTCYAsset } from '../../shared/utils/chainIds'
 import type { ExtendedQuoteSwap } from '../components/swap/Swap.types'
 import { capNativeRuneDeposit } from '../components/swap/Swap.utils'
 import { useWalletContext } from '../contexts/WalletContext'
-import { isMaxSweepAsset, isRujiAsset, isRuneNativeAsset } from '../helpers/assetHelper'
+import { isMaxSweepAsset, isMaxSweepSwap, isRujiAsset, isRuneNativeAsset } from '../helpers/assetHelper'
 import {
   buildChainflipBroadcastParams,
   openChainflipChannelForSubmit,
@@ -298,9 +298,8 @@ export const useSwapExecution = ({
           walletAccount: finalWalletAccount,
           walletIndex: finalWalletIndex,
           hdMode: finalHDMode,
-          // OneClick swaps exactly the quoted amount and keeps any surplus, so never sweep the wallet:
-          // send the quoted amount and let the rest come back as change.
-          sendMax: isSourceMaxSweep && quoteSwap.protocol !== 'OneClick' ? isSendMax : undefined
+          // OneClick never sweeps the wallet, see isMaxSweepSwap
+          sendMax: isMaxSweepSwap(sourceAsset, quoteSwap.protocol) ? isSendMax : undefined
         })
       })
     )

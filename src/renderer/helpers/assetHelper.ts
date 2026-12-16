@@ -594,6 +594,15 @@ export const isMaxSweepAsset = (asset: AnyAsset): boolean => isUtxoAssetChain(as
 export const sendMaxFromPercent = (asset: AnyAsset, percents: number): boolean | undefined =>
   isMaxSweepAsset(asset) ? percents === 100 : undefined
 
+/**
+ * Whether a Max swap of `asset` through `protocol` sweeps the wallet (`transferMax`).
+ * OneClick swaps exactly the quoted amount (EXACT_INPUT) and keeps any surplus, so it never sweeps:
+ * it sends the quoted amount and the rest comes back as change. Chainflip and THOR / MAYA sweep.
+ * Shared by the send (`useSwapExecution`) and the fee estimate (`Swap.tsx`) so the two cannot drift.
+ */
+export const isMaxSweepSwap = (asset: AnyAsset, protocol: string | undefined): boolean =>
+  isMaxSweepAsset(asset) && protocol !== 'OneClick'
+
 // Assuming you have an appropriate `isTokenAsset` predicate function
 export const isTokenAsset = (asset: AnyAsset): asset is TokenAsset => asset.type === AssetType.TOKEN
 
