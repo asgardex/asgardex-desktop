@@ -5,6 +5,12 @@ on:
     branches:
       - '**' # Trigger on all branches
 
+# A new push to a branch cancels that branch's older run. develop keeps every run,
+# so each merge commit has a full result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
+
 permissions:
   contents: read # As assets are not uploaded
 
@@ -15,6 +21,7 @@ jobs:
   test:
     name: Unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
@@ -37,6 +44,7 @@ jobs:
   trunk-check:
     name: Trunk Check
     runs-on: ubuntu-22.04
+    timeout-minutes: 25
     env:
       # Electron 45's V8 headers put [[deprecated]] before __attribute__ in class heads, which
       # GCC < 13 (ubuntu-22.04 ships 11) rejects. Undefining the deprecation macro lets the
@@ -72,6 +80,7 @@ jobs:
   build:
     name: Production build
     runs-on: ubuntu-22.04
+    timeout-minutes: 20
     env:
       # Electron 45's V8 headers put [[deprecated]] before __attribute__ in class heads, which
       # GCC < 13 (ubuntu-22.04 ships 11) rejects. Undefining the deprecation macro lets the
