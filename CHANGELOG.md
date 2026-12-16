@@ -6,7 +6,7 @@
   in-repo human changelog — keep it updated when cutting releases.
 -->
 
-# 1.48.0 (unreleased)
+# 1.48.0 (2026-12-16)
 
 PRs merged to `develop` since tag `v1.47.2`.
 
