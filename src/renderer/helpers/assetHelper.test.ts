@@ -45,7 +45,8 @@ import {
   assetInList,
   isBscAsset,
   isEVMTokenAsset,
-  getEVMAssetAddress
+  getEVMAssetAddress,
+  isMaxSweepSwap
 } from './assetHelper'
 import { eqAsset, eqAssetAmount, eqBaseAmount, eqOAsset } from './fp/eq'
 
@@ -426,6 +427,25 @@ describe('helpers/assetHelper', () => {
     it('empty string', () => {
       const result = getAssetFromNullableString('')
       expect(result).toBeNone()
+    })
+  })
+
+  describe('isMaxSweepSwap', () => {
+    it('sweeps a UTXO Max through THORChain, MAYAChain and Chainflip', () => {
+      expect(isMaxSweepSwap(AssetBTC, 'Thorchain')).toBe(true)
+      expect(isMaxSweepSwap(AssetLTC, 'Mayachain')).toBe(true)
+      expect(isMaxSweepSwap(AssetBCH, 'Chainflip')).toBe(true)
+    })
+    it('sweeps while the quote protocol is still unknown', () => {
+      expect(isMaxSweepSwap(AssetBTC, undefined)).toBe(true)
+    })
+    it('never sweeps through OneClick', () => {
+      expect(isMaxSweepSwap(AssetBTC, 'OneClick')).toBe(false)
+      expect(isMaxSweepSwap(AssetLTC, 'OneClick')).toBe(false)
+      expect(isMaxSweepSwap(AssetBCH, 'OneClick')).toBe(false)
+    })
+    it('never sweeps a chain without transferMax', () => {
+      expect(isMaxSweepSwap(AssetETH, 'Thorchain')).toBe(false)
     })
   })
 })

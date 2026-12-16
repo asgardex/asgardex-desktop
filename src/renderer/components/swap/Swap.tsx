@@ -59,7 +59,8 @@ import {
   isEVMTokenAsset,
   getEVMTokenAddressForChain,
   convertBaseAmountDecimal,
-  isMaxSweepAsset
+  isMaxSweepAsset,
+  isMaxSweepSwap
 } from '../../helpers/assetHelper'
 import { resolveChainflipChannelId } from '../../helpers/chainflipSwapHelper'
 import { addChainflipSwapToTrackerFromQuote } from '../../helpers/chainflipTransactionTracker'
@@ -1211,11 +1212,12 @@ export const Swap = ({
       sender: sourceWalletAddress || undefined,
       inboundProtocol: feeProtocol === 'Thorchain' ? THORChain : feeProtocol === 'Mayachain' ? MAYAChain : undefined,
       plainTransfer: feeProtocol === 'Chainflip' || feeProtocol === 'OneClick' ? true : undefined,
-      // Same condition `useSwapExecution` uses to send via `transferMax`
-      sendMax: isSourceMaxSweep && isSendMax ? true : undefined,
+      // Same condition `useSwapExecution` uses to send via `transferMax`. A OneClick Max is a normal
+      // transfer with change, so its fee keeps the change output and 100% stays below the with-change max.
+      sendMax: isSendMax && isMaxSweepSwap(sourceAsset, feeProtocol) ? true : undefined,
       ledgerLegacy: ledgerLegacyFee || undefined
     }),
-    [feeProtocol, isSendMax, isSourceMaxSweep, ledgerLegacyFee, sourceAsset, sourceWalletAddress, swapMemo, targetAsset]
+    [feeProtocol, isSendMax, ledgerLegacyFee, sourceAsset, sourceWalletAddress, swapMemo, targetAsset]
   )
 
   const reloadFeesHandler = useCallback(() => {
