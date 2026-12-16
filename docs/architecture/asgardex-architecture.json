@@ -961,7 +961,7 @@
         {
           "order": 1,
           "nodeId": "electron-main",
-          "action": "Start Electron, create BrowserWindow, register IPC handlers"
+          "action": "Start Electron, take the single-instance lock (a second launch focuses the running window and quits), create BrowserWindow, register IPC handlers"
         },
         { "order": 2, "nodeId": "preload", "action": "Expose window.api* via contextBridge" },
         { "order": 3, "nodeId": "renderer", "action": "Load React app bundle" },
