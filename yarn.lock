@@ -7455,6 +7455,29 @@ __metadata:
   languageName: node
   linkType: hard
 
+"bitcoinjs-lib@npm:5.2.3":
+  version: 5.2.3
+  resolution: "bitcoinjs-lib@npm:5.2.3"
+  dependencies:
+    bech32: "npm:^1.1.2"
+    bip174: "npm:^2.0.1"
+    bip32: "npm:^2.0.4"
+    bip66: "npm:^1.1.0"
+    bitcoin-ops: "npm:^1.4.0"
+    bs58check: "npm:^2.0.0"
+    create-hash: "npm:^1.1.0"
+    create-hmac: "npm:^1.1.3"
+    merkle-lib: "npm:^2.0.10"
+    pushdata-bitcoin: "npm:^1.0.1"
+    randombytes: "npm:^2.0.1"
+    tiny-secp256k1: "npm:^1.1.1"
+    typeforce: "npm:^1.11.3"
+    varuint-bitcoin: "npm:^1.0.4"
+    wif: "npm:^2.0.1"
+  checksum: 10/00c4a2a8ed93448fed0246a919ccd54657ae7ce75a32ee62a61232ed06e206cfb98fb2162263d45606eeede839e595a1e7647172b538300cdc6afbbc3a203613
+  languageName: node
+  linkType: hard
+
 "bitcoinjs-lib@npm:6.1.8":
   version: 6.1.8
   resolution: "bitcoinjs-lib@npm:6.1.8"
@@ -7481,29 +7504,6 @@ __metadata:
     valibot: "npm:^1.2.0"
     varuint-bitcoin: "npm:^2.0.0"
   checksum: 10/3656f9c64f38adc946cd6e099faf3e479910c6f1baf1f8188329c73d1b202b260e63e505f201eb0522ef3830f11854804c811f9d89bae50c6fa75d7a7a20f530
-  languageName: node
-  linkType: hard
-
-"bitcoinjs-lib@npm:^5.2.0":
-  version: 5.2.0
-  resolution: "bitcoinjs-lib@npm:5.2.0"
-  dependencies:
-    bech32: "npm:^1.1.2"
-    bip174: "npm:^2.0.1"
-    bip32: "npm:^2.0.4"
-    bip66: "npm:^1.1.0"
-    bitcoin-ops: "npm:^1.4.0"
-    bs58check: "npm:^2.0.0"
-    create-hash: "npm:^1.1.0"
-    create-hmac: "npm:^1.1.3"
-    merkle-lib: "npm:^2.0.10"
-    pushdata-bitcoin: "npm:^1.0.1"
-    randombytes: "npm:^2.0.1"
-    tiny-secp256k1: "npm:^1.1.1"
-    typeforce: "npm:^1.11.3"
-    varuint-bitcoin: "npm:^1.0.4"
-    wif: "npm:^2.0.1"
-  checksum: 10/2a63065734c156540a5b97da1e06c42c63315b0ce5177d4c4577501c023d74bc84e9b75ee632725766ec19808460be5b342e1c6c866a94b02558d4753a712178
   languageName: node
   linkType: hard
 
@@ -15126,9 +15126,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tiny-secp256k1@npm:1.1.6, tiny-secp256k1@npm:^1.1.1, tiny-secp256k1@npm:^1.1.3":
-  version: 1.1.6
-  resolution: "tiny-secp256k1@npm:1.1.6"
+"tiny-secp256k1@npm:1.1.7, tiny-secp256k1@npm:^1.1.1, tiny-secp256k1@npm:^1.1.3":
+  version: 1.1.7
+  resolution: "tiny-secp256k1@npm:1.1.7"
   dependencies:
     bindings: "npm:^1.3.0"
     bn.js: "npm:^4.11.8"
@@ -15136,7 +15136,7 @@ __metadata:
     elliptic: "npm:^6.4.0"
     nan: "npm:^2.13.2"
     node-gyp: "npm:latest"
-  checksum: 10/e25b45ba3e95a332d21556617f2049f7ef065c737dd979e197856f35ef0bd9ee5608872f0068e5cddf0b50919b43b8eaca86bdea560f623e63ec5c560934ca9b
+  checksum: 10/588393c36df18b2819787fc91616e1fcb930509307eecc460ad45c7011f99f900eea28493a36eb203c3933ae76f737e6a1b978fa0b8a391fcc5dd7b64d57c572
   languageName: node
   linkType: hard
 
