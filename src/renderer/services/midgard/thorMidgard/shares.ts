@@ -1,6 +1,7 @@
 import * as RD from '@devexperts/remote-data-ts'
 import { DefaultApi, MemberPool } from '@xchainjs/xchain-midgard'
 import { Address, Asset, assetFromString, baseAmount, bnOrZero } from '@xchainjs/xchain-util'
+import BigNumber from 'bignumber.js'
 import { array as A, function as FP, option as O } from 'fp-ts'
 import * as Rx from 'rxjs'
 import * as RxOp from 'rxjs/operators'
@@ -84,7 +85,8 @@ const createSharesService = (midgardUrl$: MidgardUrlLD, getMidgardDefaultApi: (b
                 assetAddress: optionFromNullableString(assetAddress),
                 runeAddress: optionFromNullableString(runeAddress),
                 asset,
-                units: bnOrZero(liquidityUnits),
+                // never show a negative position: display negative member units as 0
+                units: BigNumber.max(bnOrZero(liquidityUnits), 0),
                 // BaseAmount of added asset - Note: Thorchain treats all assets as 1e8 decimal based
                 assetAddedAmount: baseAmount(bnOrZero(assetAdded), THORCHAIN_DECIMAL)
               }))
