@@ -1532,7 +1532,11 @@
             description: 'Electron boots, loads renderer, restores last opened wallet mode from storage.',
             category: 'lifecycle',
             steps: [
-              { order: 1, nodeId: 'electron-main', action: 'Start Electron, BrowserWindow, register IPC' },
+              {
+                order: 1,
+                nodeId: 'electron-main',
+                action: 'Start Electron, single-instance lock, BrowserWindow, register IPC'
+              },
               { order: 2, nodeId: 'preload', action: 'Expose window.api* via contextBridge' },
               { order: 3, nodeId: 'renderer', action: 'Load React app bundle' },
               { order: 4, nodeId: 'app-tsx', action: 'Mount provider tree and AppView' },
