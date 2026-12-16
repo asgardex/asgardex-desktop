@@ -1,3 +1,4 @@
+import type { IpcMain } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_STORAGES } from '../../shared/const'
@@ -17,12 +18,11 @@ vi.mock('fs-extra', () => fsMock)
 vi.mock('../utils/file', () => ({
   buildJsonFilePath: (dir: string, name: string, version: string) => `${dir}/${name}-v${version}.json`
 }))
-vi.mock('electron', () => ({
-  app: undefined,
-  ipcMain: {
-    handle: (channel: string, handler: () => Promise<unknown>) => handlers.set(channel, handler)
-  }
-}))
+vi.mock('electron', () => ({ app: undefined }))
+
+const fakeIpcMain = {
+  handle: (channel: string, handler: () => Promise<unknown>) => handlers.set(channel, handler)
+} as unknown as Pick<IpcMain, 'handle'>
 
 import { getFileContent, getFileStoreService } from './fileStore'
 
@@ -40,7 +40,7 @@ describe('main/api/fileStore read failures', () => {
     fsMock.pathExists.mockResolvedValue(true)
     fsMock.readJSON.mockRejectedValue(new SyntaxError('Unexpected end of JSON input'))
 
-    getFileStoreService('assetFavourites', favouritesDefault).registerIpcHandlersMain()
+    getFileStoreService('assetFavourites', favouritesDefault).registerIpcHandlersMain(fakeIpcMain)
     const getFile = handlers.get(getStoreFilesIPCMessages('assetFavourites').GET_FILE)
 
     await expect(getFile?.()).rejects.toThrow('Unexpected end of JSON input')
@@ -51,7 +51,7 @@ describe('main/api/fileStore read failures', () => {
     fsMock.pathExists.mockResolvedValue(true)
     fsMock.readJSON.mockRejectedValue(new Error('EACCES'))
 
-    getFileStoreService('assetFavourites', favouritesDefault).registerIpcHandlersMain()
+    getFileStoreService('assetFavourites', favouritesDefault).registerIpcHandlersMain(fakeIpcMain)
     const saveFile = handlers.get(getStoreFilesIPCMessages('assetFavourites').SAVE_FILE) as unknown as (
       event: unknown,
       data: unknown

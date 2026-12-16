@@ -35,6 +35,7 @@ import { HeaderLock } from './lock/'
 import { HeaderLockMobile } from './lock/HeaderLockMobile'
 import { HeaderNetStatus } from './netstatus'
 import { HeaderPriceSelector } from './price'
+import { HeaderPrivate } from './private'
 import { HeaderSettings } from './settings'
 import { HeaderStats } from './stats/HeaderStats'
 import { HeaderTheme } from './theme'
@@ -63,6 +64,9 @@ export type Props = {
   /** Standalone Ledger mode. The header shows Ledger instead of the last keystore. */
   ledgerMode: boolean
   selectWallet: (wallet: Wallet) => Promise<void>
+  /** "Send from any wallet" (memoless THORChain swap) selected */
+  anyWalletMode: boolean
+  setAnyWalletMode: (value: boolean) => void
   setSelectedPricePool: (asset: PricePoolAsset) => void
   pricePools: O.Option<PricePools>
   runePrice: PriceRD
@@ -93,6 +97,7 @@ export type Props = {
 export const HeaderComponent = (props: Props): JSX.Element => {
   const {
     keystore,
+    network,
     pricePools: oPricePools,
     runePrice: runePriceRD,
     tcyPrice: tcyPriceRD,
@@ -118,6 +123,8 @@ export const HeaderComponent = (props: Props): JSX.Element => {
     activeWallet,
     ledgerMode,
     selectWallet,
+    anyWalletMode,
+    setAnyWalletMode,
     setSelectedPricePool,
     midgardUrl: midgardUrlRD,
     midgardMayaUrl: midgardMayaUrlRD,
@@ -313,6 +320,7 @@ export const HeaderComponent = (props: Props): JSX.Element => {
             {renderHeaderNetStatus}
             <HeaderTheme isDesktopView={isDesktopView} />
             {renderHeaderCurrency}
+            <HeaderPrivate isDesktopView={isDesktopView} />
             <HeaderLock
               keystoreState={keystore}
               lockHandler={clickLockHandler}
@@ -321,6 +329,9 @@ export const HeaderComponent = (props: Props): JSX.Element => {
               activeWallet={activeWallet}
               ledgerMode={ledgerMode}
               selectWallet={selectWallet}
+              anyWalletMode={anyWalletMode}
+              anyWalletAvailable={network === Network.Mainnet}
+              setAnyWalletMode={setAnyWalletMode}
             />
             {renderHeaderSettings}
           </div>
@@ -345,6 +356,9 @@ export const HeaderComponent = (props: Props): JSX.Element => {
           </div>
           <div className="flex h-[60px] cursor-pointer items-center border-b border-solid border-bg2 transition-colors hover:bg-turquoise/10 dark:border-bg2d">
             <HeaderTheme isDesktopView={isDesktopView} />
+          </div>
+          <div className="flex h-[60px] cursor-pointer items-center border-b border-solid border-bg2 transition-colors hover:bg-turquoise/10 dark:border-bg2d">
+            <HeaderPrivate isDesktopView={isDesktopView} />
           </div>
           <div className="flex h-[60px] cursor-pointer items-center border-b border-solid border-bg2 transition-colors hover:bg-turquoise/10 dark:border-bg2d">
             <HeaderLockMobile

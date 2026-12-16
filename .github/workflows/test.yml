@@ -37,6 +37,11 @@ jobs:
   trunk-check:
     name: Trunk Check
     runs-on: ubuntu-22.04
+    env:
+      # Electron 45's V8 headers put [[deprecated]] before __attribute__ in class heads, which
+      # GCC < 13 (ubuntu-22.04 ships 11) rejects. Undefining the deprecation macro lets the
+      # NAN/V8 addons (tiny-secp256k1, cbor-extract) build while keeping the 22.04 glibc baseline.
+      CXXFLAGS: -UV8_DEPRECATION_WARNINGS
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
@@ -67,6 +72,11 @@ jobs:
   build:
     name: Production build
     runs-on: ubuntu-22.04
+    env:
+      # Electron 45's V8 headers put [[deprecated]] before __attribute__ in class heads, which
+      # GCC < 13 (ubuntu-22.04 ships 11) rejects. Undefining the deprecation macro lets the
+      # NAN/V8 addons (tiny-secp256k1, cbor-extract) build while keeping the 22.04 glibc baseline.
+      CXXFLAGS: -UV8_DEPRECATION_WARNINGS
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6

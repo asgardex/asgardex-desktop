@@ -83,21 +83,30 @@ export const VultisigSettingsView = ({ vultisigState }: Props): JSX.Element => {
     reject: (err: Error) => void
     vaultId: string
   } | null>(null)
-  const [exportModal, setExportModal] = useState<{ visible: boolean; vaultName: string }>({
+  const [exportModal, setExportModal] = useState<{
+    visible: boolean
+    vaultName: string
+    passwordRequired: boolean
+  }>({
     visible: false,
-    vaultName: ''
+    vaultName: '',
+    passwordRequired: true
   })
 
   const exportVault = useCallback(
     (vaultId: string): Promise<void> => {
-      const vault = vultisigState.availableVaults.find((v) => v.id === vaultId)
+      const vault =
+        vultisigState.availableVaults.find((v) => v.id === vaultId) ??
+        (vultisigState.activeVault?.id === vaultId ? vultisigState.activeVault : undefined)
       const vaultName = vault?.name ?? 'Vault'
+      // Fast vaults are created with a password. Encrypted secure vaults have one too.
+      const passwordRequired = !vault || vault.type === 'fast' || vault.isEncrypted
       return new Promise<void>((resolve, reject) => {
         exportPromiseRef.current = { resolve, reject, vaultId }
-        setExportModal({ visible: true, vaultName })
+        setExportModal({ visible: true, vaultName, passwordRequired })
       })
     },
-    [vultisigState.availableVaults]
+    [vultisigState.availableVaults, vultisigState.activeVault]
   )
 
   const handleExportSubmit = useCallback(
@@ -108,7 +117,7 @@ export const VultisigSettingsView = ({ vultisigState }: Props): JSX.Element => {
       // On success, close modal + resolve the outer promise (the WalletSettings
       // exportHandler awaiting it).
       await vaultManager.exportVault(ctx.vaultId, password)
-      setExportModal({ visible: false, vaultName: '' })
+      setExportModal({ visible: false, vaultName: '', passwordRequired: true })
       exportPromiseRef.current = null
       ctx.resolve()
     },
@@ -117,7 +126,7 @@ export const VultisigSettingsView = ({ vultisigState }: Props): JSX.Element => {
 
   const handleExportCancel = useCallback(() => {
     const ctx = exportPromiseRef.current
-    setExportModal({ visible: false, vaultName: '' })
+    setExportModal({ visible: false, vaultName: '', passwordRequired: true })
     exportPromiseRef.current = null
     // Cancel = no-op success (matches keystore export cancel UX — no error shown)
     if (ctx) ctx.resolve()
@@ -145,6 +154,7 @@ export const VultisigSettingsView = ({ vultisigState }: Props): JSX.Element => {
       <VaultPasswordModal
         visible={exportModal.visible}
         mode="export"
+        passwordRequired={exportModal.passwordRequired}
         subject={exportModal.vaultName}
         onSubmit={handleExportSubmit}
         onClose={handleExportCancel}

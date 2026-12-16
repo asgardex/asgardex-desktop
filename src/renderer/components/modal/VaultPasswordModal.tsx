@@ -20,19 +20,28 @@ type Props = {
   // vault name on export).
   subject: string
   // Import: password is required to decrypt the .vult.
-  // Export: password is optional — empty string means "export unencrypted".
+  // Export: password is optional — empty string means "export unencrypted",
+  // unless passwordRequired is set (fast vaults, and any encrypted vault).
   mode?: VaultPasswordMode
+  passwordRequired?: boolean
   onSubmit: (password: string) => Promise<void>
   onClose: () => void
 }
 
-export const VaultPasswordModal = ({ visible, subject, mode = 'import', onSubmit, onClose }: Props) => {
+export const VaultPasswordModal = ({
+  visible,
+  subject,
+  mode = 'import',
+  passwordRequired: passwordRequiredProp,
+  onSubmit,
+  onClose
+}: Props) => {
   const intl = useIntl()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const isExport = mode === 'export'
-  const passwordRequired = !isExport
+  const passwordRequired = passwordRequiredProp ?? !isExport
 
   const {
     register,
@@ -71,9 +80,12 @@ export const VaultPasswordModal = ({ visible, subject, mode = 'import', onSubmit
   )
 
   const titleId = isExport ? 'wallet.vultisig.export.password.title' : 'wallet.vultisig.import.password.title'
-  const descriptionId = isExport
-    ? 'wallet.vultisig.export.password.description'
-    : 'wallet.vultisig.import.password.description'
+  const descriptionId =
+    isExport && passwordRequired
+      ? 'wallet.vultisig.export.password.description.required'
+      : isExport
+        ? 'wallet.vultisig.export.password.description'
+        : 'wallet.vultisig.import.password.description'
   const submitLabelId = isExport ? 'wallet.action.export' : 'wallet.action.import'
   const passwordPlaceholder = passwordRequired
     ? intl.formatMessage({ id: 'common.password' }).toUpperCase()
@@ -101,7 +113,7 @@ export const VaultPasswordModal = ({ visible, subject, mode = 'import', onSubmit
           <form className="w-full" onSubmit={handleSubmit(submitForm)}>
             <InputPassword
               id="vault-password"
-              className="mx-auto mb-4 flex h-[38px] w-full items-center justify-between rounded-lg border border-solid !border-gray0 dark:!border-gray0d"
+              className="mb-4 w-full"
               inputClassName="!ring-0 w-full"
               {...register('password', { required: passwordRequired })}
               placeholder={passwordPlaceholder}

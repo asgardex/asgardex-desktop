@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.create': 'Créer',
   'wallet.action.deposit': 'Déposer',
   'wallet.action.saveBalancesJson': 'Sauvegarder les soldes JSON',
+  'wallet.assets.disableChain': 'Désactiver {chain}',
+  'wallet.assets.enableChain': 'Activer {chain}',
+  'wallet.assets.editChain': 'Modifier {chain}',
   'wallet.balance.total.poolAssets': 'Solde total des actifs du portefeuille',
   'wallet.balance.total.portfolio': 'Solde Total du Portefeuille',
   'wallet.balance.total.poolAssets.info':
@@ -56,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Solde total des actifs de commerce',
   'wallet.balance.total.tradeAssets.info':
     'Solde total des actifs de commerce en utilisant les données des pools de Thorchain. Les pools sont la source de vérité pour déterminer les prix sur THORChain',
+  'wallet.balance.tradeAssets.empty': 'Aucun solde',
   'wallet.shares.total': 'Valeur totale',
   'wallet.connect.instruction': 'Veuillez connecter votre portefeuille',
   'wallet.lock.label': 'Verrouiller le portefeuille',
@@ -158,7 +162,10 @@ const wallet: WalletMessages = {
   'wallet.vultisig.import.password.title': 'Mot de passe du Vault Requis',
   'wallet.vultisig.import.password.description': 'Ce vault est chiffré. Veuillez entrer le mot de passe.',
   'wallet.vultisig.export.password.title': 'Export Vault',
-  'wallet.vultisig.export.password.description': 'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description':
+    'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description.required':
+    'Saisissez le mot de passe du coffre. Le fichier de sauvegarde est chiffré avec celui-ci.',
   'wallet.vultisig.import.success': 'Vault importé avec succès',
   'wallet.vultisig.import.error': "Échec de l'importation du vault",
   'wallet.vultisig.import.error.invalidPassword': 'Mot de passe invalide',
@@ -189,7 +196,7 @@ const wallet: WalletMessages = {
   'wallet.vultisig.create.creating': 'Création du vault...',
   'wallet.vultisig.create.verify.checkEmail': 'Vérifiez votre e-mail pour le code de vérification',
   'wallet.vultisig.create.verify.code': 'Code de vérification',
-  'wallet.vultisig.create.verify.code.placeholder': "Entrez le code reçu par e-mail",
+  'wallet.vultisig.create.verify.code.placeholder': 'Entrez le code reçu par e-mail',
   'wallet.vultisig.create.verify.submit': 'Vérifier et terminer',
   'wallet.vultisig.create.verify.enterCode': 'Veuillez entrer le code de vérification',
   'wallet.vultisig.create.success': 'Vault créé avec succès !',
@@ -211,7 +218,7 @@ const wallet: WalletMessages = {
   'wallet.vultisig.secureCreate.scanQr': "Scanner avec l'app Vultisig",
   'wallet.vultisig.secureCreate.scanQr.description':
     'Ouvrez Vultisig sur votre téléphone et scannez ce code QR pour rejoindre le vault',
-  'wallet.vultisig.secureCreate.waitingDevice': 'En attente de l\'appareil... ({joined}/{required} appareils)',
+  'wallet.vultisig.secureCreate.waitingDevice': "En attente de l'appareil... ({joined}/{required} appareils)",
   'wallet.vultisig.secureCreate.deviceConnected': 'Appareil connecté !',
   'wallet.vultisig.secureCreate.waitingMore': "En attente d'autres appareils...",
   'wallet.vultisig.secureCreate.allJoined': 'Tous les appareils connectés ! ({joined}/{required})',

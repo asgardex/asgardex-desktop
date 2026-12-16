@@ -5,6 +5,8 @@ import clsx from 'clsx'
 import { useIntl } from 'react-intl'
 import { useNavigate } from 'react-router-dom'
 
+import { SDK_TO_ASGARDEX_CHAIN } from '../../../../shared/api/mpcTypes'
+import { ChainIcon } from '../../../components/uielements/assets/chainIcon/ChainIcon'
 import { BackLinkButton } from '../../../components/uielements/button'
 import { Input } from '../../../components/uielements/input/Input'
 import { InputPassword } from '../../../components/uielements/input/InputPassword'
@@ -378,13 +380,14 @@ export const SecureVaultCreateView = () => {
             <h3 className="mb-3 text-sm font-medium text-gray2 dark:text-gray2d">
               {intl.formatMessage({ id: 'wallet.vultisig.create.success.addresses' })}
             </h3>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
               {Object.entries(addresses)
                 .slice(0, 5)
                 .map(([chain, address]) => (
-                  <div key={chain} className="flex flex-col">
-                    <span className="text-xs font-medium text-turquoise">{chain}</span>
-                    <span className="text-xs break-all text-text1 dark:text-text1d">{address}</span>
+                  <div key={chain} title={chain} className="flex items-center gap-2.5">
+                    <ChainIcon chain={SDK_TO_ASGARDEX_CHAIN[chain] ?? chain} size="small" className="shrink-0" />
+                    <span className="sr-only">{chain}</span>
+                    <span className="min-w-0 text-sm break-all text-text1 dark:text-text1d">{address}</span>
                   </div>
                 ))}
               {Object.keys(addresses).length > 5 && (

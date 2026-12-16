@@ -1,5 +1,5 @@
 import * as RD from '@devexperts/remote-data-ts'
-import { ipcMain } from 'electron'
+import type { IpcMain } from 'electron'
 import log from 'electron-log'
 import { autoUpdater } from 'electron-updater'
 import { option as O } from 'fp-ts'
@@ -7,7 +7,7 @@ import { option as O } from 'fp-ts'
 import { AppUpdateRD } from '../../shared/api/types'
 import IPCMessages from '../ipc/messages'
 
-export const registerAppCheckUpdatedHandler = (isDev = false) => {
+export const registerAppCheckUpdatedHandler = (ipcMain: Pick<IpcMain, 'handle'>, isDev = false) => {
   // Disable autoDownload
   autoUpdater.autoDownload = false
   autoUpdater.allowPrerelease = false

@@ -49,6 +49,9 @@ const wallet: WalletMessages = {
   'wallet.action.create': 'Create',
   'wallet.action.deposit': 'Deposit',
   'wallet.action.saveBalancesJson': 'Save JSON Balances',
+  'wallet.assets.disableChain': 'Disable {chain}',
+  'wallet.assets.enableChain': 'Enable {chain}',
+  'wallet.assets.editChain': 'Edit {chain}',
   'wallet.balance.total.poolAssets': 'Total balance of wallet assets',
   'wallet.balance.total.portfolio': 'Total Portfolio Balance',
   'wallet.balance.total.poolAssets.info':
@@ -56,6 +59,7 @@ const wallet: WalletMessages = {
   'wallet.balance.total.tradeAssets': 'Total balance of Trade assets',
   'wallet.balance.total.tradeAssets.info':
     'Total balance of Trade assets using pool data from Thorchain. Pools are source of truth to determine prices at THORChain',
+  'wallet.balance.tradeAssets.empty': 'No balance',
   'wallet.shares.total': 'Total value',
   'wallet.connect.instruction': 'Please connect your wallet',
   'wallet.lock.label': 'Lock wallet',
@@ -158,6 +162,8 @@ const wallet: WalletMessages = {
   'wallet.vultisig.export.password.title': 'Export Vault',
   'wallet.vultisig.export.password.description':
     'Set a password to encrypt the backup file, or leave blank to export unencrypted.',
+  'wallet.vultisig.export.password.description.required':
+    'Enter the vault password. The backup file is encrypted with it.',
   'wallet.vultisig.import.success': 'Vault imported successfully',
   'wallet.vultisig.import.error': 'Failed to import vault',
   'wallet.vultisig.import.error.invalidPassword': 'Invalid password',

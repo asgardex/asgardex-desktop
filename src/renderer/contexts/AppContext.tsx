@@ -12,7 +12,9 @@ import {
   tradeSlipTolerance$,
   changeTradeSlipTolerance,
   toggleCollapsedSetting,
-  collapsedSettings$
+  collapsedSettings$,
+  anyWalletMode$,
+  setAnyWalletMode
 } from '../services/app/service'
 import { ChangeNetworkHandler, ChangeSlipToleranceHandler, ToggleCollapsableSetting } from '../services/app/types'
 
@@ -29,6 +31,8 @@ type AppContextValue = {
   changeTradeSlipTolerance: ChangeSlipToleranceHandler
   collapsedSettings$: typeof collapsedSettings$
   toggleCollapsedSetting: ToggleCollapsableSetting
+  anyWalletMode$: typeof anyWalletMode$
+  setAnyWalletMode: (value: boolean) => void
 }
 const initialContext: AppContextValue = {
   onlineStatus$,
@@ -42,7 +46,9 @@ const initialContext: AppContextValue = {
   tradeSlipTolerance$,
   changeTradeSlipTolerance,
   collapsedSettings$,
-  toggleCollapsedSetting
+  toggleCollapsedSetting,
+  anyWalletMode$,
+  setAnyWalletMode
 }
 
 const AppContext = createContext<AppContextValue | null>(null)

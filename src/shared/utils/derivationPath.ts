@@ -16,8 +16,19 @@ import { Chain } from '@xchainjs/xchain-util'
 import { getDerivationPath as getEvmDerivationPath } from '../evm/ledger'
 import { EvmHDMode } from '../evm/types'
 import { UtxoHDMode } from '../utxo/types'
-import { HDMode, KeystoreChainHDSettings } from '../wallet/types'
-import { THORChain, MAYAChain, GAIAChain, BTCChain, DASHChain, DOGEChain, LTCChain, ZECChain } from './chainIds'
+import { HDMode, KeystoreChainHDSettings, WalletType } from '../wallet/types'
+import {
+  THORChain,
+  MAYAChain,
+  GAIAChain,
+  BTCChain,
+  DASHChain,
+  DOGEChain,
+  LTCChain,
+  ZECChain,
+  NEARChain,
+  SUIChain
+} from './chainIds'
 
 export type ChainDerivationInfo = {
   path: string
@@ -25,14 +36,23 @@ export type ChainDerivationInfo = {
 }
 
 /**
- * Get derivation path information for any supported chain
+ * Get derivation path information for any supported chain.
+ *
+ * Source of truth for the path an address is derived from. Keystore chains with HD
+ * settings get their client `rootDerivationPaths` from it (`getKeystoreDerivation`).
+ * XRP / TRON / GAIA / SUI / SOL / NEAR / ADA keystore clients use library defaults, so
+ * their cases mirror the xchainjs client derivation — pinned in `derivationPath.test.ts`.
+ * SUI / SOL / NEAR / ADA have a single index slot, so `account` is ignored for them.
+ *
+ * `walletType` matters where keystore and Ledger derive differently (SOL).
  */
 export const getChainDerivationPath = (
   chain: Chain,
   account: number,
   index: number,
   network: Network = Network.Mainnet,
-  hdMode?: HDMode
+  hdMode?: HDMode,
+  walletType: WalletType = WalletType.Keystore
 ): ChainDerivationInfo => {
   const coinType = network === Network.Testnet ? "1'" : "0'"
 
@@ -117,20 +137,40 @@ export const getChainDerivationPath = (
       }
 
     // Other chains with standard BIP44 derivation
+    // xchain-cardano: account key m/1852'/1815'/{index}' (hardcoded); payment key …/0/0
     case ADAChain:
       return {
-        path: `m/44'/1815'/${account}'/0/${index}`,
-        description: `Cardano (m/44'/1815'/${account}'/0/${index})`
+        path: `m/1852'/1815'/${index}'/0/0`,
+        description: `Cardano (m/1852'/1815'/${index}'/0/0)`
       }
     case XRPChain:
       return {
         path: `m/44'/144'/${account}'/0/${index}`,
         description: `Ripple (m/44'/144'/${account}'/0/${index})`
       }
+    // Keystore: xchain-solana derives `m/44'/501'/{index}'`.
+    // Ledger: main passes `m/44'/501'/{account}'/0/` and the client appends a hardened index.
     case SOLChain:
+      return walletType === WalletType.Ledger
+        ? {
+            path: `m/44'/501'/${account}'/0/${index}'`,
+            description: `Solana (m/44'/501'/${account}'/0/${index}')`
+          }
+        : {
+            path: `m/44'/501'/${index}'`,
+            description: `Solana (m/44'/501'/${index}')`
+          }
+    // xchain-sui
+    case SUIChain:
       return {
-        path: `m/44'/501'/${account}'/0/${index}`,
-        description: `Solana (m/44'/501'/${account}'/0/${index})`
+        path: `m/44'/784'/${index}'/0'`,
+        description: `Sui (m/44'/784'/${index}'/0')`
+      }
+    // xchain-near
+    case NEARChain:
+      return {
+        path: `m/44'/397'/${index}'`,
+        description: `NEAR (m/44'/397'/${index}')`
       }
     case ZECChain:
       return {
