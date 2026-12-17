@@ -9,18 +9,17 @@ import * as RxOp from 'rxjs/operators'
 import { WalletAddress } from '../../shared/wallet/types'
 import { Filter } from '../components/poolActionsHistory/types'
 import { useMidgardContext } from '../contexts/MidgardContext'
-import { liveData } from '../helpers/rx/liveData'
+import { LiveData, liveData } from '../helpers/rx/liveData'
 import { observableState, triggerStream } from '../helpers/stateHelper'
 import { LoadActionsParams } from '../services/midgard/midgardTypes'
-import { ActionsPage, ActionsPageRD } from '../services/midgard/thorMidgard/types'
+import { ActionsPage } from '../services/midgard/thorMidgard/types'
+import { ApiError } from '../services/wallet/types'
 
-export const useMidgardHistoryActions = (itemsPerPage = 10) => {
-  const {
-    service: {
-      actions: { getActions$ }
-    }
-  } = useMidgardContext()
-
+/** Paged action history of one protocol's Midgard, with page, filter and address controls */
+export const useProtocolHistoryActions = <Page>(
+  getActions$: (params: LoadActionsParams) => LiveData<ApiError, Page>,
+  itemsPerPage = 10
+) => {
   /**
    * Initial request params
    */
@@ -70,12 +69,12 @@ export const useMidgardHistoryActions = (itemsPerPage = 10) => {
   /**
    * Previous history page
    */
-  const prevHistoryPage = useRef<O.Option<ActionsPage>>(O.none)
+  const prevHistoryPage = useRef<O.Option<Page>>(O.none)
 
   /**
    * Current history page
    */
-  const [historyPage]: [ActionsPageRD, unknown] = useObservableState<ActionsPageRD>(
+  const [historyPage]: [RD.RemoteData<ApiError, Page>, unknown] = useObservableState<RD.RemoteData<ApiError, Page>>(
     () =>
       FP.pipe(
         Rx.combineLatest([
@@ -142,4 +141,13 @@ export const useMidgardHistoryActions = (itemsPerPage = 10) => {
     setFilter,
     setAddress
   }
+}
+
+export const useMidgardHistoryActions = (itemsPerPage = 10) => {
+  const {
+    service: {
+      actions: { getActions$ }
+    }
+  } = useMidgardContext()
+  return useProtocolHistoryActions<ActionsPage>(getActions$, itemsPerPage)
 }

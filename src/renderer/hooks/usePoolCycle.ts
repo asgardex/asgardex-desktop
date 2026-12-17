@@ -16,18 +16,28 @@ type PoolCycleLD = LiveData<ApiError, number>
 
 const eqPoolCycle = RD.getEq<ApiError, number>(eqApiError, N.Eq)
 
-export const usePoolCycle = (
-  enabled = true
-): {
+type PoolCycleResult = {
   poolCycle: PoolCycleRD
   reloadPoolCycle: FP.Lazy<void>
-} => {
-  const { mimir$, reloadMimir, thorchainConstantsState$, reloadThorchainConstants } = useThorchainContext()
+}
 
+/** The protocol streams the pool cycle comes from: THORChain's or MAYAChain's context */
+export type PoolCycleSource = {
+  mimir$: LiveData<Error, { POOLCYCLE?: number }>
+  reloadMimir: FP.Lazy<void>
+  constantsState$: LiveData<Error, { int_64_values?: { PoolCycle?: number } }>
+  reloadConstants: FP.Lazy<void>
+}
+
+/** Pool cycle of one protocol: Mimir `POOLCYCLE`, else the `PoolCycle` constant */
+export const useProtocolPoolCycle = (
+  { mimir$, reloadMimir, constantsState$, reloadConstants }: PoolCycleSource,
+  enabled = true
+): PoolCycleResult => {
   const tnConstantsPoolCycle$: PoolCycleLD = useMemo(
     () =>
       FP.pipe(
-        thorchainConstantsState$,
+        constantsState$,
         liveData.map(({ int_64_values }) => Number(int_64_values?.PoolCycle)),
         liveData.chain((poolCycle) =>
           // validation -> value needs to be a number
@@ -38,7 +48,7 @@ export const usePoolCycle = (
         ),
         liveData.mapLeft(() => ({ errorId: ErrorId.GET_TC_CONSTANT, msg: 'Unable to get constant of PoolCycle' }))
       ),
-    [thorchainConstantsState$]
+    [constantsState$]
   )
 
   const mimirPoolCycle$: PoolCycleLD = useMemo(
@@ -54,8 +64,8 @@ export const usePoolCycle = (
 
   const getData = useCallback(() => {
     reloadMimir()
-    reloadThorchainConstants()
-  }, [reloadThorchainConstants, reloadMimir])
+    reloadConstants()
+  }, [reloadConstants, reloadMimir])
 
   const cycle$ = useMemo((): Rx.Observable<PoolCycleRD> => {
     if (!enabled) return Rx.EMPTY
@@ -80,4 +90,12 @@ export const usePoolCycle = (
   }, [enabled, getData])
 
   return { poolCycle: data, reloadPoolCycle: getData }
+}
+
+export const usePoolCycle = (enabled = true): PoolCycleResult => {
+  const { mimir$, reloadMimir, thorchainConstantsState$, reloadThorchainConstants } = useThorchainContext()
+  return useProtocolPoolCycle(
+    { mimir$, reloadMimir, constantsState$: thorchainConstantsState$, reloadConstants: reloadThorchainConstants },
+    enabled
+  )
 }
