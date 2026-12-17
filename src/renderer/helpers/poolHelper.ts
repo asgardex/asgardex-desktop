@@ -8,6 +8,7 @@ import { PoolsWatchList } from '../../shared/api/io'
 import { ONE_RUNE_BASE_AMOUNT } from '../../shared/mock/amount'
 import { AssetRuneNative } from '../../shared/utils/asset'
 import { THORChain } from '../../shared/utils/chainIds'
+import { getDeepestPool } from '../services/midgard/factory/utils'
 import { PoolDetails as PoolDetailsMaya } from '../services/midgard/mayaMidgard/types'
 import { PoolAddress, PoolData, PoolDetails, PricePool } from '../services/midgard/midgardTypes'
 import { getPoolDetail, toPoolData } from '../services/midgard/thorMidgard/utils'
@@ -124,12 +125,7 @@ export const getPoolTableRowsData = ({
 /**
  * Filters a pool out with highest value of RUNE
  */
-export const getDeepestPool = (pools: PoolDetails): O.Option<PoolDetail> =>
-  pools.reduce((acc: O.Option<PoolDetail>, pool: PoolDetail) => {
-    const runeDepth = bnOrZero(pool.runeDepth)
-    const prev = O.toNullable(acc)
-    return runeDepth.isGreaterThanOrEqualTo(bnOrZero(prev?.runeDepth)) ? O.some(pool) : acc
-  }, O.none)
+export { getDeepestPool }
 
 export const getSecondDeepestPool = (pools: PoolDetails): O.Option<PoolDetail> => {
   const deepestPool = getDeepestPool(pools)
