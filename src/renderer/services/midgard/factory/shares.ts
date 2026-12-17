@@ -1,6 +1,5 @@
 import * as RD from '@devexperts/remote-data-ts'
 import { Address, Asset, assetFromString, baseAmount, bnOrZero } from '@xchainjs/xchain-util'
-import BigNumber from 'bignumber.js'
 import { array as A, function as FP, option as O } from 'fp-ts'
 import * as Rx from 'rxjs'
 import * as RxOp from 'rxjs/operators'
@@ -9,7 +8,13 @@ import { optionFromNullableString } from '../../../../shared/utils/fp'
 import { liveData } from '../../../helpers/rx/liveData'
 import { triggerStream, observableState } from '../../../helpers/stateHelper'
 import { MidgardUrlLD, PoolShare, PoolShareLD, PoolSharesLD } from '../midgardTypes'
-import { combineShares, combineSharesByAsset, getSharesByAssetAndType, getSymSharesByAddress } from './shares.utils'
+import {
+  combineShares,
+  combineSharesByAsset,
+  getSharesByAssetAndType,
+  getSymSharesByAddress,
+  netMemberShares
+} from './shares.utils'
 
 /** The `MemberPool` fields `shares$` reads, typed alike in THORChain's and MAYAChain's Midgard clients */
 type MemberPoolFields = {
@@ -106,13 +111,13 @@ export const createSharesService = (
                 assetAddress: optionFromNullableString(assetAddress),
                 runeAddress: optionFromNullableString(runeAddress),
                 asset,
-                // never show a negative position: display negative member units as 0
-                units: BigNumber.max(bnOrZero(liquidityUnits), 0),
+                units: bnOrZero(liquidityUnits),
                 // BaseAmount of added asset
                 assetAddedAmount: baseAmount(bnOrZero(assetAdded), assetAddedDecimal)
               }))
             )
-          )
+          ),
+          netMemberShares
         )
       )
     )
