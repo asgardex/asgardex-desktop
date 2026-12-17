@@ -32,6 +32,11 @@ const common: CommonMessages = {
   'common.aliasAddress': 'उपनाम पता',
   'common.useWalletAddress': 'वॉलेट पता उपयोग करें',
   'common.expiry': 'समाप्ति',
+  'common.keepCurrentExpiry': 'मौजूदा रखें',
+  'common.preferredAssetHint':
+    'इस नाम से कमाई गई एफ़िलिएट फ़ीस इस एसेट में स्वैप होकर उस चेन पर नाम के उपनाम (alias) पर भेजी जाती है। मौजूदा रखने के लिए फिर से क्लिक करें।',
+  'common.preferredAssetNoAlias':
+    'इस नाम का कोई {chain} उपनाम नहीं है, इसलिए एफ़िलिएट फ़ीस {asset} में नहीं भेजी जा सकती। एक {chain} उपनाम भी सेट करें।',
   'common.isUpdateThorname': 'THORName अपडेट करें',
   'common.isUpdateMayaname': 'MAYAName अपडेट करें',
   'common.lookupName': 'नाम खोजें',

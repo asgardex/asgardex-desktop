@@ -10,6 +10,7 @@ import { function as FP, option as O } from 'fp-ts'
 
 import { AssetBTC, AssetCacao, MAYAChain, THORChain } from '../../../../../../shared/utils/chainIds'
 import { HDMode, WalletType } from '../../../../../../shared/wallet/types'
+import { AssetUSDC } from '../../../../../const'
 import { FeeRD } from '../../../../../services/chain/types'
 import { GetExplorerTxUrl, OpenExplorerTxUrl } from '../../../../../services/clients'
 import { WalletAddress$ } from '../../../../../services/clients/types'
@@ -44,7 +45,8 @@ export const MAYANameForm = ({ mayachainQuery, mayachainLastblockRD, interactMay
       feeAsset: AssetCacao,
       preferredAssets: [
         { asset: AssetBTC, label: 'BTC' },
-        { asset: AssetETH, label: 'ETH' }
+        { asset: AssetETH, label: 'ETH' },
+        { asset: AssetUSDC, label: 'USDC' }
       ],
       aliasChains: [
         { chain: AssetAETH.chain, label: 'ARB' },

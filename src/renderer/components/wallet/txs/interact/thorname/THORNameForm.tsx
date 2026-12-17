@@ -9,7 +9,7 @@ import { function as FP, option as O } from 'fp-ts'
 import { AssetAVAX, AssetBTC, AssetDOGE, AssetETH, AssetRuneNative } from '../../../../../../shared/utils/asset'
 import { THORChain } from '../../../../../../shared/utils/chainIds'
 import { HDMode, WalletType } from '../../../../../../shared/wallet/types'
-import { AssetUSDT } from '../../../../../const'
+import { AssetUSDC, AssetUSDT } from '../../../../../const'
 import { FeeRD } from '../../../../../services/chain/types'
 import { GetExplorerTxUrl, OpenExplorerTxUrl } from '../../../../../services/clients'
 import { WalletAddress$ } from '../../../../../services/clients/types'
@@ -45,7 +45,8 @@ export const THORNameForm = ({ thorchainQuery, thorchainLastblock, ...props }: P
       preferredAssets: [
         { asset: AssetBTC, label: 'BTC' },
         { asset: AssetETH, label: 'ETH' },
-        { asset: AssetUSDT, label: 'USDT' }
+        { asset: AssetUSDT, label: 'USDT' },
+        { asset: AssetUSDC, label: 'USDC' }
       ],
       aliasChains: [
         { chain: AssetAVAX.chain, label: 'AVAX' },

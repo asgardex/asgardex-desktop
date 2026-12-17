@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import * as RD from '@devexperts/remote-data-ts'
 import {
+  ExclamationTriangleIcon,
   MagnifyingGlassIcon,
   MagnifyingGlassMinusIcon,
   MagnifyingGlassPlusIcon,
@@ -149,6 +150,8 @@ export const NameForm = ({
   const [nameAvailable, setNameAvailable] = useState(false)
   const [isNewRegistration, setIsNewRegistration] = useState(false)
   const [isOwner, setIsOwner] = useState(false)
+  // Current details of an owned name, shown above the update form
+  const [ownedDetails, setOwnedDetails] = useState<O.Option<NameDetails>>(O.none)
 
   // Wallet address for selected alias chain
   const oAliasChainWalletAddress = useObservableState(
@@ -220,6 +223,7 @@ export const NameForm = ({
   const handleCheckName = useCallback(async () => {
     if (!regName) return
     setQuoteState({ status: 'idle' })
+    setOwnedDetails(O.none)
     setIsLookingUp(true)
     try {
       const details = await protocol.getNameDetails(regName)
@@ -228,6 +232,7 @@ export const NameForm = ({
         setNameAvailable(available)
         setIsNewRegistration(details.name === '')
         setIsOwner(walletAddress === details.owner)
+        setOwnedDetails(details.name !== '' && walletAddress === details.owner ? O.some(details) : O.none)
       } else {
         // Name not found = available for registration
         setNameAvailable(true)
@@ -323,6 +328,7 @@ export const NameForm = ({
     setNameAvailable(false)
     setIsNewRegistration(false)
     setIsOwner(false)
+    setOwnedDetails(O.none)
     setRegName('')
     setRegChainAddress(walletAddress)
     setRegPreferredAsset('')
@@ -333,6 +339,20 @@ export const NameForm = ({
     setOwnerSearchDone(false)
     setLookupResult(O.none)
   }, [resetInteractState, walletAddress])
+
+  // A preferred asset is paid out to the name's alias on the asset's chain
+  const preferredAssetChainWithoutAlias: O.Option<{ chain: string; label: string }> = useMemo(() => {
+    const preferred = protocol.preferredAssets.find(({ asset }) => asset.symbol === regPreferredAsset)
+    if (!preferred) return O.none
+    const { chain } = preferred.asset
+    const aliasChains = FP.pipe(
+      ownedDetails,
+      O.map(({ aliases }) => aliases.map((alias) => alias.chain)),
+      O.getOrElse((): string[] => [])
+    )
+    const hasAlias = [...aliasChains, regAliasChain].some((c) => c.toUpperCase() === chain.toUpperCase())
+    return hasAlias ? O.none : O.some({ chain, label: preferred.label })
+  }, [protocol.preferredAssets, regPreferredAsset, ownedDetails, regAliasChain])
 
   // Reset when switching tabs
   useEffect(() => {
@@ -585,6 +605,7 @@ export const NameForm = ({
                 onChange={(e) => {
                   setRegName(e.target.value)
                   setNameAvailable(false)
+                  setOwnedDetails(O.none)
                   setQuoteState({ status: 'idle' })
                 }}
                 disabled={isLoading || isLookingUp}
@@ -618,6 +639,23 @@ export const NameForm = ({
                   </CheckButton>
                 </div>
               )}
+              {FP.pipe(
+                ownedDetails,
+                O.map((details) => (
+                  <div key={details.name} className="mb-5">
+                    <NameDetailsCard
+                      name={details.name}
+                      owner={details.owner}
+                      expireBlockHeight={details.expireBlockHeight}
+                      estimatedExpiry={estimateExpiry(currentBlock, details.expireBlockHeight)}
+                      preferredAsset={details.preferredAsset}
+                      aliases={details.aliases}
+                      nameLabel={intl.formatMessage({ id: protocol.messages.name })}
+                    />
+                  </div>
+                )),
+                O.toNullable
+              )}
 
               <div className="space-y-5">
                 {/* Preferred Asset (update mode only) */}
@@ -625,6 +663,9 @@ export const NameForm = ({
                   <div>
                     <div className="mb-2 font-main-semi-bold text-[12px] text-gray2 uppercase dark:text-gray2d">
                       {intl.formatMessage({ id: 'common.preferredAsset' })}
+                    </div>
+                    <div className="mb-2 font-main text-[12px] text-gray2 dark:text-gray2d">
+                      {intl.formatMessage({ id: 'common.preferredAssetHint' })}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {protocol.preferredAssets
@@ -638,11 +679,26 @@ export const NameForm = ({
                                 ? 'border-turquoise bg-turquoise/10 text-turquoise'
                                 : 'border-gray0 text-gray2 hover:border-gray2 dark:border-gray0d dark:text-gray2d dark:hover:border-gray2d'
                             }`}
-                            onClick={() => setRegPreferredAsset(item.value)}>
+                            onClick={() =>
+                              setRegPreferredAsset((current) => (current === item.value ? '' : item.value))
+                            }>
                             {item.label}
                           </button>
                         ))}
                     </div>
+                    {FP.pipe(
+                      preferredAssetChainWithoutAlias,
+                      O.map(({ chain, label }) => (
+                        <div
+                          key={chain}
+                          data-testid="preferred-asset-no-alias"
+                          className="mt-2 flex items-start gap-2 rounded-lg border border-warning0 bg-warning0/10 p-3 font-main text-[12px] text-text0 dark:border-warning0d dark:bg-warning0d/10 dark:text-text0d">
+                          <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-warning0 dark:text-warning0d" />
+                          {intl.formatMessage({ id: 'common.preferredAssetNoAlias' }, { chain, asset: label })}
+                        </div>
+                      )),
+                      O.toNullable
+                    )}
                   </div>
                 )}
 
@@ -717,7 +773,10 @@ export const NameForm = ({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {[
-                      { value: '1', label: '1 year' },
+                      {
+                        value: '1',
+                        label: isNewRegistration ? '1 year' : intl.formatMessage({ id: 'common.keepCurrentExpiry' })
+                      },
                       { value: '2', label: '2 years' },
                       { value: '3', label: '3 years' },
                       { value: '5', label: '5 years' }

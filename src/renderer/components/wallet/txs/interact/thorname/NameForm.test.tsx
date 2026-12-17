@@ -13,7 +13,7 @@ import { Locale } from '../../../../../../shared/i18n/types'
 import { AssetRuneNative } from '../../../../../../shared/utils/asset'
 import { AssetCacao, MAYAChain, THORChain } from '../../../../../../shared/utils/chainIds'
 import { WalletType } from '../../../../../../shared/wallet/types'
-import { AssetUSDT } from '../../../../../const'
+import { AssetUSDC, AssetUSDT } from '../../../../../const'
 import { getMessagesByLocale } from '../../../../../i18n'
 import { WalletAddress$ } from '../../../../../services/clients/types'
 import { InteractStateHandler } from '../../../../../services/thorchain/types'
@@ -92,12 +92,12 @@ type Protocol = {
   ) => Mocks
 }
 
-const details = (name: string, owner: string) => ({
+const details = (name: string, owner: string, aliases: Array<{ chain: string; address: string }> = []) => ({
   name,
   owner,
   expireBlockHeight: EXPIRE_BLOCK,
   preferredAsset: '',
-  aliases: []
+  aliases
 })
 
 const balance = (asset: AnyAsset, walletAddress: string, walletType: WalletType) => ({
@@ -138,7 +138,8 @@ const THOR: Protocol = {
   preferredAssets: [
     { label: 'BTC', asset: 'BTC.BTC' },
     { label: 'ETH', asset: 'ETH.ETH' },
-    { label: 'USDT', asset: assetToString(AssetUSDT) }
+    { label: 'USDT', asset: assetToString(AssetUSDT) },
+    { label: 'USDC', asset: assetToString(AssetUSDC) }
   ],
   aliasChains: [
     { label: 'AVAX', chain: 'AVAX' },
@@ -202,7 +203,8 @@ const MAYA: Protocol = {
   },
   preferredAssets: [
     { label: 'BTC', asset: 'BTC.BTC' },
-    { label: 'ETH', asset: 'ETH.ETH' }
+    { label: 'ETH', asset: 'ETH.ETH' },
+    { label: 'USDC', asset: assetToString(AssetUSDC) }
   ],
   aliasChains: [
     { label: 'ARB', chain: 'ARB' },
@@ -446,6 +448,71 @@ describe.each([THOR, MAYA])('$label name form', (p) => {
     expect(confirm.getAttribute('data-chain')).toBe(p.nativeChain)
     await click(confirm)
     expect(interact$.mock.calls[0][0]).toMatchObject({ walletType: 'ledger', memo: QUOTE_MEMO })
+  })
+
+  it('shows the current details of an owned name above the update form', async () => {
+    const m = p.render(root, WalletType.Keystore, interact$, addressByChain$, fee)
+    m.getDetails.mockResolvedValue(details('alice', p.walletAddress))
+    await checkName(p)
+    expect(cards()).toEqual([{ name: 'alice', nameLabel: p.messages.name, daysLeft: 10 }])
+  })
+
+  it('shows no details card for a new registration', async () => {
+    const m = p.render(root, WalletType.Keystore, interact$, addressByChain$, fee)
+    m.notFound()
+    await checkName(p)
+    expect(cards()).toEqual([])
+  })
+
+  it('unselects the preferred asset on a second click, keeping the current one', async () => {
+    const m = p.render(root, WalletType.Keystore, interact$, addressByChain$, fee)
+    m.getDetails.mockResolvedValue(details('alice', p.walletAddress, [{ chain: 'ETH', address: '0xeth' }]))
+    m.estimate.mockResolvedValue({ memo: QUOTE_MEMO, value: { baseAmount: QUOTE_AMOUNT } })
+    await checkName(p)
+    await click(lastButton('ETH'))
+    await type(inputs()[1], '0xeth')
+    const preferredEth = () => buttons().filter((b) => b.textContent?.trim() === 'ETH')[0]
+    await click(preferredEth())
+    await click(preferredEth())
+    await click(button(messages['deposit.interact.actions.getQuote']))
+    expect(m.estimate.mock.calls[0][0].preferredAsset).toBeUndefined()
+  })
+
+  it('warns when the preferred asset chain has no alias, current or being set', async () => {
+    const m = p.render(root, WalletType.Keystore, interact$, addressByChain$, fee)
+    m.getDetails.mockResolvedValue(details('alice', p.walletAddress, [{ chain: 'BTC', address: 'bc1btc' }]))
+    await checkName(p)
+    const warning = () => container.querySelector('[data-testid="preferred-asset-no-alias"]')?.textContent
+    const preferred = (label: string) => buttons().filter((b) => b.textContent?.trim() === label)[0]
+
+    // BTC: the name has a BTC alias
+    await click(preferred('BTC'))
+    expect(warning()).toBeUndefined()
+    // USDC is paid out on ETH: no ETH alias yet
+    await click(preferred('USDC'))
+    expect(warning()).toContain('ETH')
+    expect(warning()).toContain('USDC')
+    // Setting an ETH alias in this update clears the warning
+    await click(lastButton('ETH'))
+    expect(warning()).toBeUndefined()
+    // Unselecting the preferred asset clears it too
+    await click(lastButton('BTC'))
+    expect(warning()).toContain('ETH')
+    await click(preferred('USDC'))
+    expect(warning()).toBeUndefined()
+  })
+
+  it('labels no expiry change as keep current on update, and 1 year on a new registration', async () => {
+    const m = p.render(root, WalletType.Keystore, interact$, addressByChain$, fee)
+    m.getDetails.mockResolvedValue(details('alice', p.walletAddress))
+    await checkName(p)
+    expect(hasButton(messages['common.keepCurrentExpiry'])).toBe(true)
+    expect(hasButton('1 year')).toBe(false)
+
+    m.notFound()
+    await click(button(p.messages.check))
+    expect(hasButton('1 year')).toBe(true)
+    expect(hasButton(messages['common.keepCurrentExpiry'])).toBe(false)
   })
 
   it('shows the quote error', async () => {
