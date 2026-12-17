@@ -32,6 +32,11 @@ const common: CommonMessages = {
   'common.aliasAddress': '별칭 주소',
   'common.useWalletAddress': '지갑 주소 사용',
   'common.expiry': '만료일',
+  'common.keepCurrentExpiry': '현재 유지',
+  'common.preferredAssetHint':
+    '이 이름으로 받은 제휴 수수료는 이 자산으로 스왑되어 해당 체인에 있는 이름의 별칭 주소로 전송됩니다. 현재 설정을 유지하려면 다시 클릭하세요.',
+  'common.preferredAssetNoAlias':
+    '이 이름에는 {chain} 별칭이 없어 제휴 수수료를 {asset}(으)로 지급할 수 없습니다. {chain} 별칭도 설정하세요.',
   'common.isUpdateThorname': 'THORName 업데이트',
   'common.isUpdateMayaname': 'MAYAName 업데이트',
   'common.lookupName': '이름 조회',

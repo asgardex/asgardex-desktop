@@ -32,6 +32,11 @@ const common: CommonMessages = {
   'common.aliasAddress': 'Alias-Adresse',
   'common.useWalletAddress': 'Wallet-Adresse verwenden',
   'common.expiry': 'Verfallsdatum',
+  'common.keepCurrentExpiry': 'Aktuelles beibehalten',
+  'common.preferredAssetHint':
+    'Mit diesem Namen verdiente Affiliate-Gebühren werden in dieses Asset getauscht und an den Alias des Namens auf dieser Chain gesendet. Erneut klicken, um das aktuelle zu behalten.',
+  'common.preferredAssetNoAlias':
+    'Dieser Name hat keinen {chain}-Alias, daher können Affiliate-Gebühren nicht in {asset} ausgezahlt werden. Lege auch einen {chain}-Alias fest.',
   'common.isUpdateThorname': 'THORName aktualisieren',
   'common.isUpdateMayaname': 'MAYAName aktualisieren',
   'common.lookupName': 'Name suchen',

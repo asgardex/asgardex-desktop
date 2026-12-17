@@ -32,6 +32,11 @@ const common: CommonMessages = {
   'common.aliasAddress': 'Адрес псевдонима',
   'common.useWalletAddress': 'Использовать адрес кошелька',
   'common.expiry': 'Срок действия',
+  'common.keepCurrentExpiry': 'Оставить текущий',
+  'common.preferredAssetHint':
+    'Партнёрские комиссии, полученные с этим именем, обмениваются на этот актив и отправляются на алиас имени в этой сети. Нажмите ещё раз, чтобы оставить текущий.',
+  'common.preferredAssetNoAlias':
+    'У этого имени нет алиаса {chain}, поэтому партнёрские комиссии нельзя выплатить в {asset}. Задайте также алиас {chain}.',
   'common.isUpdateThorname': 'Обновить THORName',
   'common.isUpdateMayaname': 'Обновить MAYAName',
   'common.lookupName': 'Поиск имени',
