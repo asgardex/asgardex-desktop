@@ -18,7 +18,7 @@ import { getMessagesByLocale } from '../../../../../i18n'
 import { WalletAddress$ } from '../../../../../services/clients/types'
 import { InteractStateHandler } from '../../../../../services/thorchain/types'
 import { MAYANameForm } from './MAYANameForm'
-import { THORNameForm } from './THORNameForm'
+import { THORNameForm, withoutUpdateExpiry } from './THORNameForm'
 
 // Confirmation modals: a button that confirms, tagged with the chain the Ledger modal gets
 vi.mock('../../../../modal/confirmation', () => ({
@@ -523,5 +523,53 @@ describe.each([THOR, MAYA])('$label name form', (p) => {
     await click(button(messages['deposit.interact.actions.getQuote']))
     expect(container.textContent).toContain('name too long')
     expect(interact$).not.toHaveBeenCalled()
+  })
+})
+
+describe('THORName update expiry', () => {
+  it('drops the expiry field of an update memo, keeping the other fields', () => {
+    expect(withoutUpdateExpiry('~:asg:ETH:0xabc:thor1owner:ETH.USDC-0XA0B8:39647048')).toBe(
+      '~:asg:ETH:0xabc:thor1owner:ETH.USDC-0XA0B8'
+    )
+    expect(withoutUpdateExpiry('~:asg:ETH:0xabc:::39647048')).toBe('~:asg:ETH:0xabc')
+    expect(withoutUpdateExpiry('~:asg:ETH:0xabc:thor1owner')).toBe('~:asg:ETH:0xabc:thor1owner')
+  })
+
+  it('sends an extending update without expiry, so THORNode extends it by the RUNE paid', async () => {
+    const m = THOR.render(root, WalletType.Keystore, interact$, addressByChain$, RD.initial)
+    m.getDetails.mockResolvedValue(details('alice', THOR.walletAddress))
+    m.estimate.mockResolvedValue({
+      memo: '~:alice:BTC:BTC-wallet:thor1wallet::39647048',
+      value: { baseAmount: QUOTE_AMOUNT }
+    })
+    await checkName(THOR)
+    await click(lastButton('BTC'))
+    await click(button(messages['common.useWalletAddress']))
+    await click(button('2 years'))
+    await click(button(messages['deposit.interact.actions.getQuote']))
+    await click(
+      buttons()
+        .filter((b) => b.textContent?.trim() === THOR.messages.update)
+        .pop()!
+    )
+    await click(container.querySelector('[data-testid="confirm-password"]')!)
+    expect(interact$.mock.calls[0][0]).toMatchObject({
+      memo: '~:alice:BTC:BTC-wallet:thor1wallet',
+      amount: QUOTE_AMOUNT
+    })
+  })
+
+  it('keeps the expiry of a new registration memo', async () => {
+    const m = THOR.render(root, WalletType.Keystore, interact$, addressByChain$, RD.initial)
+    m.notFound()
+    m.estimate.mockResolvedValue({
+      memo: '~:alice:THOR:thor1wallet:thor1wallet::30000000',
+      value: { baseAmount: QUOTE_AMOUNT }
+    })
+    await checkName(THOR)
+    await click(button(messages['deposit.interact.actions.getQuote']))
+    await click(button(THOR.messages.buy))
+    await click(container.querySelector('[data-testid="confirm-password"]')!)
+    expect(interact$.mock.calls[0][0].memo).toBe('~:alice:THOR:thor1wallet:thor1wallet::30000000')
   })
 })

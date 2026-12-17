@@ -17,6 +17,19 @@ import { InteractStateHandler, ThorchainLastblockRD } from '../../../../../servi
 import { ValidatePasswordHandler, WalletBalance } from '../../../../../services/wallet/types'
 import { NameForm, NameProtocol } from './NameForm'
 
+/**
+ * THORNode extends an existing name by the RUNE paid and rejects an update whose memo expiry is
+ * above the current one ("cannot artificially inflate expire block height"). Since xchainjs #1805
+ * (xchain-thorchain-query 5.0.0) the quote writes the target height into update memos, so drop it.
+ * Memo: `~:name:chain:address:owner:preferredAsset:expiry`, trailing empty fields trimmed.
+ */
+export const withoutUpdateExpiry = (memo: string): string => {
+  const fields = memo.split(':')
+  if (fields.length < 7) return memo
+  fields[6] = ''
+  return fields.join(':').replace(/:+$/, '')
+}
+
 type Props = {
   walletType: WalletType
   walletAccount: number
@@ -76,7 +89,9 @@ export const THORNameForm = ({ thorchainQuery, thorchainLastblock, ...props }: P
       },
       estimateName: async (params) => {
         const quote = await thorchainQuery.estimateThorname(params)
-        return quote ? { memo: quote.memo, amount: quote.value.baseAmount } : undefined
+        if (!quote) return undefined
+        const memo = params.isUpdate ? withoutUpdateExpiry(quote.memo) : quote.memo
+        return { memo, amount: quote.value.baseAmount }
       }
     }),
     [thorchainQuery]
