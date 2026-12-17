@@ -5,6 +5,33 @@ import { eqAsset, eqOAddress } from '../../../helpers/fp/eq'
 import { PoolShare, PoolShares } from '../midgardTypes'
 
 /**
+ * Midgard can split one LP position over two member rows: the addressed row that recorded the add, and a
+ * row with no addresses and negative units that recorded the withdrawals. Only their sum matches the node.
+ * Adds each row without addresses to the pool's `sym` row (or its first addressed row), then leaves out
+ * every position with no units left.
+ */
+export const netMemberShares = (shares: PoolShares): PoolShares => {
+  const hasAddress = ({ runeAddress, assetAddress }: PoolShare) => O.isSome(runeAddress) || O.isSome(assetAddress)
+  const netted = shares.filter(hasAddress).map((share) => ({ ...share }))
+
+  for (const share of shares.filter((share) => !hasAddress(share))) {
+    const samePool = netted.filter(({ asset }) => eqAsset.equals(asset, share.asset))
+    const target = samePool.find(({ type }) => type === 'sym') ?? samePool[0]
+    if (target) {
+      target.units = target.units.plus(share.units)
+      target.assetAddedAmount = baseAmount(
+        target.assetAddedAmount.amount().plus(share.assetAddedAmount.amount()),
+        target.assetAddedAmount.decimal
+      )
+    } else {
+      netted.push({ ...share })
+    }
+  }
+
+  return netted.filter(({ units }) => units.gt(0))
+}
+
+/**
  * Combines 'asym` + `sym` `Poolshare`'s of an `Asset` into a single `Poolshare` for this `Asset`
  *
  * @returns `PoolShares` List of combined `PoolShare` items for each `Asset`
