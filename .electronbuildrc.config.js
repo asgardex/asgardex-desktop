@@ -19,6 +19,10 @@ module.exports = {
     '!**/node_modules/{vite,vite-plugin-node-polyfills,vite-plugin-wasm,rollup,@rollup,esbuild,@esbuild,lightningcss,lightningcss-*,typescript,jiti}{,/**/*}',
     'package.json'
   ],
+  // Chromium locale files (.pak, .lproj on macOS) for the app's languages only: en, de, es, fr, hi, ko, ru
+  // (src/shared/i18n/types.ts). The app picks its language from its own settings, not from Chromium; these
+  // files only translate Chromium's own strings (context menus, native dialogs). en-US is Chromium's fallback.
+  electronLanguages: ['en-US', 'en-GB', 'de', 'es', 'es-419', 'fr', 'hi', 'ko', 'ru'],
   afterSign: 'scripts/notarize.js',
   // Electron fuses: flipped in the packaged binary by electron-builder right before signing
   // (so before the afterSign notarize hook). Packaged builds only; `yarn dev` is unaffected.
