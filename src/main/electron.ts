@@ -50,6 +50,7 @@ import {
 import IPCMessages from './ipc/messages'
 import { setMenu } from './menu'
 import { sanitizePathSegment } from './utils/file'
+import { focusOrOpenWindow } from './utils/window'
 
 export const IS_DEV = !app.isPackaged && import.meta.env.VITE_NODE_ENV !== 'production'
 // Dev server port. Set VITE_PORT (in .env or the shell) to change it: electron.vite.config.mjs
@@ -72,6 +73,10 @@ const appIpcMain = createAppIpcMain(createIsTrustedSender(isAppUrl))
 // Sandbox every renderer (main window, popups, DevTools), whatever its own options say.
 // Must run before the app is ready.
 app.enableSandbox()
+// One running app per user data folder: two would share the file stores and the Ledger device.
+// A second launch only wakes the running app (its 'second-instance' handler) and quits.
+// Dev and packaged builds share that folder, so `yarn dev` quits while the installed app runs.
+const isPrimaryInstance = app.requestSingleInstanceLock()
 // Application icon
 const APP_ICON = join(APP_ROOT, 'resources', process.platform.match('win32') ? 'icon.ico' : 'icon.png')
 
@@ -90,8 +95,9 @@ const initLogger = () => {
   log.transports.file.level = IS_DEV ? 'debug' : 'info'
   log.transports.console.level = IS_DEV ? 'debug' : 'warn'
 
-  // Clear dev log on startup so each session starts clean
-  if (IS_DEV) {
+  // Clear dev log on startup so each session starts clean (not from a second instance that is about
+  // to quit: that would wipe the running instance's log)
+  if (IS_DEV && isPrimaryInstance) {
     const devLogPath = path.join(APP_ROOT, 'logs', 'main.log')
     try {
       fs.writeFileSync(devLogPath, '', { flag: 'w' }) // eslint-disable-line security/detect-non-literal-fs-filename
@@ -125,6 +131,8 @@ const allClosedHandler = () => {
     app.quit()
   }
 }
+
+const secondInstanceHandler = () => focusOrOpenWindow(mainWindow, initMainWindow)
 
 const closeHandler = () => {
   mainWindow = null
@@ -342,12 +350,22 @@ const init = async () => {
   await initMainWindow()
   app.on('window-all-closed', allClosedHandler)
   app.on('activate', activateHandler)
+  // Registered only once the window exists: an earlier second launch has nothing to focus yet,
+  // and opening a window then would leave two.
+  app.on('second-instance', secondInstanceHandler)
   app.on('will-quit', () => {
     disposeSDK()
   })
   initIPC()
 }
 
-init().catch((error) => {
-  log.error(`Unable to initial Electron app: ${error}`)
-})
+if (isPrimaryInstance) {
+  init().catch((error) => {
+    log.error(`Unable to initial Electron app: ${error}`)
+  })
+} else {
+  log.info('ASGARDEX is already running with this user data folder; switching to it and quitting this launch.')
+  // exit, not quit: this launch opened no window or file, and app.quit() here crashed with SIGTRAP
+  // while the imported modules were still starting up.
+  app.exit(0)
+}
