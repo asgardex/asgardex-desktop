@@ -17,6 +17,12 @@ module.exports = {
     // helper and type-only peers) would ship with the app, executables included. Nothing in
     // the main process loads them at runtime.
     '!**/node_modules/{vite,vite-plugin-node-polyfills,vite-plugin-wasm,rollup,@rollup,esbuild,@esbuild,lightningcss,lightningcss-*,typescript,jiti}{,/**/*}',
+    // Never read at runtime: source maps, TypeScript sources and type declarations (Node refuses to run .ts
+    // files under node_modules, so no package can load one), Markdown, and type-only packages. `tsd` ships
+    // because @dashevo/dashcore-lib lists it as a dependency; nothing loads it. About 230 MB of app.asar.
+    // A package whose `main` is a .ts file (@ledgerhq/evm-tools) is loaded through its `exports` (lib/*.js).
+    '!**/node_modules/**/*.{map,ts,mts,cts,md,markdown}',
+    '!**/node_modules/{@types,undici-types,tsd,@tsd}{,/**/*}',
     'package.json'
   ],
   afterSign: 'scripts/notarize.js',
