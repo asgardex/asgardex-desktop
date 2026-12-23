@@ -5,10 +5,11 @@ on:
     branches:
       - '**' # Trigger on all branches
 
-# A new push to a branch cancels that branch's older run. develop keeps every run,
-# so each merge commit has a full result.
+# A new push to a branch cancels that branch's older run. Each develop run gets its own
+# group (run_id), so every merge commit has a full result: a shared group would let a
+# newer push replace a run still waiting.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/develop' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 permissions:

@@ -22,6 +22,8 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
+  # Keep every waiting run (up to 100); by default a newer push replaces the one waiting.
+  queue: max
 
 jobs:
   draft-release:
