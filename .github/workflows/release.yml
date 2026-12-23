@@ -17,9 +17,18 @@ on:
       - 'release/**'
       - 'hotfix/**'
 
+# Queue, never cancel, the same as the build workflows that run on this push. A newer
+# push waits for the running draft step to finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+  # Keep every waiting run (up to 100); by default a newer push replaces the one waiting.
+  queue: max
+
 jobs:
   draft-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout git repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6

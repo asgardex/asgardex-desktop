@@ -10,9 +10,18 @@ on:
       - 'release/**'
       - 'hotfix/**'
 
+# Queue, never cancel: a cancelled build can leave the draft release with only some of
+# its binaries or latest*.yml files. A newer push waits for the running build to finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+  # Keep every waiting run (up to 100); by default a newer push replaces the one waiting.
+  queue: max
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
